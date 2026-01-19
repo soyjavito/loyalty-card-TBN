@@ -1,0 +1,345 @@
+import { useState, useEffect } from "react";
+import Navbar from "../../components/Navbar";
+import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
+import { Button } from "../../components/ui/button";
+import { Input } from "../../components/ui/input";
+import { Label } from "../../components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "../../components/ui/dialog";
+import { toast } from "sonner";
+import { Plus, Edit, Trash2, Layers, GripVertical } from "lucide-react";
+
+const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+
+export default function AdminLevels() {
+  const [levels, setLevels] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [showDialog, setShowDialog] = useState(false);
+  const [editingLevel, setEditingLevel] = useState(null);
+  const [formData, setFormData] = useState({
+    nombre: "",
+    color_bg: "linear-gradient(135deg, #E6DACE 0%, #D4C5B5 100%)",
+    color_text: "#5C4D3C",
+    color_border: "#C7B299",
+    min_checkins: 0,
+    orden: 1,
+  });
+
+  useEffect(() => {
+    fetchLevels();
+  }, []);
+
+  const fetchLevels = async () => {
+    const token = localStorage.getItem("session_token");
+    try {
+      const response = await fetch(`${API}/levels`, {
+        credentials: "include",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setLevels(data);
+      }
+    } catch (error) {
+      console.error("Error fetching levels:", error);
+      toast.error("Error al cargar niveles");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleOpenCreate = () => {
+    setEditingLevel(null);
+    setFormData({
+      nombre: "",
+      color_bg: "linear-gradient(135deg, #E6DACE 0%, #D4C5B5 100%)",
+      color_text: "#5C4D3C",
+      color_border: "#C7B299",
+      min_checkins: 0,
+      orden: levels.length + 1,
+    });
+    setShowDialog(true);
+  };
+
+  const handleOpenEdit = (level) => {
+    setEditingLevel(level);
+    setFormData({
+      nombre: level.nombre,
+      color_bg: level.color_bg,
+      color_text: level.color_text,
+      color_border: level.color_border,
+      min_checkins: level.min_checkins,
+      orden: level.orden,
+    });
+    setShowDialog(true);
+  };
+
+  const handleSubmit = async () => {
+    const token = localStorage.getItem("session_token");
+    const url = editingLevel 
+      ? `${API}/levels/${editingLevel.level_id}` 
+      : `${API}/levels`;
+    const method = editingLevel ? "PUT" : "POST";
+
+    try {
+      const response = await fetch(url, {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        credentials: "include",
+        body: JSON.stringify(formData),
+      });
+
+      if (response.ok) {
+        toast.success(editingLevel ? "Nivel actualizado" : "Nivel creado");
+        setShowDialog(false);
+        fetchLevels();
+      } else {
+        toast.error("Error al guardar nivel");
+      }
+    } catch (error) {
+      toast.error("Error de conexión");
+    }
+  };
+
+  const handleDelete = async (levelId) => {
+    if (!confirm("¿Estás seguro de eliminar este nivel?")) return;
+    const token = localStorage.getItem("session_token");
+
+    try {
+      const response = await fetch(`${API}/levels/${levelId}`, {
+        method: "DELETE",
+        credentials: "include",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+
+      if (response.ok) {
+        toast.success("Nivel eliminado");
+        fetchLevels();
+      } else {
+        toast.error("Error al eliminar nivel");
+      }
+    } catch (error) {
+      toast.error("Error de conexión");
+    }
+  };
+
+  const presetColors = [
+    { name: "Bronce", bg: "linear-gradient(135deg, #E6DACE 0%, #D4C5B5 100%)", text: "#5C4D3C", border: "#C7B299" },
+    { name: "Plata", bg: "linear-gradient(135deg, #F5F5F7 0%, #E2E2E5 100%)", text: "#4A4A4F", border: "#D1D1D6" },
+    { name: "Oro", bg: "linear-gradient(135deg, #FDFBF7 0%, #F2E8C9 100%)", text: "#85754E", border: "#E6D5A9" },
+    { name: "Platino", bg: "linear-gradient(135deg, #E8E8E8 0%, #CACACA 100%)", text: "#333333", border: "#999999" },
+    { name: "Diamante", bg: "linear-gradient(135deg, #E0F7FA 0%, #B2EBF2 100%)", text: "#006064", border: "#80DEEA" },
+  ];
+
+  return (
+    <div className="min-h-screen bg-white" data-testid="admin-levels-page">
+      <Navbar />
+      
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
+          <div>
+            <h1 className="text-3xl font-bold font-['Syne']">Niveles de Membresía</h1>
+            <p className="text-muted-foreground">Configura los niveles de tarjetas</p>
+          </div>
+          <Button
+            className="rounded-full"
+            onClick={handleOpenCreate}
+            data-testid="create-level-btn"
+          >
+            <Plus className="w-4 h-4 mr-2" />
+            Nuevo Nivel
+          </Button>
+        </div>
+
+        {/* Levels grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {levels.map((level) => (
+            <Card key={level.level_id} className="overflow-hidden" data-testid={`level-card-${level.level_id}`}>
+              <div
+                className="h-32 flex items-center justify-center relative"
+                style={{
+                  background: level.color_bg,
+                  borderBottom: `2px solid ${level.color_border}`,
+                }}
+              >
+                <span
+                  className="text-3xl font-bold font-['Syne']"
+                  style={{ color: level.color_text }}
+                >
+                  {level.nombre}
+                </span>
+                <div className="absolute top-2 right-2 flex gap-1">
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="w-8 h-8 bg-white/50 hover:bg-white/80"
+                    onClick={() => handleOpenEdit(level)}
+                  >
+                    <Edit className="w-4 h-4" />
+                  </Button>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="w-8 h-8 bg-white/50 hover:bg-white/80 text-destructive"
+                    onClick={() => handleDelete(level.level_id)}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                </div>
+              </div>
+              <CardContent className="p-4">
+                <div className="flex justify-between items-center">
+                  <div>
+                    <p className="text-sm text-muted-foreground">Mín. check-ins</p>
+                    <p className="font-bold text-lg">{level.min_checkins}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-sm text-muted-foreground">Orden</p>
+                    <p className="font-bold text-lg">{level.orden}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        {levels.length === 0 && !isLoading && (
+          <Card className="p-12 text-center">
+            <Layers className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
+            <p className="text-lg font-medium mb-2">No hay niveles configurados</p>
+            <p className="text-muted-foreground mb-4">Crea el primer nivel de membresía</p>
+            <Button onClick={handleOpenCreate}>
+              <Plus className="w-4 h-4 mr-2" />
+              Crear Nivel
+            </Button>
+          </Card>
+        )}
+
+        {/* Create/Edit dialog */}
+        <Dialog open={showDialog} onOpenChange={setShowDialog}>
+          <DialogContent className="max-w-lg">
+            <DialogHeader>
+              <DialogTitle>{editingLevel ? "Editar Nivel" : "Nuevo Nivel"}</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label>Nombre del Nivel</Label>
+                <Input
+                  value={formData.nombre}
+                  onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
+                  placeholder="Ej: Bronce, Plata, Oro..."
+                  data-testid="level-nombre-input"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Mínimo de Check-ins</Label>
+                  <Input
+                    type="number"
+                    value={formData.min_checkins}
+                    onChange={(e) => setFormData({ ...formData, min_checkins: parseInt(e.target.value) || 0 })}
+                    data-testid="level-min-checkins-input"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Orden</Label>
+                  <Input
+                    type="number"
+                    value={formData.orden}
+                    onChange={(e) => setFormData({ ...formData, orden: parseInt(e.target.value) || 1 })}
+                    data-testid="level-orden-input"
+                  />
+                </div>
+              </div>
+
+              {/* Color presets */}
+              <div className="space-y-2">
+                <Label>Colores Predefinidos</Label>
+                <div className="flex flex-wrap gap-2">
+                  {presetColors.map((preset) => (
+                    <button
+                      key={preset.name}
+                      className="w-12 h-12 rounded-lg border-2 transition-transform hover:scale-110"
+                      style={{
+                        background: preset.bg,
+                        borderColor: preset.border,
+                      }}
+                      onClick={() => setFormData({
+                        ...formData,
+                        color_bg: preset.bg,
+                        color_text: preset.text,
+                        color_border: preset.border,
+                      })}
+                      title={preset.name}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              {/* Custom colors */}
+              <div className="space-y-2">
+                <Label>Colores Personalizados</Label>
+                <div className="grid grid-cols-3 gap-4">
+                  <div className="space-y-1">
+                    <Label className="text-xs">Texto</Label>
+                    <Input
+                      type="color"
+                      value={formData.color_text}
+                      onChange={(e) => setFormData({ ...formData, color_text: e.target.value })}
+                      className="h-10 p-1"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Borde</Label>
+                    <Input
+                      type="color"
+                      value={formData.color_border}
+                      onChange={(e) => setFormData({ ...formData, color_border: e.target.value })}
+                      className="h-10 p-1"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Preview */}
+              <div className="space-y-2">
+                <Label>Vista Previa</Label>
+                <div
+                  className="h-24 rounded-xl flex items-center justify-center"
+                  style={{
+                    background: formData.color_bg,
+                    border: `2px solid ${formData.color_border}`,
+                  }}
+                >
+                  <span
+                    className="text-xl font-bold font-['Syne']"
+                    style={{ color: formData.color_text }}
+                  >
+                    {formData.nombre || "Nombre del Nivel"}
+                  </span>
+                </div>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setShowDialog(false)}>
+                Cancelar
+              </Button>
+              <Button onClick={handleSubmit} data-testid="submit-level-btn">
+                {editingLevel ? "Guardar Cambios" : "Crear Nivel"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </main>
+    </div>
+  );
+}

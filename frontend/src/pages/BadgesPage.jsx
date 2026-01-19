@@ -1,0 +1,266 @@
+import { useState, useEffect } from "react";
+import Navbar from "../components/Navbar";
+import BadgeCard from "../components/BadgeCard";
+import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../components/ui/dialog";
+import { Skeleton } from "../components/ui/skeleton";
+import { toast } from "sonner";
+import { Award, Lock, CheckCircle2 } from "lucide-react";
+import * as Icons from "lucide-react";
+
+const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+
+export default function BadgesPage() {
+  const [user, setUser] = useState(null);
+  const [badges, setBadges] = useState([]);
+  const [userBadges, setUserBadges] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [selectedBadge, setSelectedBadge] = useState(null);
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const fetchData = async () => {
+    const token = localStorage.getItem("session_token");
+    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+
+    try {
+      // Fetch user
+      const userResponse = await fetch(`${API}/auth/me`, {
+        credentials: "include",
+        headers,
+      });
+      if (userResponse.ok) {
+        const userData = await userResponse.json();
+        setUser(userData);
+
+        // Fetch user badges
+        const userBadgesResponse = await fetch(`${API}/badges/user/${userData.user_id}`, {
+          credentials: "include",
+          headers,
+        });
+        if (userBadgesResponse.ok) {
+          const userBadgesData = await userBadgesResponse.json();
+          setUserBadges(userBadgesData);
+        }
+      }
+
+      // Fetch all badges
+      const badgesResponse = await fetch(`${API}/badges`, {
+        credentials: "include",
+        headers,
+      });
+      if (badgesResponse.ok) {
+        const badgesData = await badgesResponse.json();
+        setBadges(badgesData);
+      }
+    } catch (error) {
+      console.error("Error fetching data:", error);
+      toast.error("Error al cargar datos");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const getBadgeProgress = (badge) => {
+    if (!user) return 0;
+    const earned = userBadges.some((ub) => ub.badge_id === badge.badge_id);
+    if (earned) return 100;
+    
+    if (badge.requisito_tipo === "checkins") {
+      return Math.min((user.total_checkins / badge.requisito_valor) * 100, 100);
+    }
+    if (badge.requisito_tipo === "nivel") {
+      return user.nivel_actual >= badge.requisito_valor ? 100 : (user.nivel_actual / badge.requisito_valor) * 100;
+    }
+    return 0;
+  };
+
+  const getRequirementText = (badge) => {
+    if (badge.requisito_tipo === "checkins") {
+      return `${badge.requisito_valor} visitas`;
+    }
+    if (badge.requisito_tipo === "nivel") {
+      return `Alcanzar nivel ${badge.requisito_valor}`;
+    }
+    if (badge.requisito_tipo === "dias_consecutivos") {
+      return `${badge.requisito_valor} días consecutivos`;
+    }
+    return badge.requisito_valor;
+  };
+
+  const earnedBadges = badges.filter((b) => 
+    userBadges.some((ub) => ub.badge_id === b.badge_id)
+  );
+  const pendingBadges = badges.filter((b) => 
+    !userBadges.some((ub) => ub.badge_id === b.badge_id)
+  );
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-white">
+        <Navbar />
+        <main className="max-w-5xl mx-auto px-4 py-8">
+          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-6">
+            {[...Array(10)].map((_, i) => (
+              <Skeleton key={i} className="aspect-square rounded-full" />
+            ))}
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  const IconComponent = selectedBadge ? (Icons[selectedBadge.icono] || Icons.Award) : Icons.Award;
+
+  return (
+    <div className="min-h-screen bg-white" data-testid="badges-page">
+      <Navbar />
+      
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+        <div className="mb-8">
+          <h1 className="text-3xl md:text-4xl font-bold font-['Syne']">Mis Logros</h1>
+          <p className="text-muted-foreground mt-2">
+            {earnedBadges.length} de {badges.length} badges desbloqueados
+          </p>
+        </div>
+
+        {/* Summary card */}
+        <Card className="mb-8">
+          <CardContent className="p-6">
+            <div className="flex flex-wrap gap-6 justify-center sm:justify-start">
+              <div className="text-center">
+                <div className="w-16 h-16 rounded-full bg-black text-white flex items-center justify-center mx-auto mb-2">
+                  <Award className="w-8 h-8" />
+                </div>
+                <p className="text-2xl font-bold font-['Syne']">{earnedBadges.length}</p>
+                <p className="text-xs text-muted-foreground uppercase tracking-wider">Obtenidos</p>
+              </div>
+              <div className="text-center">
+                <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-2">
+                  <Lock className="w-8 h-8 text-muted-foreground" />
+                </div>
+                <p className="text-2xl font-bold font-['Syne']">{pendingBadges.length}</p>
+                <p className="text-xs text-muted-foreground uppercase tracking-wider">Pendientes</p>
+              </div>
+              <div className="text-center">
+                <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-2">
+                  <CheckCircle2 className="w-8 h-8 text-muted-foreground" />
+                </div>
+                <p className="text-2xl font-bold font-['Syne']">{user?.total_checkins || 0}</p>
+                <p className="text-xs text-muted-foreground uppercase tracking-wider">Visitas</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Earned badges */}
+        {earnedBadges.length > 0 && (
+          <div className="mb-12">
+            <h2 className="text-xl font-bold font-['Syne'] mb-6 flex items-center gap-2">
+              <Award className="w-5 h-5" />
+              Badges Obtenidos
+            </h2>
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-6">
+              {earnedBadges.map((badge) => {
+                const userBadge = userBadges.find((ub) => ub.badge_id === badge.badge_id);
+                return (
+                  <BadgeCard
+                    key={badge.badge_id}
+                    badge={{ ...badge, ...userBadge }}
+                    earned={true}
+                    progress={100}
+                    onClick={() => setSelectedBadge(badge)}
+                  />
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Pending badges */}
+        {pendingBadges.length > 0 && (
+          <div>
+            <h2 className="text-xl font-bold font-['Syne'] mb-6 flex items-center gap-2">
+              <Lock className="w-5 h-5" />
+              Por Desbloquear
+            </h2>
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-6">
+              {pendingBadges.map((badge) => (
+                <BadgeCard
+                  key={badge.badge_id}
+                  badge={badge}
+                  earned={false}
+                  progress={getBadgeProgress(badge)}
+                  onClick={() => setSelectedBadge(badge)}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Badge detail dialog */}
+        <Dialog open={!!selectedBadge} onOpenChange={() => setSelectedBadge(null)}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <div className="flex justify-center mb-4">
+                <div
+                  className={`w-24 h-24 rounded-full flex items-center justify-center ${
+                    userBadges.some((ub) => ub.badge_id === selectedBadge?.badge_id)
+                      ? "bg-black text-white"
+                      : "bg-muted text-muted-foreground"
+                  }`}
+                >
+                  <IconComponent className="w-12 h-12" strokeWidth={1.5} />
+                </div>
+              </div>
+              <DialogTitle className="text-center text-xl font-['Syne']">
+                {selectedBadge?.nombre}
+              </DialogTitle>
+              <DialogDescription className="text-center">
+                {selectedBadge?.descripcion}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="text-center">
+                <p className="text-sm text-muted-foreground mb-2">Requisito</p>
+                <p className="font-medium">{selectedBadge && getRequirementText(selectedBadge)}</p>
+              </div>
+              
+              {selectedBadge && !userBadges.some((ub) => ub.badge_id === selectedBadge.badge_id) && (
+                <div>
+                  <p className="text-sm text-muted-foreground mb-2 text-center">Progreso</p>
+                  <div className="w-full h-3 bg-muted rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-black rounded-full transition-all duration-500"
+                      style={{ width: `${getBadgeProgress(selectedBadge)}%` }}
+                    />
+                  </div>
+                  <p className="text-xs text-muted-foreground text-center mt-2">
+                    {Math.round(getBadgeProgress(selectedBadge))}% completado
+                  </p>
+                </div>
+              )}
+
+              {selectedBadge && userBadges.some((ub) => ub.badge_id === selectedBadge.badge_id) && (
+                <div className="text-center">
+                  <p className="text-sm text-muted-foreground mb-1">Obtenido el</p>
+                  <p className="font-medium">
+                    {new Date(
+                      userBadges.find((ub) => ub.badge_id === selectedBadge.badge_id)?.earned_at
+                    ).toLocaleDateString("es-MX", {
+                      day: "numeric",
+                      month: "long",
+                      year: "numeric",
+                    })}
+                  </p>
+                </div>
+              )}
+            </div>
+          </DialogContent>
+        </Dialog>
+      </main>
+    </div>
+  );
+}

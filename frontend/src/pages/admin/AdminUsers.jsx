@@ -1,0 +1,410 @@
+import { useState, useEffect } from "react";
+import Navbar from "../../components/Navbar";
+import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
+import { Button } from "../../components/ui/button";
+import { Input } from "../../components/ui/input";
+import { Label } from "../../components/ui/label";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "../../components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "../../components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../../components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "../../components/ui/dropdown-menu";
+import { toast } from "sonner";
+import { Search, MoreHorizontal, UserPlus, Trash2, Edit, UserCheck } from "lucide-react";
+
+const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+
+export default function AdminUsers() {
+  const [users, setUsers] = useState([]);
+  const [filteredUsers, setFilteredUsers] = useState([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+  const [editingUser, setEditingUser] = useState(null);
+  const [showCreateDialog, setShowCreateDialog] = useState(false);
+  const [newUser, setNewUser] = useState({
+    nombre: "",
+    apellido: "",
+    email: "",
+    telefono: "",
+    password: "",
+  });
+
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
+  useEffect(() => {
+    if (searchQuery) {
+      const filtered = users.filter(
+        (u) =>
+          u.nombre?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          u.apellido?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          u.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          u.numero_socio?.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+      setFilteredUsers(filtered);
+    } else {
+      setFilteredUsers(users);
+    }
+  }, [searchQuery, users]);
+
+  const fetchUsers = async () => {
+    const token = localStorage.getItem("session_token");
+    try {
+      const response = await fetch(`${API}/users`, {
+        credentials: "include",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setUsers(data);
+        setFilteredUsers(data);
+      }
+    } catch (error) {
+      console.error("Error fetching users:", error);
+      toast.error("Error al cargar usuarios");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleCreateUser = async () => {
+    const token = localStorage.getItem("session_token");
+    try {
+      const response = await fetch(`${API}/auth/register`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        credentials: "include",
+        body: JSON.stringify(newUser),
+      });
+
+      if (response.ok) {
+        toast.success("Usuario creado");
+        setShowCreateDialog(false);
+        setNewUser({ nombre: "", apellido: "", email: "", telefono: "", password: "" });
+        fetchUsers();
+      } else {
+        const data = await response.json();
+        toast.error(data.detail || "Error al crear usuario");
+      }
+    } catch (error) {
+      toast.error("Error de conexión");
+    }
+  };
+
+  const handleUpdateUser = async () => {
+    if (!editingUser) return;
+    const token = localStorage.getItem("session_token");
+    
+    try {
+      const response = await fetch(`${API}/users/${editingUser.user_id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        credentials: "include",
+        body: JSON.stringify({
+          nombre: editingUser.nombre,
+          apellido: editingUser.apellido,
+          telefono: editingUser.telefono,
+          role: editingUser.role,
+        }),
+      });
+
+      if (response.ok) {
+        toast.success("Usuario actualizado");
+        setEditingUser(null);
+        fetchUsers();
+      } else {
+        toast.error("Error al actualizar usuario");
+      }
+    } catch (error) {
+      toast.error("Error de conexión");
+    }
+  };
+
+  const handleDeleteUser = async (userId) => {
+    if (!confirm("¿Estás seguro de eliminar este usuario?")) return;
+    const token = localStorage.getItem("session_token");
+    
+    try {
+      const response = await fetch(`${API}/users/${userId}`, {
+        method: "DELETE",
+        credentials: "include",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+
+      if (response.ok) {
+        toast.success("Usuario eliminado");
+        fetchUsers();
+      } else {
+        toast.error("Error al eliminar usuario");
+      }
+    } catch (error) {
+      toast.error("Error de conexión");
+    }
+  };
+
+  const getRoleBadgeStyle = (role) => {
+    switch (role) {
+      case "admin":
+        return "bg-black text-white";
+      case "gerencia":
+        return "bg-purple-100 text-purple-800";
+      case "recepcion":
+        return "bg-blue-100 text-blue-800";
+      default:
+        return "bg-muted text-muted-foreground";
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-white" data-testid="admin-users-page">
+      <Navbar />
+      
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
+          <div>
+            <h1 className="text-3xl font-bold font-['Syne']">Gestión de Usuarios</h1>
+            <p className="text-muted-foreground">{users.length} usuarios registrados</p>
+          </div>
+          <Button
+            className="rounded-full"
+            onClick={() => setShowCreateDialog(true)}
+            data-testid="create-user-btn"
+          >
+            <UserPlus className="w-4 h-4 mr-2" />
+            Nuevo Usuario
+          </Button>
+        </div>
+
+        {/* Search */}
+        <Card className="mb-6">
+          <CardContent className="p-4">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                placeholder="Buscar por nombre, email o número de socio..."
+                className="pl-10"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                data-testid="search-users-input"
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Users table */}
+        <Card>
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Usuario</TableHead>
+                  <TableHead>No. Socio</TableHead>
+                  <TableHead>Rol</TableHead>
+                  <TableHead>Nivel</TableHead>
+                  <TableHead>Visitas</TableHead>
+                  <TableHead className="text-right">Acciones</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredUsers.map((user) => (
+                  <TableRow key={user.user_id} data-testid={`user-row-${user.user_id}`}>
+                    <TableCell>
+                      <div>
+                        <p className="font-medium">{user.nombre} {user.apellido}</p>
+                        <p className="text-sm text-muted-foreground">{user.email}</p>
+                      </div>
+                    </TableCell>
+                    <TableCell className="font-mono text-sm">{user.numero_socio}</TableCell>
+                    <TableCell>
+                      <span className={`text-xs px-2 py-1 rounded-full ${getRoleBadgeStyle(user.role)}`}>
+                        {user.role}
+                      </span>
+                    </TableCell>
+                    <TableCell>{user.nivel_actual}</TableCell>
+                    <TableCell>{user.total_checkins}</TableCell>
+                    <TableCell className="text-right">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" data-testid={`user-actions-${user.user_id}`}>
+                            <MoreHorizontal className="w-4 h-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => setEditingUser(user)}>
+                            <Edit className="w-4 h-4 mr-2" />
+                            Editar
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            className="text-destructive"
+                            onClick={() => handleDeleteUser(user.user_id)}
+                          >
+                            <Trash2 className="w-4 h-4 mr-2" />
+                            Eliminar
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+
+        {/* Create user dialog */}
+        <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Nuevo Usuario</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Nombre</Label>
+                  <Input
+                    value={newUser.nombre}
+                    onChange={(e) => setNewUser({ ...newUser, nombre: e.target.value })}
+                    data-testid="new-user-nombre"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Apellido</Label>
+                  <Input
+                    value={newUser.apellido}
+                    onChange={(e) => setNewUser({ ...newUser, apellido: e.target.value })}
+                    data-testid="new-user-apellido"
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Email</Label>
+                <Input
+                  type="email"
+                  value={newUser.email}
+                  onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
+                  data-testid="new-user-email"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Teléfono</Label>
+                <Input
+                  value={newUser.telefono}
+                  onChange={(e) => setNewUser({ ...newUser, telefono: e.target.value })}
+                  data-testid="new-user-telefono"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Contraseña</Label>
+                <Input
+                  type="password"
+                  value={newUser.password}
+                  onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
+                  data-testid="new-user-password"
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setShowCreateDialog(false)}>
+                Cancelar
+              </Button>
+              <Button onClick={handleCreateUser} data-testid="submit-new-user">
+                Crear Usuario
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Edit user dialog */}
+        <Dialog open={!!editingUser} onOpenChange={() => setEditingUser(null)}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Editar Usuario</DialogTitle>
+            </DialogHeader>
+            {editingUser && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Nombre</Label>
+                    <Input
+                      value={editingUser.nombre}
+                      onChange={(e) => setEditingUser({ ...editingUser, nombre: e.target.value })}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Apellido</Label>
+                    <Input
+                      value={editingUser.apellido}
+                      onChange={(e) => setEditingUser({ ...editingUser, apellido: e.target.value })}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label>Teléfono</Label>
+                  <Input
+                    value={editingUser.telefono}
+                    onChange={(e) => setEditingUser({ ...editingUser, telefono: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Rol</Label>
+                  <Select
+                    value={editingUser.role}
+                    onValueChange={(value) => setEditingUser({ ...editingUser, role: value })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="alumno">Alumno</SelectItem>
+                      <SelectItem value="recepcion">Recepción</SelectItem>
+                      <SelectItem value="gerencia">Gerencia</SelectItem>
+                      <SelectItem value="admin">Administrador</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            )}
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setEditingUser(null)}>
+                Cancelar
+              </Button>
+              <Button onClick={handleUpdateUser}>
+                Guardar Cambios
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </main>
+    </div>
+  );
+}
