@@ -1,15 +1,18 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, Request, Response
+from fastapi.responses import JSONResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
+import asyncio
 from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
-from typing import List
+from pydantic import BaseModel, Field, EmailStr
+from typing import List, Optional
 import uuid
-from datetime import datetime, timezone
-
+from datetime import datetime, timezone, timedelta
+import bcrypt
+import jwt
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -19,54 +22,912 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-# Create the main app without a prefix
-app = FastAPI()
+# JWT Config
+JWT_SECRET = os.environ.get('JWT_SECRET', 'pilates-loyalty-secret-key-2024')
+JWT_ALGORITHM = "HS256"
+JWT_EXPIRATION_HOURS = 168  # 7 days
 
-# Create a router with the /api prefix
+# Create the main app
+app = FastAPI(title="Pilates Loyalty App")
+
+# Create routers
 api_router = APIRouter(prefix="/api")
+auth_router = APIRouter(prefix="/auth", tags=["auth"])
+users_router = APIRouter(prefix="/users", tags=["users"])
+checkins_router = APIRouter(prefix="/checkins", tags=["checkins"])
+levels_router = APIRouter(prefix="/levels", tags=["levels"])
+badges_router = APIRouter(prefix="/badges", tags=["badges"])
+config_router = APIRouter(prefix="/config", tags=["config"])
+notifications_router = APIRouter(prefix="/notifications", tags=["notifications"])
 
+# Configure logging
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+logger = logging.getLogger(__name__)
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
+# ==================== MODELS ====================
+
+class UserCreate(BaseModel):
+    nombre: str
+    apellido: str
+    email: EmailStr
+    telefono: str
+    password: Optional[str] = None
+
+class UserLogin(BaseModel):
+    email: EmailStr
+    password: str
+
+class UserResponse(BaseModel):
+    user_id: str
+    nombre: str
+    apellido: str
+    numero_socio: str
+    email: str
+    telefono: str
+    role: str
+    nivel_actual: int
+    total_checkins: int
+    checkins_periodo: int
+    picture: Optional[str] = None
+    created_at: str
+
+class CheckInCreate(BaseModel):
+    user_id: str
+
+class CheckInResponse(BaseModel):
+    checkin_id: str
+    user_id: str
+    validated: bool
+    validated_by: Optional[str] = None
+    created_at: str
+    validated_at: Optional[str] = None
+
+class LevelCreate(BaseModel):
+    nombre: str
+    color_bg: str
+    color_text: str
+    color_border: str
+    min_checkins: int
+    orden: int
+
+class LevelResponse(BaseModel):
+    level_id: str
+    nombre: str
+    color_bg: str
+    color_text: str
+    color_border: str
+    min_checkins: int
+    orden: int
+
+class BadgeCreate(BaseModel):
+    nombre: str
+    descripcion: str
+    icono: str
+    requisito_tipo: str  # "checkins", "nivel", "dias_consecutivos", "custom"
+    requisito_valor: int
+    activo: bool = True
+
+class BadgeResponse(BaseModel):
+    badge_id: str
+    nombre: str
+    descripcion: str
+    icono: str
+    requisito_tipo: str
+    requisito_valor: int
+    activo: bool
+    created_at: str
+
+class UserBadgeResponse(BaseModel):
+    user_badge_id: str
+    user_id: str
+    badge_id: str
+    badge_nombre: str
+    badge_icono: str
+    earned_at: str
+    validated_by: Optional[str] = None
+
+class ConfigUpdate(BaseModel):
+    retention_period_days: Optional[int] = None
+    checkins_required_retention: Optional[int] = None
+    card_description: Optional[str] = None
+
+class ConfigResponse(BaseModel):
+    config_id: str
+    retention_period_days: int
+    checkins_required_retention: int
+    card_description: str
+
+class NotificationResponse(BaseModel):
+    notification_id: str
+    user_id: str
+    tipo: str
+    mensaje: str
+    leido: bool
+    created_at: str
+
+# ==================== HELPERS ====================
+
+def generate_socio_number():
+    return f"PIL-{uuid.uuid4().hex[:8].upper()}"
+
+def hash_password(password: str) -> str:
+    return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
+
+def verify_password(password: str, hashed: str) -> bool:
+    return bcrypt.checkpw(password.encode(), hashed.encode())
+
+def create_jwt_token(user_id: str, email: str, role: str) -> str:
+    payload = {
+        "user_id": user_id,
+        "email": email,
+        "role": role,
+        "exp": datetime.now(timezone.utc) + timedelta(hours=JWT_EXPIRATION_HOURS)
+    }
+    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+async def get_current_user(request: Request) -> dict:
+    # Check cookie first
+    session_token = request.cookies.get("session_token")
     
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    # Then check Authorization header
+    if not session_token:
+        auth_header = request.headers.get("Authorization")
+        if auth_header and auth_header.startswith("Bearer "):
+            session_token = auth_header.split(" ")[1]
+    
+    if not session_token:
+        raise HTTPException(status_code=401, detail="No autenticado")
+    
+    # Check if it's a Google OAuth session
+    session_doc = await db.user_sessions.find_one({"session_token": session_token}, {"_id": 0})
+    if session_doc:
+        expires_at = session_doc.get("expires_at")
+        if isinstance(expires_at, str):
+            expires_at = datetime.fromisoformat(expires_at)
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=timezone.utc)
+        if expires_at < datetime.now(timezone.utc):
+            raise HTTPException(status_code=401, detail="Sesión expirada")
+        
+        user = await db.users.find_one({"user_id": session_doc["user_id"]}, {"_id": 0})
+        if not user:
+            raise HTTPException(status_code=401, detail="Usuario no encontrado")
+        return user
+    
+    # Try JWT token
+    try:
+        payload = jwt.decode(session_token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        user = await db.users.find_one({"user_id": payload["user_id"]}, {"_id": 0})
+        if not user:
+            raise HTTPException(status_code=401, detail="Usuario no encontrado")
+        return user
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token expirado")
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Token inválido")
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+async def require_admin(request: Request) -> dict:
+    user = await get_current_user(request)
+    if user.get("role") not in ["admin", "recepcion", "gerencia"]:
+        raise HTTPException(status_code=403, detail="Acceso denegado")
+    return user
 
-# Add your routes to the router instead of directly to app
+async def get_user_level(total_checkins: int) -> dict:
+    levels = await db.levels.find({}, {"_id": 0}).sort("min_checkins", -1).to_list(100)
+    for level in levels:
+        if total_checkins >= level["min_checkins"]:
+            return level
+    # Return first level if no match
+    if levels:
+        return levels[-1]
+    return {"level_id": "default", "nombre": "Bronce", "color_bg": "linear-gradient(135deg, #E6DACE 0%, #D4C5B5 100%)", "color_text": "#5C4D3C", "color_border": "#C7B299", "orden": 1}
+
+async def check_and_award_badges(user_id: str):
+    """Check if user qualifies for any new badges"""
+    user = await db.users.find_one({"user_id": user_id}, {"_id": 0})
+    if not user:
+        return
+    
+    active_badges = await db.badges.find({"activo": True}, {"_id": 0}).to_list(100)
+    earned_badges = await db.user_badges.find({"user_id": user_id}, {"_id": 0}).to_list(100)
+    earned_badge_ids = [b["badge_id"] for b in earned_badges]
+    
+    for badge in active_badges:
+        if badge["badge_id"] in earned_badge_ids:
+            continue
+        
+        qualified = False
+        if badge["requisito_tipo"] == "checkins" and user.get("total_checkins", 0) >= badge["requisito_valor"]:
+            qualified = True
+        elif badge["requisito_tipo"] == "nivel" and user.get("nivel_actual", 1) >= badge["requisito_valor"]:
+            qualified = True
+        
+        if qualified:
+            user_badge = {
+                "user_badge_id": f"ub_{uuid.uuid4().hex[:12]}",
+                "user_id": user_id,
+                "badge_id": badge["badge_id"],
+                "earned_at": datetime.now(timezone.utc).isoformat(),
+                "validated_by": None
+            }
+            await db.user_badges.insert_one(user_badge)
+            
+            # Create notification
+            notification = {
+                "notification_id": f"notif_{uuid.uuid4().hex[:12]}",
+                "user_id": user_id,
+                "tipo": "badge",
+                "mensaje": f"¡Felicidades! Has obtenido el badge '{badge['nombre']}'",
+                "leido": False,
+                "created_at": datetime.now(timezone.utc).isoformat()
+            }
+            await db.notifications.insert_one(notification)
+
+# ==================== AUTH ROUTES ====================
+
+@auth_router.post("/register")
+async def register(user: UserCreate, response: Response):
+    existing = await db.users.find_one({"email": user.email}, {"_id": 0})
+    if existing:
+        raise HTTPException(status_code=400, detail="El email ya está registrado")
+    
+    if not user.password:
+        raise HTTPException(status_code=400, detail="Se requiere contraseña")
+    
+    user_id = f"user_{uuid.uuid4().hex[:12]}"
+    numero_socio = generate_socio_number()
+    
+    user_doc = {
+        "user_id": user_id,
+        "nombre": user.nombre,
+        "apellido": user.apellido,
+        "numero_socio": numero_socio,
+        "email": user.email,
+        "telefono": user.telefono,
+        "password_hash": hash_password(user.password),
+        "role": "alumno",
+        "nivel_actual": 1,
+        "total_checkins": 0,
+        "checkins_periodo": 0,
+        "periodo_inicio": datetime.now(timezone.utc).isoformat(),
+        "picture": None,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.users.insert_one(user_doc)
+    
+    token = create_jwt_token(user_id, user.email, "alumno")
+    response.set_cookie(
+        key="session_token",
+        value=token,
+        httponly=True,
+        secure=True,
+        samesite="none",
+        path="/",
+        max_age=JWT_EXPIRATION_HOURS * 3600
+    )
+    
+    del user_doc["password_hash"]
+    return {"user": user_doc, "token": token}
+
+@auth_router.post("/login")
+async def login(credentials: UserLogin, response: Response):
+    user = await db.users.find_one({"email": credentials.email}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=401, detail="Credenciales inválidas")
+    
+    if not user.get("password_hash") or not verify_password(credentials.password, user["password_hash"]):
+        raise HTTPException(status_code=401, detail="Credenciales inválidas")
+    
+    token = create_jwt_token(user["user_id"], user["email"], user["role"])
+    response.set_cookie(
+        key="session_token",
+        value=token,
+        httponly=True,
+        secure=True,
+        samesite="none",
+        path="/",
+        max_age=JWT_EXPIRATION_HOURS * 3600
+    )
+    
+    user_response = {k: v for k, v in user.items() if k != "password_hash"}
+    return {"user": user_response, "token": token}
+
+@auth_router.get("/session")
+async def get_session(request: Request):
+    """Exchange Google OAuth session_id for user data"""
+    session_id = request.headers.get("X-Session-ID")
+    if not session_id:
+        raise HTTPException(status_code=400, detail="Session ID requerido")
+    
+    import requests
+    try:
+        resp = requests.get(
+            "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data",
+            headers={"X-Session-ID": session_id}
+        )
+        if resp.status_code != 200:
+            raise HTTPException(status_code=401, detail="Sesión inválida")
+        
+        oauth_data = resp.json()
+    except Exception as e:
+        logger.error(f"Error fetching OAuth data: {e}")
+        raise HTTPException(status_code=500, detail="Error de autenticación")
+    
+    # Check if user exists
+    user = await db.users.find_one({"email": oauth_data["email"]}, {"_id": 0})
+    
+    if not user:
+        # Create new user
+        user_id = f"user_{uuid.uuid4().hex[:12]}"
+        numero_socio = generate_socio_number()
+        
+        name_parts = oauth_data.get("name", "Usuario").split(" ", 1)
+        nombre = name_parts[0]
+        apellido = name_parts[1] if len(name_parts) > 1 else ""
+        
+        user = {
+            "user_id": user_id,
+            "nombre": nombre,
+            "apellido": apellido,
+            "numero_socio": numero_socio,
+            "email": oauth_data["email"],
+            "telefono": "",
+            "password_hash": None,
+            "role": "alumno",
+            "nivel_actual": 1,
+            "total_checkins": 0,
+            "checkins_periodo": 0,
+            "periodo_inicio": datetime.now(timezone.utc).isoformat(),
+            "picture": oauth_data.get("picture"),
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.users.insert_one(user)
+    else:
+        user_id = user["user_id"]
+        # Update picture if changed
+        if oauth_data.get("picture") and oauth_data["picture"] != user.get("picture"):
+            await db.users.update_one({"user_id": user_id}, {"$set": {"picture": oauth_data["picture"]}})
+            user["picture"] = oauth_data["picture"]
+    
+    # Store session
+    session_token = oauth_data.get("session_token", f"sess_{uuid.uuid4().hex}")
+    session_doc = {
+        "session_id": f"session_{uuid.uuid4().hex[:12]}",
+        "user_id": user_id,
+        "session_token": session_token,
+        "expires_at": (datetime.now(timezone.utc) + timedelta(days=7)).isoformat(),
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.user_sessions.insert_one(session_doc)
+    
+    user_response = {k: v for k, v in user.items() if k != "password_hash"}
+    return {"user": user_response, "session_token": session_token}
+
+@auth_router.get("/me")
+async def get_me(request: Request):
+    user = await get_current_user(request)
+    user_response = {k: v for k, v in user.items() if k != "password_hash"}
+    
+    # Get current level info
+    level = await get_user_level(user.get("total_checkins", 0))
+    user_response["nivel_info"] = level
+    
+    return user_response
+
+@auth_router.post("/logout")
+async def logout(request: Request, response: Response):
+    session_token = request.cookies.get("session_token")
+    if session_token:
+        await db.user_sessions.delete_one({"session_token": session_token})
+    
+    response.delete_cookie(key="session_token", path="/", samesite="none", secure=True)
+    return {"message": "Sesión cerrada"}
+
+# ==================== USERS ROUTES ====================
+
+@users_router.get("/", response_model=List[UserResponse])
+async def get_users(request: Request):
+    await require_admin(request)
+    users = await db.users.find({}, {"_id": 0, "password_hash": 0}).to_list(1000)
+    return users
+
+@users_router.get("/{user_id}")
+async def get_user(user_id: str, request: Request):
+    current_user = await get_current_user(request)
+    if current_user["user_id"] != user_id and current_user["role"] == "alumno":
+        raise HTTPException(status_code=403, detail="Acceso denegado")
+    
+    user = await db.users.find_one({"user_id": user_id}, {"_id": 0, "password_hash": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
+    
+    level = await get_user_level(user.get("total_checkins", 0))
+    user["nivel_info"] = level
+    
+    return user
+
+@users_router.put("/{user_id}")
+async def update_user(user_id: str, updates: dict, request: Request):
+    current_user = await get_current_user(request)
+    if current_user["user_id"] != user_id and current_user["role"] == "alumno":
+        raise HTTPException(status_code=403, detail="Acceso denegado")
+    
+    # Prevent changing sensitive fields
+    safe_updates = {k: v for k, v in updates.items() if k not in ["user_id", "password_hash", "role", "numero_socio"]}
+    
+    if current_user["role"] in ["admin", "gerencia"] and "role" in updates:
+        safe_updates["role"] = updates["role"]
+    
+    await db.users.update_one({"user_id": user_id}, {"$set": safe_updates})
+    
+    user = await db.users.find_one({"user_id": user_id}, {"_id": 0, "password_hash": 0})
+    return user
+
+@users_router.delete("/{user_id}")
+async def delete_user(user_id: str, request: Request):
+    await require_admin(request)
+    result = await db.users.delete_one({"user_id": user_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
+    
+    # Clean up related data
+    await db.checkins.delete_many({"user_id": user_id})
+    await db.user_badges.delete_many({"user_id": user_id})
+    await db.notifications.delete_many({"user_id": user_id})
+    
+    return {"message": "Usuario eliminado"}
+
+# ==================== CHECKINS ROUTES ====================
+
+@checkins_router.post("/")
+async def create_checkin(checkin: CheckInCreate, request: Request):
+    admin = await require_admin(request)
+    
+    user = await db.users.find_one({"user_id": checkin.user_id}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
+    
+    checkin_doc = {
+        "checkin_id": f"chk_{uuid.uuid4().hex[:12]}",
+        "user_id": checkin.user_id,
+        "validated": True,
+        "validated_by": admin["user_id"],
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "validated_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.checkins.insert_one(checkin_doc)
+    
+    # Update user stats
+    new_total = user.get("total_checkins", 0) + 1
+    new_periodo = user.get("checkins_periodo", 0) + 1
+    
+    # Check for level up
+    new_level = await get_user_level(new_total)
+    old_level_num = user.get("nivel_actual", 1)
+    new_level_num = new_level.get("orden", 1)
+    
+    await db.users.update_one(
+        {"user_id": checkin.user_id},
+        {"$set": {
+            "total_checkins": new_total,
+            "checkins_periodo": new_periodo,
+            "nivel_actual": new_level_num
+        }}
+    )
+    
+    # Create notification for level up
+    if new_level_num > old_level_num:
+        notification = {
+            "notification_id": f"notif_{uuid.uuid4().hex[:12]}",
+            "user_id": checkin.user_id,
+            "tipo": "nivel",
+            "mensaje": f"¡Felicidades! Has subido al nivel {new_level['nombre']}",
+            "leido": False,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.notifications.insert_one(notification)
+    
+    # Check for badges
+    await check_and_award_badges(checkin.user_id)
+    
+    del checkin_doc["_id"] if "_id" in checkin_doc else None
+    return checkin_doc
+
+@checkins_router.get("/")
+async def get_checkins(request: Request, user_id: Optional[str] = None):
+    current_user = await get_current_user(request)
+    
+    query = {}
+    if user_id:
+        if current_user["role"] == "alumno" and current_user["user_id"] != user_id:
+            raise HTTPException(status_code=403, detail="Acceso denegado")
+        query["user_id"] = user_id
+    elif current_user["role"] == "alumno":
+        query["user_id"] = current_user["user_id"]
+    
+    checkins = await db.checkins.find(query, {"_id": 0}).sort("created_at", -1).to_list(1000)
+    return checkins
+
+@checkins_router.get("/pending")
+async def get_pending_checkins(request: Request):
+    await require_admin(request)
+    checkins = await db.checkins.find({"validated": False}, {"_id": 0}).to_list(1000)
+    return checkins
+
+# ==================== LEVELS ROUTES ====================
+
+@levels_router.get("/", response_model=List[LevelResponse])
+async def get_levels():
+    levels = await db.levels.find({}, {"_id": 0}).sort("orden", 1).to_list(100)
+    return levels
+
+@levels_router.post("/", response_model=LevelResponse)
+async def create_level(level: LevelCreate, request: Request):
+    await require_admin(request)
+    
+    level_doc = {
+        "level_id": f"lvl_{uuid.uuid4().hex[:12]}",
+        **level.model_dump()
+    }
+    
+    await db.levels.insert_one(level_doc)
+    del level_doc["_id"] if "_id" in level_doc else None
+    return level_doc
+
+@levels_router.put("/{level_id}", response_model=LevelResponse)
+async def update_level(level_id: str, updates: LevelCreate, request: Request):
+    await require_admin(request)
+    
+    await db.levels.update_one({"level_id": level_id}, {"$set": updates.model_dump()})
+    level = await db.levels.find_one({"level_id": level_id}, {"_id": 0})
+    if not level:
+        raise HTTPException(status_code=404, detail="Nivel no encontrado")
+    return level
+
+@levels_router.delete("/{level_id}")
+async def delete_level(level_id: str, request: Request):
+    await require_admin(request)
+    result = await db.levels.delete_one({"level_id": level_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Nivel no encontrado")
+    return {"message": "Nivel eliminado"}
+
+# ==================== BADGES ROUTES ====================
+
+@badges_router.get("/", response_model=List[BadgeResponse])
+async def get_badges():
+    badges = await db.badges.find({}, {"_id": 0}).to_list(100)
+    return badges
+
+@badges_router.post("/", response_model=BadgeResponse)
+async def create_badge(badge: BadgeCreate, request: Request):
+    await require_admin(request)
+    
+    badge_doc = {
+        "badge_id": f"badge_{uuid.uuid4().hex[:12]}",
+        **badge.model_dump(),
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.badges.insert_one(badge_doc)
+    del badge_doc["_id"] if "_id" in badge_doc else None
+    return badge_doc
+
+@badges_router.put("/{badge_id}", response_model=BadgeResponse)
+async def update_badge(badge_id: str, updates: BadgeCreate, request: Request):
+    await require_admin(request)
+    
+    update_dict = updates.model_dump()
+    await db.badges.update_one({"badge_id": badge_id}, {"$set": update_dict})
+    badge = await db.badges.find_one({"badge_id": badge_id}, {"_id": 0})
+    if not badge:
+        raise HTTPException(status_code=404, detail="Badge no encontrado")
+    return badge
+
+@badges_router.delete("/{badge_id}")
+async def delete_badge(badge_id: str, request: Request):
+    await require_admin(request)
+    result = await db.badges.delete_one({"badge_id": badge_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Badge no encontrado")
+    return {"message": "Badge eliminado"}
+
+@badges_router.get("/user/{user_id}")
+async def get_user_badges(user_id: str, request: Request):
+    current_user = await get_current_user(request)
+    if current_user["role"] == "alumno" and current_user["user_id"] != user_id:
+        raise HTTPException(status_code=403, detail="Acceso denegado")
+    
+    user_badges = await db.user_badges.find({"user_id": user_id}, {"_id": 0}).to_list(100)
+    
+    # Enrich with badge info
+    for ub in user_badges:
+        badge = await db.badges.find_one({"badge_id": ub["badge_id"]}, {"_id": 0})
+        if badge:
+            ub["badge_nombre"] = badge["nombre"]
+            ub["badge_descripcion"] = badge["descripcion"]
+            ub["badge_icono"] = badge["icono"]
+    
+    return user_badges
+
+@badges_router.post("/award")
+async def award_badge(data: dict, request: Request):
+    admin = await require_admin(request)
+    
+    user_id = data.get("user_id")
+    badge_id = data.get("badge_id")
+    
+    if not user_id or not badge_id:
+        raise HTTPException(status_code=400, detail="user_id y badge_id requeridos")
+    
+    # Check if already awarded
+    existing = await db.user_badges.find_one({"user_id": user_id, "badge_id": badge_id}, {"_id": 0})
+    if existing:
+        raise HTTPException(status_code=400, detail="Badge ya otorgado")
+    
+    badge = await db.badges.find_one({"badge_id": badge_id}, {"_id": 0})
+    if not badge:
+        raise HTTPException(status_code=404, detail="Badge no encontrado")
+    
+    user_badge = {
+        "user_badge_id": f"ub_{uuid.uuid4().hex[:12]}",
+        "user_id": user_id,
+        "badge_id": badge_id,
+        "earned_at": datetime.now(timezone.utc).isoformat(),
+        "validated_by": admin["user_id"]
+    }
+    await db.user_badges.insert_one(user_badge)
+    
+    # Create notification
+    notification = {
+        "notification_id": f"notif_{uuid.uuid4().hex[:12]}",
+        "user_id": user_id,
+        "tipo": "badge",
+        "mensaje": f"¡Has recibido el badge '{badge['nombre']}'!",
+        "leido": False,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.notifications.insert_one(notification)
+    
+    return user_badge
+
+# ==================== CONFIG ROUTES ====================
+
+@config_router.get("/", response_model=ConfigResponse)
+async def get_config():
+    config = await db.app_config.find_one({}, {"_id": 0})
+    if not config:
+        # Create default config
+        config = {
+            "config_id": f"cfg_{uuid.uuid4().hex[:12]}",
+            "retention_period_days": 30,
+            "checkins_required_retention": 4,
+            "card_description": "Tu tarjeta de fidelización del estudio. Acumula visitas y sube de nivel."
+        }
+        await db.app_config.insert_one(config)
+    return config
+
+@config_router.put("/")
+async def update_config(updates: ConfigUpdate, request: Request):
+    await require_admin(request)
+    
+    update_dict = {k: v for k, v in updates.model_dump().items() if v is not None}
+    
+    config = await db.app_config.find_one({}, {"_id": 0})
+    if not config:
+        config = {
+            "config_id": f"cfg_{uuid.uuid4().hex[:12]}",
+            "retention_period_days": 30,
+            "checkins_required_retention": 4,
+            "card_description": "Tu tarjeta de fidelización del estudio."
+        }
+        config.update(update_dict)
+        await db.app_config.insert_one(config)
+    else:
+        await db.app_config.update_one({}, {"$set": update_dict})
+        config.update(update_dict)
+    
+    return config
+
+# ==================== NOTIFICATIONS ROUTES ====================
+
+@notifications_router.get("/")
+async def get_notifications(request: Request):
+    user = await get_current_user(request)
+    notifications = await db.notifications.find(
+        {"user_id": user["user_id"]}, 
+        {"_id": 0}
+    ).sort("created_at", -1).to_list(50)
+    return notifications
+
+@notifications_router.put("/{notification_id}/read")
+async def mark_notification_read(notification_id: str, request: Request):
+    user = await get_current_user(request)
+    await db.notifications.update_one(
+        {"notification_id": notification_id, "user_id": user["user_id"]},
+        {"$set": {"leido": True}}
+    )
+    return {"message": "Notificación marcada como leída"}
+
+@notifications_router.put("/read-all")
+async def mark_all_notifications_read(request: Request):
+    user = await get_current_user(request)
+    await db.notifications.update_many(
+        {"user_id": user["user_id"]},
+        {"$set": {"leido": True}}
+    )
+    return {"message": "Todas las notificaciones marcadas como leídas"}
+
+# ==================== WALLET ROUTES ====================
+
+@api_router.get("/wallet/pass/{user_id}")
+async def generate_wallet_pass(user_id: str, request: Request):
+    """Generate wallet pass data for Apple/Google Wallet"""
+    current_user = await get_current_user(request)
+    if current_user["role"] == "alumno" and current_user["user_id"] != user_id:
+        raise HTTPException(status_code=403, detail="Acceso denegado")
+    
+    user = await db.users.find_one({"user_id": user_id}, {"_id": 0, "password_hash": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
+    
+    level = await get_user_level(user.get("total_checkins", 0))
+    config = await db.app_config.find_one({}, {"_id": 0})
+    
+    # Return pass data (in real implementation, would generate .pkpass or Google Wallet JWT)
+    pass_data = {
+        "type": "loyalty",
+        "member_id": user["numero_socio"],
+        "member_name": f"{user['nombre']} {user['apellido']}",
+        "level": level["nombre"],
+        "level_color": level["color_bg"],
+        "total_checkins": user.get("total_checkins", 0),
+        "description": config.get("card_description", "") if config else "",
+        "qr_value": f"PILATES:{user['numero_socio']}:{user_id}"
+    }
+    
+    return pass_data
+
+# ==================== INIT DEFAULT DATA ====================
+
+@app.on_event("startup")
+async def startup_event():
+    # Create default levels if none exist
+    levels_count = await db.levels.count_documents({})
+    if levels_count == 0:
+        default_levels = [
+            {
+                "level_id": "lvl_bronze",
+                "nombre": "Bronce",
+                "color_bg": "linear-gradient(135deg, #E6DACE 0%, #D4C5B5 100%)",
+                "color_text": "#5C4D3C",
+                "color_border": "#C7B299",
+                "min_checkins": 0,
+                "orden": 1
+            },
+            {
+                "level_id": "lvl_silver",
+                "nombre": "Plata",
+                "color_bg": "linear-gradient(135deg, #F5F5F7 0%, #E2E2E5 100%)",
+                "color_text": "#4A4A4F",
+                "color_border": "#D1D1D6",
+                "min_checkins": 10,
+                "orden": 2
+            },
+            {
+                "level_id": "lvl_gold",
+                "nombre": "Oro",
+                "color_bg": "linear-gradient(135deg, #FDFBF7 0%, #F2E8C9 100%)",
+                "color_text": "#85754E",
+                "color_border": "#E6D5A9",
+                "min_checkins": 25,
+                "orden": 3
+            }
+        ]
+        await db.levels.insert_many(default_levels)
+        logger.info("Default levels created")
+    
+    # Create default badges if none exist
+    badges_count = await db.badges.count_documents({})
+    if badges_count == 0:
+        default_badges = [
+            {
+                "badge_id": "badge_first_step",
+                "nombre": "Primer Paso",
+                "descripcion": "Completaste tu primer check-in",
+                "icono": "Footprints",
+                "requisito_tipo": "checkins",
+                "requisito_valor": 1,
+                "activo": True,
+                "created_at": datetime.now(timezone.utc).isoformat()
+            },
+            {
+                "badge_id": "badge_committed",
+                "nombre": "Comprometido",
+                "descripcion": "5 check-ins completados",
+                "icono": "Target",
+                "requisito_tipo": "checkins",
+                "requisito_valor": 5,
+                "activo": True,
+                "created_at": datetime.now(timezone.utc).isoformat()
+            },
+            {
+                "badge_id": "badge_regular",
+                "nombre": "Alumno Regular",
+                "descripcion": "10 check-ins completados",
+                "icono": "Star",
+                "requisito_tipo": "checkins",
+                "requisito_valor": 10,
+                "activo": True,
+                "created_at": datetime.now(timezone.utc).isoformat()
+            },
+            {
+                "badge_id": "badge_silver_member",
+                "nombre": "Miembro Plata",
+                "descripcion": "Alcanzaste el nivel Plata",
+                "icono": "Medal",
+                "requisito_tipo": "nivel",
+                "requisito_valor": 2,
+                "activo": True,
+                "created_at": datetime.now(timezone.utc).isoformat()
+            },
+            {
+                "badge_id": "badge_gold_member",
+                "nombre": "Miembro Oro",
+                "descripcion": "Alcanzaste el nivel Oro",
+                "icono": "Trophy",
+                "requisito_tipo": "nivel",
+                "requisito_valor": 3,
+                "activo": True,
+                "created_at": datetime.now(timezone.utc).isoformat()
+            }
+        ]
+        await db.badges.insert_many(default_badges)
+        logger.info("Default badges created")
+    
+    # Create admin user if none exists
+    admin_count = await db.users.count_documents({"role": {"$in": ["admin", "gerencia"]}})
+    if admin_count == 0:
+        admin_user = {
+            "user_id": f"user_{uuid.uuid4().hex[:12]}",
+            "nombre": "Admin",
+            "apellido": "Studio",
+            "numero_socio": "PIL-ADMIN001",
+            "email": "admin@pilates.studio",
+            "telefono": "",
+            "password_hash": hash_password("admin123"),
+            "role": "admin",
+            "nivel_actual": 3,
+            "total_checkins": 0,
+            "checkins_periodo": 0,
+            "periodo_inicio": datetime.now(timezone.utc).isoformat(),
+            "picture": None,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.users.insert_one(admin_user)
+        logger.info("Admin user created: admin@pilates.studio / admin123")
+
+# ==================== MAIN ROUTES ====================
+
 @api_router.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"message": "Pilates Loyalty API", "version": "1.0.0"}
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
+@api_router.get("/health")
+async def health():
+    return {"status": "healthy"}
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
-    
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
-    
-    return status_checks
+# Include all routers
+api_router.include_router(auth_router)
+api_router.include_router(users_router)
+api_router.include_router(checkins_router)
+api_router.include_router(levels_router)
+api_router.include_router(badges_router)
+api_router.include_router(config_router)
+api_router.include_router(notifications_router)
 
-# Include the router in the main app
 app.include_router(api_router)
 
 app.add_middleware(
@@ -76,13 +937,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
