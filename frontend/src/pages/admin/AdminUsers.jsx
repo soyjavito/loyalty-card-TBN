@@ -74,7 +74,8 @@ export default function AdminUsers() {
   const fetchUsers = async () => {
     const token = localStorage.getItem("session_token");
     try {
-      const response = await fetch(`${API}/users`, {
+      // Only fetch alumnos for main user management
+      const response = await fetch(`${API}/users?tipo=alumnos`, {
         credentials: "include",
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
