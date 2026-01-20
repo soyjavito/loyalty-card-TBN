@@ -302,12 +302,16 @@ export default function AdminLevels() {
                         background: preset.bg,
                         borderColor: preset.border,
                       }}
-                      onClick={() => setFormData({
-                        ...formData,
-                        color_bg: preset.bg,
-                        color_text: preset.text,
-                        color_border: preset.border,
-                      })}
+                      onClick={() => {
+                        const colors = preset.bg.match(/#[A-Fa-f0-9]{6}/g);
+                        setFormData({
+                          ...formData,
+                          color_bg: colors?.[0] || "#E6DACE",
+                          color_bg_secondary: colors?.[1] || colors?.[0] || "#D4C5B5",
+                          color_text: preset.text,
+                          color_border: preset.border,
+                        });
+                      }}
                       title={preset.name}
                     />
                   ))}
@@ -317,14 +321,32 @@ export default function AdminLevels() {
               {/* Custom colors */}
               <div className="space-y-2">
                 <Label>Colores Personalizados</Label>
-                <div className="grid grid-cols-3 gap-4">
+                <div className="grid grid-cols-4 gap-3">
+                  <div className="space-y-1">
+                    <Label className="text-xs">Fondo 1</Label>
+                    <Input
+                      type="color"
+                      value={formData.color_bg}
+                      onChange={(e) => setFormData({ ...formData, color_bg: e.target.value })}
+                      className="h-10 p-1 cursor-pointer"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Fondo 2</Label>
+                    <Input
+                      type="color"
+                      value={formData.color_bg_secondary}
+                      onChange={(e) => setFormData({ ...formData, color_bg_secondary: e.target.value })}
+                      className="h-10 p-1 cursor-pointer"
+                    />
+                  </div>
                   <div className="space-y-1">
                     <Label className="text-xs">Texto</Label>
                     <Input
                       type="color"
                       value={formData.color_text}
                       onChange={(e) => setFormData({ ...formData, color_text: e.target.value })}
-                      className="h-10 p-1"
+                      className="h-10 p-1 cursor-pointer"
                     />
                   </div>
                   <div className="space-y-1">
@@ -333,7 +355,35 @@ export default function AdminLevels() {
                       type="color"
                       value={formData.color_border}
                       onChange={(e) => setFormData({ ...formData, color_border: e.target.value })}
-                      className="h-10 p-1"
+                      className="h-10 p-1 cursor-pointer"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Level-specific settings */}
+              <div className="space-y-2 p-4 bg-muted rounded-lg">
+                <Label className="font-semibold">Configuración de retención para este nivel</Label>
+                <div className="grid grid-cols-1 gap-4 mt-2">
+                  <div className="space-y-2">
+                    <Label className="text-sm">Check-ins requeridos para mantener nivel</Label>
+                    <Input
+                      type="number"
+                      value={formData.checkins_requeridos}
+                      onChange={(e) => setFormData({ ...formData, checkins_requeridos: parseInt(e.target.value) || 1 })}
+                      placeholder="4"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Visitas mínimas en el período de evaluación para mantener este nivel
+                    </p>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm">Descripción de la tarjeta</Label>
+                    <Textarea
+                      value={formData.descripcion_tarjeta}
+                      onChange={(e) => setFormData({ ...formData, descripcion_tarjeta: e.target.value })}
+                      placeholder="Descripción que aparece en la parte trasera de la tarjeta..."
+                      rows={2}
                     />
                   </div>
                 </div>
@@ -345,7 +395,7 @@ export default function AdminLevels() {
                 <div
                   className="h-24 rounded-xl flex items-center justify-center"
                   style={{
-                    background: formData.color_bg,
+                    background: `linear-gradient(135deg, ${formData.color_bg} 0%, ${formData.color_bg_secondary} 100%)`,
                     border: `2px solid ${formData.color_border}`,
                   }}
                 >
