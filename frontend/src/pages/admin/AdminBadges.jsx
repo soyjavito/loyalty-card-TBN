@@ -193,12 +193,17 @@ export default function AdminBadges() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {badges.map((badge) => {
             const IconComponent = Icons[badge.icono] || Icons.Award;
+            const isCustomIcon = badge.icono_tipo === "custom";
             return (
               <Card key={badge.badge_id} className={`overflow-hidden ${!badge.activo ? "opacity-50" : ""}`} data-testid={`badge-admin-card-${badge.badge_id}`}>
                 <CardContent className="p-6">
                   <div className="flex items-start justify-between mb-4">
-                    <div className="w-16 h-16 rounded-full bg-black text-white flex items-center justify-center">
-                      <IconComponent className="w-8 h-8" strokeWidth={1.5} />
+                    <div className="w-16 h-16 rounded-full bg-black text-white flex items-center justify-center overflow-hidden">
+                      {isCustomIcon ? (
+                        <img src={badge.icono} alt={badge.nombre} className="w-10 h-10 object-contain" />
+                      ) : (
+                        <IconComponent className="w-8 h-8" strokeWidth={1.5} />
+                      )}
                     </div>
                     <div className="flex gap-1">
                       <Button
