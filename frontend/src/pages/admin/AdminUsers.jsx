@@ -324,20 +324,32 @@ export default function AdminUsers() {
               </div>
               <div className="space-y-2">
                 <Label>Contraseña</Label>
-                <Input
-                  type="password"
-                  value={newUser.password}
-                  onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
-                  data-testid="new-user-password"
-                />
+                <div className="relative">
+                  <Input
+                    type={showPassword ? "text" : "password"}
+                    value={newUser.password}
+                    onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
+                    data-testid="new-user-password"
+                    className="pr-10"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </Button>
+                </div>
               </div>
             </div>
             <DialogFooter>
-              <Button variant="outline" onClick={() => setShowCreateDialog(false)}>
+              <Button variant="outline" onClick={() => { setShowCreateDialog(false); setShowPassword(false); }}>
                 Cancelar
               </Button>
               <Button onClick={handleCreateUser} data-testid="submit-new-user">
-                Crear Usuario
+                Crear Alumno
               </Button>
             </DialogFooter>
           </DialogContent>
