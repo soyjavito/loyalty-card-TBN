@@ -574,7 +574,8 @@ async def create_level(level: LevelCreate, request: Request):
     }
     
     await db.levels.insert_one(level_doc)
-    del level_doc["_id"] if "_id" in level_doc else None
+    if "_id" in level_doc:
+        del level_doc["_id"]
     return level_doc
 
 @levels_router.put("/{level_id}", response_model=LevelResponse)
@@ -613,7 +614,8 @@ async def create_badge(badge: BadgeCreate, request: Request):
     }
     
     await db.badges.insert_one(badge_doc)
-    del badge_doc["_id"] if "_id" in badge_doc else None
+    if "_id" in badge_doc:
+        del badge_doc["_id"]
     return badge_doc
 
 @badges_router.put("/{badge_id}", response_model=BadgeResponse)
