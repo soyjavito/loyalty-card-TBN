@@ -33,7 +33,7 @@ import {
   DropdownMenuTrigger,
 } from "../../components/ui/dropdown-menu";
 import { toast } from "sonner";
-import { Search, MoreHorizontal, UserPlus, Trash2, Edit, UserCheck } from "lucide-react";
+import { Search, MoreHorizontal, UserPlus, Trash2, Edit, Eye, EyeOff } from "lucide-react";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
