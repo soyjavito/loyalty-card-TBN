@@ -155,7 +155,7 @@ export default function Navbar() {
                     data-testid="nav-admin-users"
                   >
                     <Users className="w-4 h-4 mr-2" />
-                    Usuarios
+                    Alumnos
                   </Button>
                 </Link>
                 {["admin", "gerencia"].includes(user?.role) && (
