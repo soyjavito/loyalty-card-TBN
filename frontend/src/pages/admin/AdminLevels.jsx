@@ -61,24 +61,37 @@ export default function AdminLevels() {
     setEditingLevel(null);
     setFormData({
       nombre: "",
-      color_bg: "linear-gradient(135deg, #E6DACE 0%, #D4C5B5 100%)",
+      color_bg: "#E6DACE",
+      color_bg_secondary: "#D4C5B5",
       color_text: "#5C4D3C",
       color_border: "#C7B299",
       min_checkins: 0,
       orden: levels.length + 1,
+      checkins_requeridos: 4,
+      descripcion_tarjeta: "",
     });
     setShowDialog(true);
   };
 
+  // Parse gradient to get colors
+  const parseGradient = (bg) => {
+    const match = bg?.match(/#[A-Fa-f0-9]{6}/g);
+    return match ? { primary: match[0], secondary: match[1] || match[0] } : { primary: "#E6DACE", secondary: "#D4C5B5" };
+  };
+
   const handleOpenEdit = (level) => {
     setEditingLevel(level);
+    const colors = parseGradient(level.color_bg);
     setFormData({
       nombre: level.nombre,
-      color_bg: level.color_bg,
+      color_bg: colors.primary,
+      color_bg_secondary: colors.secondary,
       color_text: level.color_text,
       color_border: level.color_border,
       min_checkins: level.min_checkins,
       orden: level.orden,
+      checkins_requeridos: level.checkins_requeridos || 4,
+      descripcion_tarjeta: level.descripcion_tarjeta || "",
     });
     setShowDialog(true);
   };
@@ -86,9 +99,21 @@ export default function AdminLevels() {
   const handleSubmit = async () => {
     const token = localStorage.getItem("session_token");
     const url = editingLevel 
-      ? `${API}/levels/${editingLevel.level_id}` 
-      : `${API}/levels`;
+      ? `${API}/levels/${editingLevel.level_id}/` 
+      : `${API}/levels/`;
     const method = editingLevel ? "PUT" : "POST";
+
+    // Build gradient from colors
+    const submitData = {
+      nombre: formData.nombre,
+      color_bg: `linear-gradient(135deg, ${formData.color_bg} 0%, ${formData.color_bg_secondary} 100%)`,
+      color_text: formData.color_text,
+      color_border: formData.color_border,
+      min_checkins: formData.min_checkins,
+      orden: formData.orden,
+      checkins_requeridos: formData.checkins_requeridos,
+      descripcion_tarjeta: formData.descripcion_tarjeta,
+    };
 
     try {
       const response = await fetch(url, {
@@ -98,6 +123,42 @@ export default function AdminLevels() {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         credentials: "include",
+        body: JSON.stringify(submitData),
+      });
+
+      if (response.ok) {
+        toast.success(editingLevel ? "Nivel actualizado" : "Nivel creado");
+        setShowDialog(false);
+        fetchLevels();
+      } else {
+        toast.error("Error al guardar nivel");
+      }
+    } catch (error) {
+      toast.error("Error de conexión");
+    }
+  };
+
+  const handleDelete = async (levelId) => {
+    if (!confirm("¿Estás seguro de eliminar este nivel?")) return;
+    const token = localStorage.getItem("session_token");
+
+    try {
+      const response = await fetch(`${API}/levels/${levelId}/`, {
+        method: "DELETE",
+        credentials: "include",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+
+      if (response.ok) {
+        toast.success("Nivel eliminado");
+        fetchLevels();
+      } else {
+        toast.error("Error al eliminar nivel");
+      }
+    } catch (error) {
+      toast.error("Error de conexión");
+    }
+  };
         body: JSON.stringify(formData),
       });
 
