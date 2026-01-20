@@ -28,7 +28,7 @@ JWT_ALGORITHM = "HS256"
 JWT_EXPIRATION_HOURS = 168  # 7 days
 
 # Create the main app
-app = FastAPI(title="Pilates Loyalty App")
+app = FastAPI(title="The Balance Nation Loyalty App")
 
 # Create routers
 api_router = APIRouter(prefix="/api")
@@ -39,6 +39,8 @@ levels_router = APIRouter(prefix="/levels", tags=["levels"])
 badges_router = APIRouter(prefix="/badges", tags=["badges"])
 config_router = APIRouter(prefix="/config", tags=["config"])
 notifications_router = APIRouter(prefix="/notifications", tags=["notifications"])
+stats_router = APIRouter(prefix="/stats", tags=["stats"])
+sucursales_router = APIRouter(prefix="/sucursales", tags=["sucursales"])
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
