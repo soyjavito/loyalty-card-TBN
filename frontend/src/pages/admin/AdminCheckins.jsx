@@ -77,7 +77,7 @@ export default function AdminCheckins() {
       }
 
       // Fetch all checkins (admin view)
-      const checkinsResponse = await fetch(`${API}/checkins`, {
+      const checkinsResponse = await fetch(`${API}/checkins/`, {
         credentials: "include",
         headers,
       });
