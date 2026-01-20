@@ -121,17 +121,20 @@ export default function Navbar() {
                 Dashboard
               </Button>
             </Link>
-            <Link to="/badges">
-              <Button
-                variant={location.pathname === "/badges" ? "secondary" : "ghost"}
-                size="sm"
-                className="rounded-full"
-                data-testid="nav-badges"
-              >
-                <Award className="w-4 h-4 mr-2" />
-                Mis Logros
-              </Button>
-            </Link>
+            {/* Mis Logros solo para alumnos */}
+            {!isAdmin && (
+              <Link to="/badges">
+                <Button
+                  variant={location.pathname === "/badges" ? "secondary" : "ghost"}
+                  size="sm"
+                  className="rounded-full"
+                  data-testid="nav-badges"
+                >
+                  <Award className="w-4 h-4 mr-2" />
+                  Mis Logros
+                </Button>
+              </Link>
+            )}
             
             {isAdmin && (
               <>
