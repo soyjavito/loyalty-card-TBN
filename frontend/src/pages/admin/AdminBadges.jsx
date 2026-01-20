@@ -77,10 +77,12 @@ export default function AdminBadges() {
       nombre: "",
       descripcion: "",
       icono: "Award",
+      icono_tipo: "lucide",
       requisito_tipo: "checkins",
       requisito_valor: 1,
       activo: true,
     });
+    setCustomIconUrl("");
     setShowDialog(true);
   };
 
@@ -90,10 +92,12 @@ export default function AdminBadges() {
       nombre: badge.nombre,
       descripcion: badge.descripcion,
       icono: badge.icono,
+      icono_tipo: badge.icono_tipo || "lucide",
       requisito_tipo: badge.requisito_tipo,
       requisito_valor: badge.requisito_valor,
       activo: badge.activo,
     });
+    setCustomIconUrl(badge.icono_tipo === "custom" ? badge.icono : "");
     setShowDialog(true);
   };
 
