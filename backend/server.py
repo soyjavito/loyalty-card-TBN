@@ -104,7 +104,8 @@ class LevelResponse(BaseModel):
 class BadgeCreate(BaseModel):
     nombre: str
     descripcion: str
-    icono: str
+    icono: str  # Can be lucide icon name or custom URL/base64
+    icono_tipo: str = "lucide"  # "lucide" or "custom"
     requisito_tipo: str  # "checkins", "nivel", "dias_consecutivos", "custom"
     requisito_valor: int
     activo: bool = True
@@ -114,10 +115,33 @@ class BadgeResponse(BaseModel):
     nombre: str
     descripcion: str
     icono: str
+    icono_tipo: str
     requisito_tipo: str
     requisito_valor: int
     activo: bool
     created_at: str
+
+class SucursalCreate(BaseModel):
+    nombre: str
+    direccion: str
+    activa: bool = True
+
+class SucursalResponse(BaseModel):
+    sucursal_id: str
+    nombre: str
+    direccion: str
+    activa: bool
+    created_at: str
+
+class StaffCreate(BaseModel):
+    nombre: str
+    apellido: str
+    email: EmailStr
+    telefono: str
+    password: str
+    role: str  # "recepcion", "gerencia"
+    sucursal_id: Optional[str] = None
+    permisos: List[str] = []  # ["checkins", "usuarios", "badges", "niveles", "config"]
 
 class UserBadgeResponse(BaseModel):
     user_badge_id: str
