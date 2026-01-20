@@ -70,7 +70,7 @@ export default function LoyaltyCard({ user, levelInfo, cardDescription, onDownlo
               {/* Header */}
               <div className="flex justify-between items-start">
                 <div>
-                  <p className="text-xs uppercase tracking-widest font-medium opacity-70">Pilates Studio</p>
+                  <p className="text-xs uppercase tracking-widest font-medium opacity-70">The Balance Nation</p>
                   <h3 className="text-xl font-bold font-['Syne'] mt-1">{customStyle.name}</h3>
                 </div>
                 <div className="flex items-center gap-1">

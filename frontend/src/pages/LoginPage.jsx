@@ -121,7 +121,7 @@ export default function LoginPage() {
             <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center">
               <Dumbbell className="w-6 h-6 text-black" />
             </div>
-            <span className="text-2xl font-bold font-['Syne']">PILATES STUDIO</span>
+            <span className="text-2xl font-bold font-['Syne']">THE BALANCE NATION</span>
           </div>
           <h1 className="text-5xl font-bold font-['Syne'] leading-tight mb-6">
             Tu camino hacia<br />el bienestar
@@ -157,7 +157,7 @@ export default function LoginPage() {
             <div className="w-10 h-10 bg-black rounded-full flex items-center justify-center">
               <Dumbbell className="w-5 h-5 text-white" />
             </div>
-            <span className="text-xl font-bold font-['Syne']">PILATES STUDIO</span>
+            <span className="text-xl font-bold font-['Syne']">THE BALANCE NATION</span>
           </div>
 
           <Tabs defaultValue="login" className="w-full">
