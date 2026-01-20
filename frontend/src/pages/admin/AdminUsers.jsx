@@ -228,9 +228,9 @@ export default function AdminUsers() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Usuario</TableHead>
+                  <TableHead>Alumno</TableHead>
                   <TableHead>No. Socio</TableHead>
-                  <TableHead>Rol</TableHead>
+                  <TableHead>Teléfono</TableHead>
                   <TableHead>Nivel</TableHead>
                   <TableHead>Visitas</TableHead>
                   <TableHead className="text-right">Acciones</TableHead>
@@ -246,11 +246,7 @@ export default function AdminUsers() {
                       </div>
                     </TableCell>
                     <TableCell className="font-mono text-sm">{user.numero_socio}</TableCell>
-                    <TableCell>
-                      <span className={`text-xs px-2 py-1 rounded-full ${getRoleBadgeStyle(user.role)}`}>
-                        {user.role}
-                      </span>
-                    </TableCell>
+                    <TableCell className="text-sm">{user.telefono || "-"}</TableCell>
                     <TableCell>{user.nivel_actual}</TableCell>
                     <TableCell>{user.total_checkins}</TableCell>
                     <TableCell className="text-right">
