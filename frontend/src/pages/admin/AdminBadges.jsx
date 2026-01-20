@@ -41,10 +41,12 @@ export default function AdminBadges() {
     nombre: "",
     descripcion: "",
     icono: "Award",
+    icono_tipo: "lucide",
     requisito_tipo: "checkins",
     requisito_valor: 1,
     activo: true,
   });
+  const [customIconUrl, setCustomIconUrl] = useState("");
 
   useEffect(() => {
     fetchBadges();
