@@ -27,8 +27,8 @@ JWT_SECRET = os.environ.get('JWT_SECRET', 'pilates-loyalty-secret-key-2024')
 JWT_ALGORITHM = "HS256"
 JWT_EXPIRATION_HOURS = 168  # 7 days
 
-# Create the main app
-app = FastAPI(title="The Balance Nation Loyalty App")
+# Create the main app - redirect_slashes=False to avoid 307 redirects
+app = FastAPI(title="The Balance Nation Loyalty App", redirect_slashes=False)
 
 # Create routers
 api_router = APIRouter(prefix="/api")
