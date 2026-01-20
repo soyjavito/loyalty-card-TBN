@@ -853,7 +853,9 @@ async def startup_event():
                 "color_text": "#5C4D3C",
                 "color_border": "#C7B299",
                 "min_checkins": 0,
-                "orden": 1
+                "orden": 1,
+                "checkins_requeridos": 2,
+                "descripcion_tarjeta": "¡Bienvenido a The Balance Nation! Acumula visitas para subir de nivel."
             },
             {
                 "level_id": "lvl_silver",
@@ -862,7 +864,9 @@ async def startup_event():
                 "color_text": "#4A4A4F",
                 "color_border": "#D1D1D6",
                 "min_checkins": 10,
-                "orden": 2
+                "orden": 2,
+                "checkins_requeridos": 4,
+                "descripcion_tarjeta": "Miembro Plata de The Balance Nation. Tu dedicación te ha llevado lejos."
             },
             {
                 "level_id": "lvl_gold",
@@ -871,7 +875,9 @@ async def startup_event():
                 "color_text": "#85754E",
                 "color_border": "#E6D5A9",
                 "min_checkins": 25,
-                "orden": 3
+                "orden": 3,
+                "checkins_requeridos": 6,
+                "descripcion_tarjeta": "Miembro Oro de The Balance Nation. Eres parte de nuestra élite."
             }
         ]
         await db.levels.insert_many(default_levels)
