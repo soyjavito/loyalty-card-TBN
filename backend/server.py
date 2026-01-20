@@ -532,7 +532,8 @@ async def create_checkin(checkin: CheckInCreate, request: Request):
     # Check for badges
     await check_and_award_badges(checkin.user_id)
     
-    del checkin_doc["_id"] if "_id" in checkin_doc else None
+    if "_id" in checkin_doc:
+        del checkin_doc["_id"]
     return checkin_doc
 
 @checkins_router.get("/")
