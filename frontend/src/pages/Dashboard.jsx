@@ -267,7 +267,7 @@ const AdminDashboard = ({ user }) => {
         </Button>
         <Button onClick={() => navigate("/admin/usuarios")} variant="outline" className="rounded-full">
           <Users className="w-4 h-4 mr-2" />
-          Ver Usuarios
+          Ver Alumnos
         </Button>
         <Button onClick={() => navigate("/admin/badges")} variant="outline" className="rounded-full">
           <Award className="w-4 h-4 mr-2" />
