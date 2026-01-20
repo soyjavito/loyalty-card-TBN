@@ -96,7 +96,7 @@ export default function AdminUsers() {
   const handleCreateUser = async () => {
     const token = localStorage.getItem("session_token");
     try {
-      const response = await fetch(`${API}/auth/register`, {
+      const response = await fetch(`${API}/auth/register/`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -107,8 +107,9 @@ export default function AdminUsers() {
       });
 
       if (response.ok) {
-        toast.success("Usuario creado");
+        toast.success("Alumno creado");
         setShowCreateDialog(false);
+        setShowPassword(false);
         setNewUser({ nombre: "", apellido: "", email: "", telefono: "", password: "" });
         fetchUsers();
       } else {
