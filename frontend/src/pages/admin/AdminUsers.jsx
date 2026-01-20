@@ -345,7 +345,7 @@ export default function AdminUsers() {
         <Dialog open={!!editingUser} onOpenChange={() => setEditingUser(null)}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Editar Usuario</DialogTitle>
+              <DialogTitle>Editar Alumno</DialogTitle>
             </DialogHeader>
             {editingUser && (
               <div className="space-y-4">
@@ -372,22 +372,15 @@ export default function AdminUsers() {
                     onChange={(e) => setEditingUser({ ...editingUser, telefono: e.target.value })}
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label>Rol</Label>
-                  <Select
-                    value={editingUser.role}
-                    onValueChange={(value) => setEditingUser({ ...editingUser, role: value })}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="alumno">Alumno</SelectItem>
-                      <SelectItem value="recepcion">Recepción</SelectItem>
-                      <SelectItem value="gerencia">Gerencia</SelectItem>
-                      <SelectItem value="admin">Administrador</SelectItem>
-                    </SelectContent>
-                  </Select>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>No. Socio</Label>
+                    <Input value={editingUser.numero_socio} disabled />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Email</Label>
+                    <Input value={editingUser.email} disabled />
+                  </div>
                 </div>
               </div>
             )}
