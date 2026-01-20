@@ -44,6 +44,7 @@ export default function AdminUsers() {
   const [isLoading, setIsLoading] = useState(true);
   const [editingUser, setEditingUser] = useState(null);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [newUser, setNewUser] = useState({
     nombre: "",
     apellido: "",
