@@ -296,6 +296,10 @@ async def register(user: UserCreate, response: Response):
     
     await db.users.insert_one(user_doc)
     
+    # Remove _id added by MongoDB
+    if "_id" in user_doc:
+        del user_doc["_id"]
+    
     token = create_jwt_token(user_id, user.email, "alumno")
     response.set_cookie(
         key="session_token",
