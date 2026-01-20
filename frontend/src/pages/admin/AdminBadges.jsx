@@ -386,11 +386,15 @@ export default function AdminBadges() {
               <div className="space-y-2">
                 <Label>Vista Previa</Label>
                 <div className="flex items-center gap-4 p-4 bg-muted rounded-lg">
-                  <div className="w-16 h-16 rounded-full bg-black text-white flex items-center justify-center">
-                    {(() => {
-                      const IconComponent = Icons[formData.icono] || Icons.Award;
-                      return <IconComponent className="w-8 h-8" />;
-                    })()}
+                  <div className="w-16 h-16 rounded-full bg-black text-white flex items-center justify-center overflow-hidden">
+                    {formData.icono_tipo === "custom" && customIconUrl ? (
+                      <img src={customIconUrl} alt="Preview" className="w-10 h-10 object-contain" />
+                    ) : (
+                      (() => {
+                        const IconComponent = Icons[formData.icono] || Icons.Award;
+                        return <IconComponent className="w-8 h-8" />;
+                      })()
+                    )}
                   </div>
                   <div>
                     <p className="font-bold">{formData.nombre || "Nombre del Badge"}</p>
