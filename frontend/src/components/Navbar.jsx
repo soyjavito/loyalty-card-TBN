@@ -251,10 +251,13 @@ export default function Navbar() {
                   <User className="w-4 h-4 mr-2" />
                   Mi Perfil
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => navigate("/badges")} data-testid="menu-badges">
-                  <Award className="w-4 h-4 mr-2" />
-                  Mis Logros
-                </DropdownMenuItem>
+                {/* Mis Logros solo para alumnos */}
+                {!isAdmin && (
+                  <DropdownMenuItem onClick={() => navigate("/badges")} data-testid="menu-badges">
+                    <Award className="w-4 h-4 mr-2" />
+                    Mis Logros
+                  </DropdownMenuItem>
+                )}
                 {isAdmin && (
                   <>
                     <DropdownMenuSeparator />
