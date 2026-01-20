@@ -120,7 +120,7 @@ export default function LoyaltyCard({ user, levelInfo, cardDescription, onDownlo
               {/* Description and info */}
               <div className="space-y-3">
                 <p className="text-sm text-center opacity-80">
-                  {cardDescription || "Tu tarjeta de fidelización del estudio. Acumula visitas y sube de nivel."}
+                  {levelInfo?.descripcion_tarjeta || cardDescription || "Tu tarjeta de fidelización. Acumula visitas y sube de nivel."}
                 </p>
                 <div className="flex justify-between items-center text-xs opacity-70">
                   <span>Miembro desde {memberSince}</span>
