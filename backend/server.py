@@ -91,6 +91,8 @@ class LevelCreate(BaseModel):
     color_border: str
     min_checkins: int
     orden: int
+    checkins_requeridos: int = 4
+    descripcion_tarjeta: str = ""
 
 class LevelResponse(BaseModel):
     level_id: str
@@ -100,6 +102,8 @@ class LevelResponse(BaseModel):
     color_border: str
     min_checkins: int
     orden: int
+    checkins_requeridos: Optional[int] = 4
+    descripcion_tarjeta: Optional[str] = ""
 
 class BadgeCreate(BaseModel):
     nombre: str
