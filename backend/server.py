@@ -946,11 +946,320 @@ async def startup_event():
 
 @api_router.get("/")
 async def root():
-    return {"message": "Pilates Loyalty API", "version": "1.0.0"}
+    return {"message": "The Balance Nation Loyalty API", "version": "1.0.0"}
 
 @api_router.get("/health")
 async def health():
     return {"status": "healthy"}
+
+# ==================== STATS ROUTES (Admin Dashboard) ====================
+
+@stats_router.get("/dashboard")
+async def get_admin_dashboard_stats(request: Request):
+    """Get comprehensive stats for admin dashboard"""
+    await require_admin(request)
+    
+    # Total users by role
+    total_alumnos = await db.users.count_documents({"role": "alumno"})
+    total_staff = await db.users.count_documents({"role": {"$in": ["recepcion", "gerencia", "admin"]}})
+    
+    # Users by level
+    levels = await db.levels.find({}, {"_id": 0}).sort("orden", 1).to_list(100)
+    users_by_level = []
+    for level in levels:
+        count = await db.users.count_documents({"role": "alumno", "nivel_actual": level["orden"]})
+        users_by_level.append({
+            "level_id": level["level_id"],
+            "nombre": level["nombre"],
+            "color_bg": level["color_bg"],
+            "count": count
+        })
+    
+    # Check-ins stats
+    today = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    week_ago = today - timedelta(days=7)
+    month_ago = today - timedelta(days=30)
+    
+    checkins_today = await db.checkins.count_documents({
+        "created_at": {"$gte": today.isoformat()}
+    })
+    checkins_week = await db.checkins.count_documents({
+        "created_at": {"$gte": week_ago.isoformat()}
+    })
+    checkins_month = await db.checkins.count_documents({
+        "created_at": {"$gte": month_ago.isoformat()}
+    })
+    total_checkins = await db.checkins.count_documents({})
+    
+    # Badges stats
+    total_badges = await db.badges.count_documents({"activo": True})
+    total_badges_earned = await db.user_badges.count_documents({})
+    
+    # Badge completion rate
+    badges = await db.badges.find({"activo": True}, {"_id": 0}).to_list(100)
+    badge_stats = []
+    for badge in badges:
+        earned_count = await db.user_badges.count_documents({"badge_id": badge["badge_id"]})
+        badge_stats.append({
+            "badge_id": badge["badge_id"],
+            "nombre": badge["nombre"],
+            "icono": badge["icono"],
+            "earned_count": earned_count,
+            "completion_rate": round((earned_count / total_alumnos * 100) if total_alumnos > 0 else 0, 1)
+        })
+    
+    # Get config for inactive threshold
+    config = await db.app_config.find_one({}, {"_id": 0})
+    inactive_days = config.get("retention_period_days", 30) if config else 30
+    inactive_threshold = (datetime.now(timezone.utc) - timedelta(days=inactive_days)).isoformat()
+    
+    # Users without recent check-ins
+    # Get all alumnos
+    alumnos = await db.users.find({"role": "alumno"}, {"_id": 0, "user_id": 1, "nombre": 1, "apellido": 1, "numero_socio": 1, "email": 1}).to_list(1000)
+    inactive_users = []
+    
+    for alumno in alumnos:
+        last_checkin = await db.checkins.find_one(
+            {"user_id": alumno["user_id"]},
+            {"_id": 0},
+            sort=[("created_at", -1)]
+        )
+        if not last_checkin or last_checkin["created_at"] < inactive_threshold:
+            last_date = last_checkin["created_at"] if last_checkin else None
+            inactive_users.append({
+                "user_id": alumno["user_id"],
+                "nombre": alumno["nombre"],
+                "apellido": alumno["apellido"],
+                "numero_socio": alumno["numero_socio"],
+                "email": alumno.get("email", ""),
+                "last_checkin": last_date
+            })
+    
+    # Recent registrations (last 7 days)
+    recent_registrations = await db.users.count_documents({
+        "role": "alumno",
+        "created_at": {"$gte": week_ago.isoformat()}
+    })
+    
+    return {
+        "usuarios": {
+            "total_alumnos": total_alumnos,
+            "total_staff": total_staff,
+            "nuevos_ultima_semana": recent_registrations
+        },
+        "usuarios_por_nivel": users_by_level,
+        "checkins": {
+            "hoy": checkins_today,
+            "semana": checkins_week,
+            "mes": checkins_month,
+            "total": total_checkins
+        },
+        "badges": {
+            "total_disponibles": total_badges,
+            "total_otorgados": total_badges_earned,
+            "por_badge": badge_stats
+        },
+        "usuarios_inactivos": {
+            "threshold_days": inactive_days,
+            "count": len(inactive_users),
+            "usuarios": inactive_users[:20]  # Limit to 20
+        }
+    }
+
+# ==================== SUCURSALES ROUTES ====================
+
+@sucursales_router.get("/")
+async def get_sucursales(request: Request):
+    await require_admin(request)
+    sucursales = await db.sucursales.find({}, {"_id": 0}).to_list(100)
+    return sucursales
+
+@sucursales_router.post("/")
+async def create_sucursal(sucursal: SucursalCreate, request: Request):
+    current_user = await get_current_user(request)
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Solo admin puede crear sucursales")
+    
+    sucursal_doc = {
+        "sucursal_id": f"suc_{uuid.uuid4().hex[:12]}",
+        **sucursal.model_dump(),
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.sucursales.insert_one(sucursal_doc)
+    if "_id" in sucursal_doc:
+        del sucursal_doc["_id"]
+    return sucursal_doc
+
+@sucursales_router.put("/{sucursal_id}")
+async def update_sucursal(sucursal_id: str, updates: SucursalCreate, request: Request):
+    current_user = await get_current_user(request)
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Solo admin puede editar sucursales")
+    
+    await db.sucursales.update_one({"sucursal_id": sucursal_id}, {"$set": updates.model_dump()})
+    sucursal = await db.sucursales.find_one({"sucursal_id": sucursal_id}, {"_id": 0})
+    if not sucursal:
+        raise HTTPException(status_code=404, detail="Sucursal no encontrada")
+    return sucursal
+
+@sucursales_router.delete("/{sucursal_id}")
+async def delete_sucursal(sucursal_id: str, request: Request):
+    current_user = await get_current_user(request)
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Solo admin puede eliminar sucursales")
+    
+    result = await db.sucursales.delete_one({"sucursal_id": sucursal_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Sucursal no encontrada")
+    return {"message": "Sucursal eliminada"}
+
+# ==================== STAFF MANAGEMENT ROUTES ====================
+
+@users_router.post("/staff")
+async def create_staff(staff: StaffCreate, request: Request):
+    """Create a staff member (recepcion/gerencia) with specific permissions"""
+    current_user = await get_current_user(request)
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Solo admin puede crear staff")
+    
+    existing = await db.users.find_one({"email": staff.email}, {"_id": 0})
+    if existing:
+        raise HTTPException(status_code=400, detail="El email ya está registrado")
+    
+    if staff.role not in ["recepcion", "gerencia"]:
+        raise HTTPException(status_code=400, detail="Rol debe ser 'recepcion' o 'gerencia'")
+    
+    user_id = f"user_{uuid.uuid4().hex[:12]}"
+    
+    staff_doc = {
+        "user_id": user_id,
+        "nombre": staff.nombre,
+        "apellido": staff.apellido,
+        "numero_socio": f"STAFF-{uuid.uuid4().hex[:6].upper()}",
+        "email": staff.email,
+        "telefono": staff.telefono,
+        "password_hash": hash_password(staff.password),
+        "role": staff.role,
+        "sucursal_id": staff.sucursal_id,
+        "permisos": staff.permisos if staff.permisos else ["checkins"],
+        "nivel_actual": 0,
+        "total_checkins": 0,
+        "checkins_periodo": 0,
+        "periodo_inicio": datetime.now(timezone.utc).isoformat(),
+        "picture": None,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.users.insert_one(staff_doc)
+    if "_id" in staff_doc:
+        del staff_doc["_id"]
+    del staff_doc["password_hash"]
+    
+    return staff_doc
+
+@users_router.put("/{user_id}/permisos")
+async def update_staff_permissions(user_id: str, permisos: List[str], request: Request):
+    """Update staff permissions"""
+    current_user = await get_current_user(request)
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Solo admin puede modificar permisos")
+    
+    user = await db.users.find_one({"user_id": user_id}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
+    
+    if user["role"] not in ["recepcion", "gerencia"]:
+        raise HTTPException(status_code=400, detail="Solo se pueden modificar permisos de staff")
+    
+    await db.users.update_one({"user_id": user_id}, {"$set": {"permisos": permisos}})
+    return {"message": "Permisos actualizados", "permisos": permisos}
+
+# ==================== QR CHECK-IN ROUTE ====================
+
+@checkins_router.post("/qr")
+async def checkin_by_qr(data: dict, request: Request):
+    """Validate check-in by scanning QR code"""
+    admin = await require_admin(request)
+    
+    qr_value = data.get("qr_value", "")
+    
+    # QR format: TBN:{numero_socio}:{user_id}
+    if not qr_value.startswith("TBN:") and not qr_value.startswith("PILATES:"):
+        raise HTTPException(status_code=400, detail="Código QR inválido")
+    
+    parts = qr_value.split(":")
+    if len(parts) != 3:
+        raise HTTPException(status_code=400, detail="Formato de QR inválido")
+    
+    numero_socio = parts[1]
+    user_id = parts[2]
+    
+    # Verify user exists
+    user = await db.users.find_one({"user_id": user_id, "numero_socio": numero_socio}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
+    
+    if user["role"] != "alumno":
+        raise HTTPException(status_code=400, detail="Solo alumnos pueden hacer check-in")
+    
+    # Create check-in
+    checkin_doc = {
+        "checkin_id": f"chk_{uuid.uuid4().hex[:12]}",
+        "user_id": user_id,
+        "validated": True,
+        "validated_by": admin["user_id"],
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "validated_at": datetime.now(timezone.utc).isoformat(),
+        "method": "qr"
+    }
+    
+    await db.checkins.insert_one(checkin_doc)
+    
+    # Update user stats
+    new_total = user.get("total_checkins", 0) + 1
+    new_periodo = user.get("checkins_periodo", 0) + 1
+    
+    new_level = await get_user_level(new_total)
+    old_level_num = user.get("nivel_actual", 1)
+    new_level_num = new_level.get("orden", 1)
+    
+    await db.users.update_one(
+        {"user_id": user_id},
+        {"$set": {
+            "total_checkins": new_total,
+            "checkins_periodo": new_periodo,
+            "nivel_actual": new_level_num
+        }}
+    )
+    
+    # Check for level up notification
+    if new_level_num > old_level_num:
+        notification = {
+            "notification_id": f"notif_{uuid.uuid4().hex[:12]}",
+            "user_id": user_id,
+            "tipo": "nivel",
+            "mensaje": f"¡Felicidades! Has subido al nivel {new_level['nombre']}",
+            "leido": False,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.notifications.insert_one(notification)
+    
+    await check_and_award_badges(user_id)
+    
+    if "_id" in checkin_doc:
+        del checkin_doc["_id"]
+    
+    return {
+        "checkin": checkin_doc,
+        "user": {
+            "nombre": user["nombre"],
+            "apellido": user["apellido"],
+            "numero_socio": user["numero_socio"],
+            "new_total_checkins": new_total,
+            "nivel": new_level["nombre"],
+            "level_up": new_level_num > old_level_num
+        }
+    }
 
 # Include all routers
 api_router.include_router(auth_router)
@@ -960,6 +1269,8 @@ api_router.include_router(levels_router)
 api_router.include_router(badges_router)
 api_router.include_router(config_router)
 api_router.include_router(notifications_router)
+api_router.include_router(stats_router)
+api_router.include_router(sucursales_router)
 
 app.include_router(api_router)
 
