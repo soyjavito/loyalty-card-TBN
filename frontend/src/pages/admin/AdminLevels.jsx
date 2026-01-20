@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/ca
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
+import { Textarea } from "../../components/ui/textarea";
 import {
   Dialog,
   DialogContent,
@@ -12,7 +13,7 @@ import {
   DialogFooter,
 } from "../../components/ui/dialog";
 import { toast } from "sonner";
-import { Plus, Edit, Trash2, Layers, GripVertical } from "lucide-react";
+import { Plus, Edit, Trash2, Layers } from "lucide-react";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -23,11 +24,14 @@ export default function AdminLevels() {
   const [editingLevel, setEditingLevel] = useState(null);
   const [formData, setFormData] = useState({
     nombre: "",
-    color_bg: "linear-gradient(135deg, #E6DACE 0%, #D4C5B5 100%)",
+    color_bg: "#E6DACE",
+    color_bg_secondary: "#D4C5B5",
     color_text: "#5C4D3C",
     color_border: "#C7B299",
     min_checkins: 0,
     orden: 1,
+    checkins_requeridos: 4,
+    descripcion_tarjeta: "",
   });
 
   useEffect(() => {
@@ -37,7 +41,7 @@ export default function AdminLevels() {
   const fetchLevels = async () => {
     const token = localStorage.getItem("session_token");
     try {
-      const response = await fetch(`${API}/levels`, {
+      const response = await fetch(`${API}/levels/`, {
         credentials: "include",
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
