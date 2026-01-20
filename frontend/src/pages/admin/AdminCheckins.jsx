@@ -102,7 +102,7 @@ export default function AdminCheckins() {
 
     const token = localStorage.getItem("session_token");
     try {
-      const response = await fetch(`${API}/checkins`, {
+      const response = await fetch(`${API}/checkins/`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
