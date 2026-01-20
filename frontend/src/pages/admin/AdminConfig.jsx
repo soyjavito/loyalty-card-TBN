@@ -5,9 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../..
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
-import { Textarea } from "../../components/ui/textarea";
 import { toast } from "sonner";
-import { Save, Settings, Layers, Award, Clock, FileText } from "lucide-react";
+import { Save, Settings, Layers, Award, Clock, Users } from "lucide-react";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -18,8 +17,6 @@ export default function AdminConfig() {
   const [isSaving, setIsSaving] = useState(false);
   const [formData, setFormData] = useState({
     retention_period_days: 30,
-    checkins_required_retention: 4,
-    card_description: "",
   });
 
   useEffect(() => {
@@ -29,7 +26,7 @@ export default function AdminConfig() {
   const fetchConfig = async () => {
     const token = localStorage.getItem("session_token");
     try {
-      const response = await fetch(`${API}/config`, {
+      const response = await fetch(`${API}/config/`, {
         credentials: "include",
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
@@ -38,8 +35,6 @@ export default function AdminConfig() {
         setConfig(data);
         setFormData({
           retention_period_days: data.retention_period_days || 30,
-          checkins_required_retention: data.checkins_required_retention || 4,
-          card_description: data.card_description || "",
         });
       }
     } catch (error) {
@@ -55,7 +50,7 @@ export default function AdminConfig() {
     const token = localStorage.getItem("session_token");
 
     try {
-      const response = await fetch(`${API}/config`, {
+      const response = await fetch(`${API}/config/`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -115,7 +110,7 @@ export default function AdminConfig() {
               </div>
               <div>
                 <p className="font-medium">Niveles</p>
-                <p className="text-sm text-muted-foreground">Configurar niveles</p>
+                <p className="text-sm text-muted-foreground">Colores, check-ins, descripciones</p>
               </div>
             </CardContent>
           </Card>
@@ -130,7 +125,7 @@ export default function AdminConfig() {
               </div>
               <div>
                 <p className="font-medium">Badges</p>
-                <p className="text-sm text-muted-foreground">Gestionar logros</p>
+                <p className="text-sm text-muted-foreground">Gestionar retos y logros</p>
               </div>
             </CardContent>
           </Card>
@@ -141,11 +136,11 @@ export default function AdminConfig() {
           >
             <CardContent className="p-4 flex items-center gap-4">
               <div className="w-12 h-12 rounded-full bg-black/5 flex items-center justify-center">
-                <Settings className="w-6 h-6" />
+                <Users className="w-6 h-6" />
               </div>
               <div>
-                <p className="font-medium">Usuarios</p>
-                <p className="text-sm text-muted-foreground">Gestionar usuarios</p>
+                <p className="font-medium">Alumnos</p>
+                <p className="text-sm text-muted-foreground">Gestionar alumnos</p>
               </div>
             </CardContent>
           </Card>
@@ -159,7 +154,7 @@ export default function AdminConfig() {
               Configuración General
             </CardTitle>
             <CardDescription>
-              Ajusta los parámetros de retención de nivel y descripción de tarjeta
+              Ajustes que aplican a todo el sistema
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -167,12 +162,13 @@ export default function AdminConfig() {
             <div className="p-4 bg-muted rounded-lg space-y-4">
               <div className="flex items-center gap-2 mb-2">
                 <Clock className="w-4 h-4" />
-                <h3 className="font-semibold">Retención de Nivel</h3>
+                <h3 className="font-semibold">Período de Evaluación</h3>
               </div>
               <p className="text-sm text-muted-foreground mb-4">
-                Configura cuántos check-ins debe realizar un alumno en un período determinado para mantener su nivel actual.
+                Define cada cuántos días se evalúa si un alumno mantiene su nivel actual. 
+                La cantidad de check-ins requeridos se configura en cada nivel individualmente.
               </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="max-w-xs">
                 <div className="space-y-2">
                   <Label>Período de Evaluación (días)</Label>
                   <Input
@@ -182,42 +178,32 @@ export default function AdminConfig() {
                     data-testid="config-retention-days-input"
                   />
                   <p className="text-xs text-muted-foreground">
-                    Cada cuántos días se evalúa si el alumno mantiene su nivel
-                  </p>
-                </div>
-                <div className="space-y-2">
-                  <Label>Check-ins Requeridos</Label>
-                  <Input
-                    type="number"
-                    value={formData.checkins_required_retention}
-                    onChange={(e) => setFormData({ ...formData, checkins_required_retention: parseInt(e.target.value) || 4 })}
-                    data-testid="config-checkins-required-input"
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    Mínimo de visitas para mantener el nivel
+                    Cada cuántos días se verifica la actividad del alumno
                   </p>
                 </div>
               </div>
             </div>
 
-            {/* Card description */}
-            <div className="p-4 bg-muted rounded-lg space-y-4">
-              <div className="flex items-center gap-2 mb-2">
-                <FileText className="w-4 h-4" />
-                <h3 className="font-semibold">Descripción de Tarjeta</h3>
-              </div>
-              <p className="text-sm text-muted-foreground mb-4">
-                Este texto aparece en la parte trasera de la tarjeta de fidelización de cada alumno.
+            {/* Info about level-specific settings */}
+            <div className="p-4 border border-dashed rounded-lg">
+              <h4 className="font-medium mb-2">Configuración por Nivel</h4>
+              <p className="text-sm text-muted-foreground mb-3">
+                Las siguientes opciones se configuran individualmente para cada nivel de tarjeta:
               </p>
-              <div className="space-y-2">
-                <Textarea
-                  value={formData.card_description}
-                  onChange={(e) => setFormData({ ...formData, card_description: e.target.value })}
-                  placeholder="Ej: Tu tarjeta de fidelización del estudio. Acumula visitas y sube de nivel para obtener beneficios exclusivos."
-                  rows={3}
-                  data-testid="config-card-description-input"
-                />
-              </div>
+              <ul className="text-sm text-muted-foreground space-y-1 ml-4 list-disc">
+                <li><strong>Check-ins requeridos:</strong> Cantidad de visitas para mantener el nivel</li>
+                <li><strong>Descripción de tarjeta:</strong> Texto en la parte trasera de la tarjeta</li>
+                <li><strong>Colores:</strong> Fondo, texto y borde de la tarjeta</li>
+              </ul>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="mt-4"
+                onClick={() => navigate("/admin/niveles")}
+              >
+                <Layers className="w-4 h-4 mr-2" />
+                Ir a Configuración de Niveles
+              </Button>
             </div>
 
             <div className="flex justify-end">
