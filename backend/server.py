@@ -457,9 +457,20 @@ async def logout(request: Request, response: Response):
 # ==================== USERS ROUTES ====================
 
 @users_router.get("/", response_model=List[UserResponse])
-async def get_users(request: Request):
+async def get_users(request: Request, tipo: str = "alumnos"):
+    """Get users - defaults to alumnos only for admin view"""
     await require_admin(request)
-    users = await db.users.find({}, {"_id": 0, "password_hash": 0}).to_list(1000)
+    
+    if tipo == "alumnos":
+        # Only return alumnos (for main user management)
+        users = await db.users.find({"role": "alumno"}, {"_id": 0, "password_hash": 0}).to_list(1000)
+    elif tipo == "staff":
+        # Return admin/staff users (for config section)
+        users = await db.users.find({"role": {"$in": ["admin", "gerencia", "recepcion"]}}, {"_id": 0, "password_hash": 0}).to_list(1000)
+    else:
+        # Return all
+        users = await db.users.find({}, {"_id": 0, "password_hash": 0}).to_list(1000)
+    
     return users
 
 @users_router.get("/{user_id}")
