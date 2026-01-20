@@ -6,100 +6,281 @@ import BadgeCard from "../components/BadgeCard";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Skeleton } from "../components/ui/skeleton";
+import { Progress } from "../components/ui/progress";
 import { toast } from "sonner";
-import { CalendarDays, TrendingUp, Award, ArrowRight, Clock } from "lucide-react";
+import { 
+  CalendarDays, TrendingUp, Award, ArrowRight, Clock, Users, 
+  UserCheck, AlertTriangle, BarChart3, Trophy
+} from "lucide-react";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
-export default function Dashboard() {
+// Admin Dashboard Component
+const AdminDashboard = ({ user }) => {
   const navigate = useNavigate();
-  const [user, setUser] = useState(null);
-  const [levels, setLevels] = useState([]);
-  const [badges, setBadges] = useState([]);
-  const [userBadges, setUserBadges] = useState([]);
-  const [checkins, setCheckins] = useState([]);
-  const [config, setConfig] = useState(null);
+  const [stats, setStats] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    fetchData();
+    fetchStats();
   }, []);
 
-  const fetchData = async () => {
+  const fetchStats = async () => {
     const token = localStorage.getItem("session_token");
-    const headers = token ? { Authorization: `Bearer ${token}` } : {};
-
     try {
-      // Fetch user data
-      const userResponse = await fetch(`${API}/auth/me`, {
+      const response = await fetch(`${API}/stats/dashboard`, {
         credentials: "include",
-        headers,
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
-      if (userResponse.ok) {
-        const userData = await userResponse.json();
-        setUser(userData);
-        localStorage.setItem("user", JSON.stringify(userData));
-      }
-
-      // Fetch levels
-      const levelsResponse = await fetch(`${API}/levels`, {
-        credentials: "include",
-        headers,
-      });
-      if (levelsResponse.ok) {
-        const levelsData = await levelsResponse.json();
-        setLevels(levelsData);
-      }
-
-      // Fetch all badges
-      const badgesResponse = await fetch(`${API}/badges`, {
-        credentials: "include",
-        headers,
-      });
-      if (badgesResponse.ok) {
-        const badgesData = await badgesResponse.json();
-        setBadges(badgesData);
-      }
-
-      // Fetch user badges
-      const storedUser = JSON.parse(localStorage.getItem("user") || "{}");
-      if (storedUser.user_id) {
-        const userBadgesResponse = await fetch(`${API}/badges/user/${storedUser.user_id}`, {
-          credentials: "include",
-          headers,
-        });
-        if (userBadgesResponse.ok) {
-          const userBadgesData = await userBadgesResponse.json();
-          setUserBadges(userBadgesData);
-        }
-      }
-
-      // Fetch checkins
-      const checkinsResponse = await fetch(`${API}/checkins`, {
-        credentials: "include",
-        headers,
-      });
-      if (checkinsResponse.ok) {
-        const checkinsData = await checkinsResponse.json();
-        setCheckins(checkinsData);
-      }
-
-      // Fetch config
-      const configResponse = await fetch(`${API}/config`, {
-        credentials: "include",
-        headers,
-      });
-      if (configResponse.ok) {
-        const configData = await configResponse.json();
-        setConfig(configData);
+      if (response.ok) {
+        const data = await response.json();
+        setStats(data);
       }
     } catch (error) {
-      console.error("Error fetching data:", error);
-      toast.error("Error al cargar datos");
+      console.error("Error fetching stats:", error);
     } finally {
       setIsLoading(false);
     }
   };
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <Skeleton className="h-32 rounded-xl" />
+        <div className="grid grid-cols-4 gap-4">
+          {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-8" data-testid="admin-dashboard">
+      {/* Welcome */}
+      <div>
+        <h1 className="text-3xl md:text-4xl font-bold font-['Syne']">
+          Panel de Administración
+        </h1>
+        <p className="text-muted-foreground mt-2">
+          Bienvenido, {user?.nombre}. Aquí tienes el resumen del estudio.
+        </p>
+      </div>
+
+      {/* Quick Stats */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <Card className="hover-lift">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-black/5 flex items-center justify-center">
+                <Users className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground uppercase tracking-wider">Alumnos</p>
+                <p className="text-2xl font-bold font-['Syne']">{stats?.usuarios?.total_alumnos || 0}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="hover-lift">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-black/5 flex items-center justify-center">
+                <CalendarDays className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground uppercase tracking-wider">Check-ins Hoy</p>
+                <p className="text-2xl font-bold font-['Syne']">{stats?.checkins?.hoy || 0}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="hover-lift">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-black/5 flex items-center justify-center">
+                <Award className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground uppercase tracking-wider">Badges Otorgados</p>
+                <p className="text-2xl font-bold font-['Syne']">{stats?.badges?.total_otorgados || 0}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="hover-lift">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-orange-100 flex items-center justify-center">
+                <AlertTriangle className="w-5 h-5 text-orange-600" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground uppercase tracking-wider">Inactivos</p>
+                <p className="text-2xl font-bold font-['Syne']">{stats?.usuarios_inactivos?.count || 0}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Main content grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Users by Level */}
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-lg flex items-center gap-2">
+              <BarChart3 className="w-5 h-5" />
+              Tarjetas por Nivel
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {stats?.usuarios_por_nivel?.map((level) => (
+                <div key={level.level_id} className="space-y-2">
+                  <div className="flex justify-between items-center">
+                    <div className="flex items-center gap-2">
+                      <div
+                        className="w-8 h-8 rounded-lg"
+                        style={{ background: level.color_bg }}
+                      />
+                      <span className="font-medium">{level.nombre}</span>
+                    </div>
+                    <span className="text-lg font-bold">{level.count}</span>
+                  </div>
+                  <Progress 
+                    value={stats?.usuarios?.total_alumnos > 0 
+                      ? (level.count / stats.usuarios.total_alumnos) * 100 
+                      : 0} 
+                    className="h-2"
+                  />
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Badge Completion */}
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-lg flex items-center gap-2">
+              <Trophy className="w-5 h-5" />
+              Cumplimiento de Retos
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {stats?.badges?.por_badge?.slice(0, 5).map((badge) => (
+                <div key={badge.badge_id} className="space-y-2">
+                  <div className="flex justify-between items-center">
+                    <span className="font-medium">{badge.nombre}</span>
+                    <span className="text-sm text-muted-foreground">
+                      {badge.earned_count} ({badge.completion_rate}%)
+                    </span>
+                  </div>
+                  <Progress value={badge.completion_rate} className="h-2" />
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Check-ins Summary */}
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-lg flex items-center gap-2">
+              <UserCheck className="w-5 h-5" />
+              Resumen de Check-ins
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-3 gap-4 text-center">
+              <div className="p-4 bg-muted rounded-lg">
+                <p className="text-2xl font-bold font-['Syne']">{stats?.checkins?.hoy || 0}</p>
+                <p className="text-xs text-muted-foreground">Hoy</p>
+              </div>
+              <div className="p-4 bg-muted rounded-lg">
+                <p className="text-2xl font-bold font-['Syne']">{stats?.checkins?.semana || 0}</p>
+                <p className="text-xs text-muted-foreground">Esta semana</p>
+              </div>
+              <div className="p-4 bg-muted rounded-lg">
+                <p className="text-2xl font-bold font-['Syne']">{stats?.checkins?.mes || 0}</p>
+                <p className="text-xs text-muted-foreground">Este mes</p>
+              </div>
+            </div>
+            <div className="mt-4 text-center">
+              <p className="text-sm text-muted-foreground">
+                Total histórico: <span className="font-bold">{stats?.checkins?.total || 0}</span> check-ins
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Inactive Users Alert */}
+        <Card className={stats?.usuarios_inactivos?.count > 0 ? "border-orange-200" : ""}>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-lg flex items-center gap-2">
+              <AlertTriangle className={`w-5 h-5 ${stats?.usuarios_inactivos?.count > 0 ? "text-orange-500" : ""}`} />
+              Alumnos Inactivos
+              <span className="text-xs text-muted-foreground ml-auto">
+                +{stats?.usuarios_inactivos?.threshold_days || 30} días sin visita
+              </span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {stats?.usuarios_inactivos?.count === 0 ? (
+              <p className="text-center text-muted-foreground py-4">
+                ¡Excelente! Todos los alumnos están activos.
+              </p>
+            ) : (
+              <div className="space-y-2 max-h-48 overflow-y-auto">
+                {stats?.usuarios_inactivos?.usuarios?.slice(0, 5).map((user) => (
+                  <div key={user.user_id} className="flex justify-between items-center p-2 bg-muted/50 rounded">
+                    <div>
+                      <p className="font-medium text-sm">{user.nombre} {user.apellido}</p>
+                      <p className="text-xs text-muted-foreground">{user.numero_socio}</p>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {user.last_checkin 
+                        ? new Date(user.last_checkin).toLocaleDateString("es-MX")
+                        : "Sin visitas"}
+                    </p>
+                  </div>
+                ))}
+                {stats?.usuarios_inactivos?.count > 5 && (
+                  <p className="text-xs text-muted-foreground text-center pt-2">
+                    y {stats.usuarios_inactivos.count - 5} más...
+                  </p>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Quick Actions */}
+      <div className="flex flex-wrap gap-4">
+        <Button onClick={() => navigate("/admin/checkins")} className="rounded-full">
+          <UserCheck className="w-4 h-4 mr-2" />
+          Registrar Check-in
+        </Button>
+        <Button onClick={() => navigate("/admin/usuarios")} variant="outline" className="rounded-full">
+          <Users className="w-4 h-4 mr-2" />
+          Ver Usuarios
+        </Button>
+        <Button onClick={() => navigate("/admin/badges")} variant="outline" className="rounded-full">
+          <Award className="w-4 h-4 mr-2" />
+          Gestionar Badges
+        </Button>
+      </div>
+    </div>
+  );
+};
+
+// Alumno Dashboard Component
+const AlumnoDashboard = ({ user, levels, badges, userBadges, checkins, config }) => {
+  const navigate = useNavigate();
 
   const handleDownloadWallet = async () => {
     toast.info("Función de wallet próximamente disponible");
@@ -140,6 +321,257 @@ export default function Dashboard() {
     return 0;
   };
 
+  const currentLevel = getCurrentLevel();
+  const nextLevel = getNextLevel();
+
+  return (
+    <>
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-3xl md:text-4xl font-bold font-['Syne']">
+          ¡Hola, {user?.nombre}!
+        </h1>
+        <p className="text-muted-foreground mt-2">
+          Tu progreso en el camino del bienestar
+        </p>
+      </div>
+
+      {/* Main content grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        {/* Left column - Loyalty Card */}
+        <div className="lg:col-span-5">
+          <LoyaltyCard
+            user={user}
+            levelInfo={currentLevel}
+            cardDescription={config?.card_description}
+            onDownloadWallet={handleDownloadWallet}
+          />
+        </div>
+
+        {/* Right column - Stats and progress */}
+        <div className="lg:col-span-7 space-y-6">
+          {/* Stats cards */}
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+            <Card className="hover-lift">
+              <CardContent className="p-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-black/5 flex items-center justify-center">
+                    <CalendarDays className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider">Visitas</p>
+                    <p className="text-2xl font-bold font-['Syne']">{user?.total_checkins || 0}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="hover-lift">
+              <CardContent className="p-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-black/5 flex items-center justify-center">
+                    <TrendingUp className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider">Nivel</p>
+                    <p className="text-2xl font-bold font-['Syne']">{currentLevel?.nombre || "Bronce"}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="hover-lift col-span-2 md:col-span-1">
+              <CardContent className="p-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-black/5 flex items-center justify-center">
+                    <Award className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider">Logros</p>
+                    <p className="text-2xl font-bold font-['Syne']">{userBadges.length}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Progress to next level */}
+          {nextLevel && (
+            <Card>
+              <CardContent className="p-6">
+                <div className="flex justify-between items-center mb-4">
+                  <div>
+                    <h3 className="font-semibold">Progreso al siguiente nivel</h3>
+                    <p className="text-sm text-muted-foreground">
+                      {nextLevel.min_checkins - user?.total_checkins} visitas más para {nextLevel.nombre}
+                    </p>
+                  </div>
+                  <div
+                    className="w-12 h-12 rounded-xl flex items-center justify-center text-xs font-bold"
+                    style={{
+                      background: nextLevel.color_bg,
+                      color: nextLevel.color_text,
+                      border: `2px solid ${nextLevel.color_border}`,
+                    }}
+                  >
+                    {nextLevel.nombre.slice(0, 2).toUpperCase()}
+                  </div>
+                </div>
+                <div className="w-full h-3 bg-muted rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-black rounded-full transition-all duration-500"
+                    style={{ width: `${getProgressToNextLevel()}%` }}
+                  />
+                </div>
+                <div className="flex justify-between mt-2 text-xs text-muted-foreground">
+                  <span>{user?.total_checkins} visitas</span>
+                  <span>{nextLevel.min_checkins} visitas</span>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Recent checkins */}
+          <Card>
+            <CardHeader className="pb-3">
+              <div className="flex justify-between items-center">
+                <CardTitle className="text-lg">Visitas Recientes</CardTitle>
+                <Clock className="w-4 h-4 text-muted-foreground" />
+              </div>
+            </CardHeader>
+            <CardContent>
+              {checkins.length === 0 ? (
+                <p className="text-muted-foreground text-center py-4">
+                  Aún no tienes visitas registradas
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {checkins.slice(0, 5).map((checkin) => (
+                    <div
+                      key={checkin.checkin_id}
+                      className="flex items-center justify-between py-2 border-b last:border-0"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-full bg-black/5 flex items-center justify-center">
+                          <CalendarDays className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium">Check-in</p>
+                          <p className="text-xs text-muted-foreground">
+                            {new Date(checkin.created_at).toLocaleDateString("es-MX", {
+                              weekday: "long",
+                              day: "numeric",
+                              month: "short",
+                            })}
+                          </p>
+                        </div>
+                      </div>
+                      {checkin.validated && (
+                        <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded-full">
+                          Validado
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
+      {/* Badges section */}
+      <div className="mt-12">
+        <div className="flex justify-between items-center mb-6">
+          <div>
+            <h2 className="text-2xl font-bold font-['Syne']">Tus Logros</h2>
+            <p className="text-muted-foreground">Desbloquea badges completando retos</p>
+          </div>
+          <Button
+            variant="outline"
+            className="rounded-full"
+            onClick={() => navigate("/badges")}
+            data-testid="view-all-badges-btn"
+          >
+            Ver todos
+            <ArrowRight className="w-4 h-4 ml-2" />
+          </Button>
+        </div>
+
+        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-6">
+          {badges.slice(0, 6).map((badge) => {
+            const earned = userBadges.some((ub) => ub.badge_id === badge.badge_id);
+            const userBadge = userBadges.find((ub) => ub.badge_id === badge.badge_id);
+            return (
+              <BadgeCard
+                key={badge.badge_id}
+                badge={earned ? { ...badge, ...userBadge } : badge}
+                earned={earned}
+                progress={getBadgeProgress(badge)}
+              />
+            );
+          })}
+        </div>
+      </div>
+    </>
+  );
+};
+
+// Main Dashboard Component
+export default function Dashboard() {
+  const [user, setUser] = useState(null);
+  const [levels, setLevels] = useState([]);
+  const [badges, setBadges] = useState([]);
+  const [userBadges, setUserBadges] = useState([]);
+  const [checkins, setCheckins] = useState([]);
+  const [config, setConfig] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const fetchData = async () => {
+    const token = localStorage.getItem("session_token");
+    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+
+    try {
+      const userResponse = await fetch(`${API}/auth/me`, {
+        credentials: "include",
+        headers,
+      });
+      if (userResponse.ok) {
+        const userData = await userResponse.json();
+        setUser(userData);
+        localStorage.setItem("user", JSON.stringify(userData));
+
+        // Only fetch alumno-specific data if user is alumno
+        if (userData.role === "alumno") {
+          const [levelsRes, badgesRes, userBadgesRes, checkinsRes, configRes] = await Promise.all([
+            fetch(`${API}/levels`, { credentials: "include", headers }),
+            fetch(`${API}/badges`, { credentials: "include", headers }),
+            fetch(`${API}/badges/user/${userData.user_id}`, { credentials: "include", headers }),
+            fetch(`${API}/checkins`, { credentials: "include", headers }),
+            fetch(`${API}/config`, { credentials: "include", headers }),
+          ]);
+
+          if (levelsRes.ok) setLevels(await levelsRes.json());
+          if (badgesRes.ok) setBadges(await badgesRes.json());
+          if (userBadgesRes.ok) setUserBadges(await userBadgesRes.json());
+          if (checkinsRes.ok) setCheckins(await checkinsRes.json());
+          if (configRes.ok) setConfig(await configRes.json());
+        }
+      }
+    } catch (error) {
+      console.error("Error fetching data:", error);
+      toast.error("Error al cargar datos");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const isAdmin = user?.role && ["admin", "gerencia", "recepcion"].includes(user.role);
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-white">
@@ -159,201 +591,23 @@ export default function Dashboard() {
     );
   }
 
-  const currentLevel = getCurrentLevel();
-  const nextLevel = getNextLevel();
-
   return (
     <div className="min-h-screen bg-white" data-testid="dashboard-page">
       <Navbar />
       
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold font-['Syne']">
-            ¡Hola, {user?.nombre}!
-          </h1>
-          <p className="text-muted-foreground mt-2">
-            Tu progreso en el camino del bienestar
-          </p>
-        </div>
-
-        {/* Main content grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          {/* Left column - Loyalty Card */}
-          <div className="lg:col-span-5">
-            <LoyaltyCard
-              user={user}
-              levelInfo={currentLevel}
-              cardDescription={config?.card_description}
-              onDownloadWallet={handleDownloadWallet}
-            />
-          </div>
-
-          {/* Right column - Stats and progress */}
-          <div className="lg:col-span-7 space-y-6">
-            {/* Stats cards */}
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-              <Card className="hover-lift">
-                <CardContent className="p-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-black/5 flex items-center justify-center">
-                      <CalendarDays className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <p className="text-xs text-muted-foreground uppercase tracking-wider">Visitas</p>
-                      <p className="text-2xl font-bold font-['Syne']">{user?.total_checkins || 0}</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="hover-lift">
-                <CardContent className="p-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-black/5 flex items-center justify-center">
-                      <TrendingUp className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <p className="text-xs text-muted-foreground uppercase tracking-wider">Nivel</p>
-                      <p className="text-2xl font-bold font-['Syne']">{currentLevel?.nombre || "Bronce"}</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="hover-lift col-span-2 md:col-span-1">
-                <CardContent className="p-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-black/5 flex items-center justify-center">
-                      <Award className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <p className="text-xs text-muted-foreground uppercase tracking-wider">Logros</p>
-                      <p className="text-2xl font-bold font-['Syne']">{userBadges.length}</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* Progress to next level */}
-            {nextLevel && (
-              <Card>
-                <CardContent className="p-6">
-                  <div className="flex justify-between items-center mb-4">
-                    <div>
-                      <h3 className="font-semibold">Progreso al siguiente nivel</h3>
-                      <p className="text-sm text-muted-foreground">
-                        {nextLevel.min_checkins - user?.total_checkins} visitas más para {nextLevel.nombre}
-                      </p>
-                    </div>
-                    <div
-                      className="w-12 h-12 rounded-xl flex items-center justify-center text-xs font-bold"
-                      style={{
-                        background: nextLevel.color_bg,
-                        color: nextLevel.color_text,
-                        border: `2px solid ${nextLevel.color_border}`,
-                      }}
-                    >
-                      {nextLevel.nombre.slice(0, 2).toUpperCase()}
-                    </div>
-                  </div>
-                  <div className="w-full h-3 bg-muted rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-black rounded-full transition-all duration-500"
-                      style={{ width: `${getProgressToNextLevel()}%` }}
-                    />
-                  </div>
-                  <div className="flex justify-between mt-2 text-xs text-muted-foreground">
-                    <span>{user?.total_checkins} visitas</span>
-                    <span>{nextLevel.min_checkins} visitas</span>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Recent checkins */}
-            <Card>
-              <CardHeader className="pb-3">
-                <div className="flex justify-between items-center">
-                  <CardTitle className="text-lg">Visitas Recientes</CardTitle>
-                  <Clock className="w-4 h-4 text-muted-foreground" />
-                </div>
-              </CardHeader>
-              <CardContent>
-                {checkins.length === 0 ? (
-                  <p className="text-muted-foreground text-center py-4">
-                    Aún no tienes visitas registradas
-                  </p>
-                ) : (
-                  <div className="space-y-3">
-                    {checkins.slice(0, 5).map((checkin) => (
-                      <div
-                        key={checkin.checkin_id}
-                        className="flex items-center justify-between py-2 border-b last:border-0"
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full bg-black/5 flex items-center justify-center">
-                            <CalendarDays className="w-4 h-4" />
-                          </div>
-                          <div>
-                            <p className="text-sm font-medium">Check-in</p>
-                            <p className="text-xs text-muted-foreground">
-                              {new Date(checkin.created_at).toLocaleDateString("es-MX", {
-                                weekday: "long",
-                                day: "numeric",
-                                month: "short",
-                              })}
-                            </p>
-                          </div>
-                        </div>
-                        {checkin.validated && (
-                          <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded-full">
-                            Validado
-                          </span>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-
-        {/* Badges section */}
-        <div className="mt-12">
-          <div className="flex justify-between items-center mb-6">
-            <div>
-              <h2 className="text-2xl font-bold font-['Syne']">Tus Logros</h2>
-              <p className="text-muted-foreground">Desbloquea badges completando retos</p>
-            </div>
-            <Button
-              variant="outline"
-              className="rounded-full"
-              onClick={() => navigate("/badges")}
-              data-testid="view-all-badges-btn"
-            >
-              Ver todos
-              <ArrowRight className="w-4 h-4 ml-2" />
-            </Button>
-          </div>
-
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-6">
-            {badges.slice(0, 6).map((badge) => {
-              const earned = userBadges.some((ub) => ub.badge_id === badge.badge_id);
-              const userBadge = userBadges.find((ub) => ub.badge_id === badge.badge_id);
-              return (
-                <BadgeCard
-                  key={badge.badge_id}
-                  badge={earned ? { ...badge, ...userBadge } : badge}
-                  earned={earned}
-                  progress={getBadgeProgress(badge)}
-                />
-              );
-            })}
-          </div>
-        </div>
+        {isAdmin ? (
+          <AdminDashboard user={user} />
+        ) : (
+          <AlumnoDashboard
+            user={user}
+            levels={levels}
+            badges={badges}
+            userBadges={userBadges}
+            checkins={checkins}
+            config={config}
+          />
+        )}
       </main>
     </div>
   );
