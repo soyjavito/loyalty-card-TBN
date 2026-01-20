@@ -342,9 +342,10 @@ class PilatesAPITester:
         success, users = self.run_test(
             "Admin gets all users",
             "GET",
-            "users",
+            "users/",
             200,
-            token=self.admin_token
+            token=self.admin_token,
+            use_cookies=True
         )
         
         if success and isinstance(users, list) and len(users) >= 2:
