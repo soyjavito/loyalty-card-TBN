@@ -818,7 +818,7 @@ async def generate_wallet_pass(user_id: str, request: Request):
         "level_color": level["color_bg"],
         "total_checkins": user.get("total_checkins", 0),
         "description": config.get("card_description", "") if config else "",
-        "qr_value": f"PILATES:{user['numero_socio']}:{user_id}"
+        "qr_value": f"TBN:{user['numero_socio']}:{user_id}"
     }
     
     return pass_data
