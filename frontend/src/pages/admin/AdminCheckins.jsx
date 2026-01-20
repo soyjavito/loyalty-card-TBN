@@ -66,8 +66,8 @@ export default function AdminCheckins() {
     const headers = token ? { Authorization: `Bearer ${token}` } : {};
 
     try {
-      // Fetch users
-      const usersResponse = await fetch(`${API}/users`, {
+      // Fetch only alumnos (not staff)
+      const usersResponse = await fetch(`${API}/users?tipo=alumnos`, {
         credentials: "include",
         headers,
       });
