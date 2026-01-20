@@ -27,16 +27,20 @@ class PilatesAPITester:
         
     def run_test(self, name: str, method: str, endpoint: str, expected_status: int, 
                  data: Optional[Dict] = None, headers: Optional[Dict] = None, 
-                 token: Optional[str] = None) -> tuple[bool, Dict]:
+                 token: Optional[str] = None, use_cookies: bool = False) -> tuple[bool, Dict]:
         """Run a single API test"""
         url = f"{self.base_url}/{endpoint}"
         test_headers = {'Content-Type': 'application/json'}
+        cookies = {}
         
         if headers:
             test_headers.update(headers)
             
         if token:
-            test_headers['Authorization'] = f'Bearer {token}'
+            if use_cookies:
+                cookies['session_token'] = token
+            else:
+                test_headers['Authorization'] = f'Bearer {token}'
 
         self.tests_run += 1
         self.log(f"🔍 Testing {name}...")
