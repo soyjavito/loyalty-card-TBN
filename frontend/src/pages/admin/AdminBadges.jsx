@@ -108,6 +108,12 @@ export default function AdminBadges() {
       : `${API}/badges`;
     const method = editingBadge ? "PUT" : "POST";
 
+    // Use custom URL if icono_tipo is custom
+    const submitData = {
+      ...formData,
+      icono: formData.icono_tipo === "custom" ? customIconUrl : formData.icono,
+    };
+
     try {
       const response = await fetch(url, {
         method,
@@ -116,7 +122,7 @@ export default function AdminBadges() {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         credentials: "include",
-        body: JSON.stringify(formData),
+        body: JSON.stringify(submitData),
       });
 
       if (response.ok) {
