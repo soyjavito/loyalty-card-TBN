@@ -257,7 +257,7 @@ export default function Navbar() {
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={() => navigate("/admin/usuarios")} data-testid="menu-admin-users">
                       <Users className="w-4 h-4 mr-2" />
-                      Gestión Usuarios
+                      Alumnos
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => navigate("/admin/checkins")} data-testid="menu-admin-checkins">
                       <CheckSquare className="w-4 h-4 mr-2" />
