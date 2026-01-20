@@ -159,42 +159,6 @@ export default function AdminLevels() {
       toast.error("Error de conexión");
     }
   };
-        body: JSON.stringify(formData),
-      });
-
-      if (response.ok) {
-        toast.success(editingLevel ? "Nivel actualizado" : "Nivel creado");
-        setShowDialog(false);
-        fetchLevels();
-      } else {
-        toast.error("Error al guardar nivel");
-      }
-    } catch (error) {
-      toast.error("Error de conexión");
-    }
-  };
-
-  const handleDelete = async (levelId) => {
-    if (!confirm("¿Estás seguro de eliminar este nivel?")) return;
-    const token = localStorage.getItem("session_token");
-
-    try {
-      const response = await fetch(`${API}/levels/${levelId}`, {
-        method: "DELETE",
-        credentials: "include",
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
-
-      if (response.ok) {
-        toast.success("Nivel eliminado");
-        fetchLevels();
-      } else {
-        toast.error("Error al eliminar nivel");
-      }
-    } catch (error) {
-      toast.error("Error de conexión");
-    }
-  };
 
   const presetColors = [
     { name: "Bronce", bg: "linear-gradient(135deg, #E6DACE 0%, #D4C5B5 100%)", text: "#5C4D3C", border: "#C7B299" },
