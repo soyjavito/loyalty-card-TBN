@@ -136,8 +136,8 @@ export default function AdminCheckins() {
     return new Date(c.created_at).toDateString() === today;
   });
 
-  // Only show alumnos in the select
-  const alumnos = users.filter((u) => u.role === "alumno");
+  // users already filtered to alumnos from API
+  const alumnos = users;
 
   return (
     <div className="min-h-screen bg-white" data-testid="admin-checkins-page">
