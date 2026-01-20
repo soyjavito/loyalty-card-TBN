@@ -280,26 +280,69 @@ export default function AdminBadges() {
               </div>
 
               <div className="space-y-2">
-                <Label>Ícono</Label>
-                <div className="grid grid-cols-6 gap-2">
-                  {AVAILABLE_ICONS.map((iconName) => {
-                    const IconComponent = Icons[iconName];
-                    return (
-                      <button
-                        key={iconName}
-                        className={`p-3 rounded-lg border-2 transition-all ${
-                          formData.icono === iconName 
-                            ? "border-black bg-black text-white" 
-                            : "border-muted hover:border-black"
-                        }`}
-                        onClick={() => setFormData({ ...formData, icono: iconName })}
-                      >
-                        <IconComponent className="w-5 h-5 mx-auto" />
-                      </button>
-                    );
-                  })}
-                </div>
+                <Label>Tipo de Ícono</Label>
+                <Select
+                  value={formData.icono_tipo}
+                  onValueChange={(value) => setFormData({ ...formData, icono_tipo: value })}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="lucide">Íconos predefinidos</SelectItem>
+                    <SelectItem value="custom">Ícono personalizado (URL)</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
+
+              {formData.icono_tipo === "lucide" ? (
+                <div className="space-y-2">
+                  <Label>Ícono</Label>
+                  <div className="grid grid-cols-6 gap-2">
+                    {AVAILABLE_ICONS.map((iconName) => {
+                      const IconComponent = Icons[iconName];
+                      return (
+                        <button
+                          key={iconName}
+                          className={`p-3 rounded-lg border-2 transition-all ${
+                            formData.icono === iconName 
+                              ? "border-black bg-black text-white" 
+                              : "border-muted hover:border-black"
+                          }`}
+                          onClick={() => setFormData({ ...formData, icono: iconName })}
+                        >
+                          <IconComponent className="w-5 h-5 mx-auto" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <Label>URL del Ícono</Label>
+                  <Input
+                    value={customIconUrl}
+                    onChange={(e) => setCustomIconUrl(e.target.value)}
+                    placeholder="https://ejemplo.com/mi-icono.png"
+                    data-testid="badge-custom-icon-url"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Sube tu imagen a un servicio como Imgur o Cloudinary y pega la URL aquí.
+                    Formatos recomendados: PNG, SVG. Tamaño: 64x64px o mayor.
+                  </p>
+                  {customIconUrl && (
+                    <div className="flex items-center gap-4 p-3 bg-muted rounded-lg">
+                      <img 
+                        src={customIconUrl} 
+                        alt="Preview" 
+                        className="w-12 h-12 object-contain"
+                        onError={(e) => e.target.style.display = 'none'}
+                      />
+                      <span className="text-sm text-muted-foreground">Vista previa</span>
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
