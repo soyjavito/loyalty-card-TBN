@@ -623,7 +623,7 @@ async def create_level(level: LevelCreate, request: Request):
         del level_doc["_id"]
     return level_doc
 
-@levels_router.put("/{level_id}", response_model=LevelResponse)
+@levels_router.put("/{level_id}/", response_model=LevelResponse)
 async def update_level(level_id: str, updates: LevelCreate, request: Request):
     await require_admin(request)
     
@@ -633,7 +633,7 @@ async def update_level(level_id: str, updates: LevelCreate, request: Request):
         raise HTTPException(status_code=404, detail="Nivel no encontrado")
     return level
 
-@levels_router.delete("/{level_id}")
+@levels_router.delete("/{level_id}/")
 async def delete_level(level_id: str, request: Request):
     await require_admin(request)
     result = await db.levels.delete_one({"level_id": level_id})
@@ -667,7 +667,7 @@ async def create_badge(badge: BadgeCreate, request: Request):
         del badge_doc["_id"]
     return badge_doc
 
-@badges_router.put("/{badge_id}", response_model=BadgeResponse)
+@badges_router.put("/{badge_id}/", response_model=BadgeResponse)
 async def update_badge(badge_id: str, updates: BadgeCreate, request: Request):
     await require_admin(request)
     
@@ -678,7 +678,7 @@ async def update_badge(badge_id: str, updates: BadgeCreate, request: Request):
         raise HTTPException(status_code=404, detail="Badge no encontrado")
     return badge
 
-@badges_router.delete("/{badge_id}")
+@badges_router.delete("/{badge_id}/")
 async def delete_badge(badge_id: str, request: Request):
     await require_admin(request)
     result = await db.badges.delete_one({"badge_id": badge_id})
