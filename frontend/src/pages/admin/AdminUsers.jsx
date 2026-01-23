@@ -33,7 +33,7 @@ import {
   DropdownMenuTrigger,
 } from "../../components/ui/dropdown-menu";
 import { toast } from "sonner";
-import { Search, MoreHorizontal, UserPlus, Trash2, Edit, Eye, EyeOff } from "lucide-react";
+import { Search, MoreHorizontal, UserPlus, Trash2, Edit, Eye, EyeOff, Award } from "lucide-react";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -235,6 +235,7 @@ export default function AdminUsers() {
                   <TableHead>Teléfono</TableHead>
                   <TableHead>Nivel</TableHead>
                   <TableHead>Visitas</TableHead>
+                  <TableHead>Badges</TableHead>
                   <TableHead className="text-right">Acciones</TableHead>
                 </TableRow>
               </TableHeader>
@@ -249,8 +250,18 @@ export default function AdminUsers() {
                     </TableCell>
                     <TableCell className="font-mono text-sm">{user.numero_socio}</TableCell>
                     <TableCell className="text-sm">{user.telefono || "-"}</TableCell>
-                    <TableCell>{user.nivel_actual}</TableCell>
+                    <TableCell>
+                      <span className="px-2 py-1 rounded-full bg-muted text-sm">
+                        {user.nivel_nombre || `Nivel ${user.nivel_actual}`}
+                      </span>
+                    </TableCell>
                     <TableCell>{user.total_checkins}</TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-1">
+                        <Award className="w-4 h-4 text-muted-foreground" />
+                        <span>{user.badges_count || 0}</span>
+                      </div>
+                    </TableCell>
                     <TableCell className="text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -282,7 +293,7 @@ export default function AdminUsers() {
 
         {/* Create user dialog */}
         <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
-          <DialogContent>
+          <DialogContent className="max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Nuevo Alumno</DialogTitle>
             </DialogHeader>
@@ -357,7 +368,7 @@ export default function AdminUsers() {
 
         {/* Edit user dialog */}
         <Dialog open={!!editingUser} onOpenChange={() => setEditingUser(null)}>
-          <DialogContent>
+          <DialogContent className="max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Editar Alumno</DialogTitle>
             </DialogHeader>
