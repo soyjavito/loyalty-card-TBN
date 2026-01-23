@@ -254,7 +254,7 @@ export default function AdminBadges() {
 
         {/* Create/Edit dialog */}
         <Dialog open={showDialog} onOpenChange={setShowDialog}>
-          <DialogContent className="max-w-lg">
+          <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>{editingBadge ? "Editar Badge" : "Nuevo Badge"}</DialogTitle>
             </DialogHeader>
