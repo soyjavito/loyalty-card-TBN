@@ -461,7 +461,7 @@ async def logout(request: Request, response: Response):
 # ==================== USERS ROUTES ====================
 
 @users_router.get("/", response_model=List[UserResponse])
-async def get_users(request: Request, tipo: str = "alumnos"):
+async def get_users(request: Request, tipo: str = "alumnos", include_badges: bool = False):
     """Get users - defaults to alumnos only for admin view"""
     await require_admin(request)
     
@@ -474,6 +474,18 @@ async def get_users(request: Request, tipo: str = "alumnos"):
     else:
         # Return all
         users = await db.users.find({}, {"_id": 0, "password_hash": 0}).to_list(1000)
+    
+    # Enrich with badge count and level name if requested
+    if include_badges or tipo == "alumnos":
+        levels = await db.levels.find({}, {"_id": 0}).to_list(100)
+        level_map = {l["orden"]: l["nombre"] for l in levels}
+        
+        for user in users:
+            # Add badge count
+            badge_count = await db.user_badges.count_documents({"user_id": user["user_id"]})
+            user["badges_count"] = badge_count
+            # Add level name
+            user["nivel_nombre"] = level_map.get(user.get("nivel_actual", 1), "Sin nivel")
     
     return users
 
@@ -636,10 +648,38 @@ async def update_level(level_id: str, updates: LevelCreate, request: Request):
 @levels_router.delete("/{level_id}/")
 async def delete_level(level_id: str, request: Request):
     await require_admin(request)
+    
+    # Get the level to be deleted
+    level_to_delete = await db.levels.find_one({"level_id": level_id}, {"_id": 0})
+    if not level_to_delete:
+        raise HTTPException(status_code=404, detail="Nivel no encontrado")
+    
+    deleted_orden = level_to_delete["orden"]
+    
+    # Delete the level
     result = await db.levels.delete_one({"level_id": level_id})
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Nivel no encontrado")
-    return {"message": "Nivel eliminado"}
+    
+    # Reorder remaining levels: decrease orden for all levels with orden > deleted_orden
+    await db.levels.update_many(
+        {"orden": {"$gt": deleted_orden}},
+        {"$inc": {"orden": -1}}
+    )
+    
+    # Update users who had the deleted level or higher
+    # Users with the deleted level go down one level
+    await db.users.update_many(
+        {"nivel_actual": deleted_orden},
+        {"$inc": {"nivel_actual": -1}}
+    )
+    # Users with higher levels also need adjustment
+    await db.users.update_many(
+        {"nivel_actual": {"$gt": deleted_orden}},
+        {"$inc": {"nivel_actual": -1}}
+    )
+    
+    return {"message": "Nivel eliminado y niveles reordenados"}
 
 # ==================== BADGES ROUTES ====================
 
