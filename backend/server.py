@@ -460,7 +460,7 @@ async def logout(request: Request, response: Response):
 
 # ==================== USERS ROUTES ====================
 
-@users_router.get("/", response_model=List[UserResponse])
+@users_router.get("/")
 async def get_users(request: Request, tipo: str = "alumnos", include_badges: bool = False):
     """Get users - defaults to alumnos only for admin view"""
     await require_admin(request)
