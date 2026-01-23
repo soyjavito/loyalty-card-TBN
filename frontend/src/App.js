@@ -14,6 +14,8 @@ import AdminLevels from "./pages/admin/AdminLevels";
 import AdminBadges from "./pages/admin/AdminBadges";
 import AdminConfig from "./pages/admin/AdminConfig";
 import AdminBadgeValidation from "./pages/admin/AdminBadgeValidation";
+import AdminQRCheckin from "./pages/admin/AdminQRCheckin";
+import AdminDegradation from "./pages/admin/AdminDegradation";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
