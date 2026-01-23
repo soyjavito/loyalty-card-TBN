@@ -152,6 +152,17 @@ export default function Navbar() {
                     Check-ins
                   </Button>
                 </Link>
+                <Link to="/admin/qr-checkin">
+                  <Button
+                    variant={location.pathname === "/admin/qr-checkin" ? "secondary" : "ghost"}
+                    size="sm"
+                    className="rounded-full"
+                    data-testid="nav-qr-checkin"
+                  >
+                    <QrCode className="w-4 h-4 mr-2" />
+                    QR
+                  </Button>
+                </Link>
                 <Link to="/admin/usuarios">
                   <Button
                     variant={location.pathname === "/admin/usuarios" ? "secondary" : "ghost"}
