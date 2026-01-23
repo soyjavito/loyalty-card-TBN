@@ -646,6 +646,10 @@ async def delete_level(level_id: str, request: Request):
 @badges_router.get("/", response_model=List[BadgeResponse])
 async def get_badges():
     badges = await db.badges.find({}, {"_id": 0}).to_list(100)
+    # Add default icono_tipo if not present
+    for badge in badges:
+        if "icono_tipo" not in badge:
+            badge["icono_tipo"] = "lucide"
     return badges
 
 @badges_router.post("/", response_model=BadgeResponse)
