@@ -614,6 +614,116 @@ async def get_pending_checkins(request: Request):
     checkins = await db.checkins.find({"validated": False}, {"_id": 0}).to_list(1000)
     return checkins
 
+@checkins_router.post("/qr")
+async def checkin_by_qr(data: dict, request: Request):
+    """
+    Create a check-in by scanning a QR code.
+    The QR code contains either user_id or numero_socio.
+    """
+    admin = await require_admin(request)
+    
+    qr_data = data.get("qr_data", "")
+    
+    if not qr_data:
+        raise HTTPException(status_code=400, detail="Código QR vacío")
+    
+    # Try to find user by user_id or numero_socio
+    user = await db.users.find_one(
+        {"$or": [{"user_id": qr_data}, {"numero_socio": qr_data}]},
+        {"_id": 0}
+    )
+    
+    if not user:
+        raise HTTPException(status_code=404, detail="Usuario no encontrado con este código QR")
+    
+    if user.get("role") != "alumno":
+        raise HTTPException(status_code=400, detail="El código QR no corresponde a un alumno")
+    
+    # Create check-in
+    checkin_doc = {
+        "checkin_id": f"chk_{uuid.uuid4().hex[:12]}",
+        "user_id": user["user_id"],
+        "validated": True,
+        "validated_by": admin["user_id"],
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "validated_at": datetime.now(timezone.utc).isoformat(),
+        "method": "qr"
+    }
+    
+    await db.checkins.insert_one(checkin_doc)
+    
+    # Update user stats
+    new_total = user.get("total_checkins", 0) + 1
+    new_periodo = user.get("checkins_periodo", 0) + 1
+    
+    # Check for level up
+    new_level = await get_user_level(new_total)
+    old_level_num = user.get("nivel_actual", 1)
+    new_level_num = new_level.get("orden", 1)
+    
+    await db.users.update_one(
+        {"user_id": user["user_id"]},
+        {"$set": {
+            "total_checkins": new_total,
+            "checkins_periodo": new_periodo,
+            "nivel_actual": new_level_num
+        }}
+    )
+    
+    # Create notification for level up
+    if new_level_num > old_level_num:
+        notification = {
+            "notification_id": f"notif_{uuid.uuid4().hex[:12]}",
+            "user_id": user["user_id"],
+            "tipo": "nivel",
+            "mensaje": f"¡Felicidades! Has subido al nivel {new_level['nombre']}",
+            "leido": False,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.notifications.insert_one(notification)
+    
+    # Check for badges
+    await check_and_award_badges(user["user_id"])
+    
+    if "_id" in checkin_doc:
+        del checkin_doc["_id"]
+    
+    return {
+        **checkin_doc,
+        "user": {
+            "user_id": user["user_id"],
+            "nombre": user["nombre"],
+            "apellido": user["apellido"],
+            "numero_socio": user["numero_socio"],
+            "nivel_actual": new_level_num,
+            "total_checkins": new_total
+        },
+        "level_up": new_level_num > old_level_num,
+        "new_level": new_level.get("nombre") if new_level_num > old_level_num else None
+    }
+
+@api_router.get("/qr/user/{user_id}")
+async def get_user_qr_data(user_id: str, request: Request):
+    """
+    Get the QR code data for a user's loyalty card.
+    """
+    current_user = await get_current_user(request)
+    
+    # Only allow user to get their own QR or admin to get any
+    if current_user["role"] == "alumno" and current_user["user_id"] != user_id:
+        raise HTTPException(status_code=403, detail="Acceso denegado")
+    
+    user = await db.users.find_one({"user_id": user_id}, {"_id": 0, "password_hash": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
+    
+    # Return the data to be encoded in QR
+    return {
+        "qr_data": user["user_id"],
+        "display_id": user["numero_socio"],
+        "user_name": f"{user['nombre']} {user['apellido']}"
+    }
+
 # ==================== LEVELS ROUTES ====================
 
 @levels_router.get("/", response_model=List[LevelResponse])
