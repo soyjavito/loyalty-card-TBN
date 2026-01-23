@@ -772,6 +772,10 @@ async def award_badge(data: dict, request: Request):
     }
     await db.user_badges.insert_one(user_badge)
     
+    # Remove MongoDB _id before returning
+    if "_id" in user_badge:
+        del user_badge["_id"]
+    
     # Create notification
     notification = {
         "notification_id": f"notif_{uuid.uuid4().hex[:12]}",
