@@ -13,6 +13,7 @@ import AdminCheckins from "./pages/admin/AdminCheckins";
 import AdminLevels from "./pages/admin/AdminLevels";
 import AdminBadges from "./pages/admin/AdminBadges";
 import AdminConfig from "./pages/admin/AdminConfig";
+import AdminBadgeValidation from "./pages/admin/AdminBadgeValidation";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -209,6 +210,14 @@ function AppRouter() {
         element={
           <ProtectedRoute requiredRoles={["admin", "gerencia"]}>
             <AdminBadges />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/validar-badges"
+        element={
+          <ProtectedRoute requiredRoles={["admin", "gerencia", "recepcion"]}>
+            <AdminBadgeValidation />
           </ProtectedRoute>
         }
       />
