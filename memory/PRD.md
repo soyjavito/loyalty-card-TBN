@@ -14,7 +14,7 @@ App de fidelización para estudio de pilates y fitness con 2 módulos:
 - Tarjeta de fidelización con flip 3D animado
 - Sistema de niveles configurables (Bronce, Plata, Oro por defecto)
 - Check-ins validados por admin
-- Badges automáticos por cumplir retos
+- Badges automáticos y manuales
 - Panel de administración completo
 - Tema claro, diseño minimalista blanco/negro
 
@@ -23,13 +23,14 @@ App de fidelización para estudio de pilates y fitness con 2 módulos:
 ### Backend (FastAPI + MongoDB)
 - ✅ Auth endpoints (register, login, logout, session, me)
 - ✅ Users CRUD con roles (alumno, recepcion, gerencia, admin)
+- ✅ GET /api/users/ enriquecido con `badges_count` y `nivel_nombre`
 - ✅ Check-ins con validación
-- ✅ Levels configurables con colores - CRUD con trailing slash
-- ✅ Badges con requisitos automáticos - CRUD con trailing slash
+- ✅ Levels CRUD con reordenamiento automático al eliminar
+- ✅ Badges CRUD con tipos personalizados
+- ✅ POST /api/badges/award para validación manual de badges
 - ✅ Notifications in-app
-- ✅ Config general (retención nivel, descripción tarjeta)
-- ✅ Default data seeding (niveles, badges, admin user)
 - ✅ Admin dashboard statistics endpoint
+- ✅ Default data seeding (niveles, badges, admin user)
 
 ### Frontend (React + Tailwind + Shadcn)
 - ✅ Login page con JWT y Google OAuth
@@ -38,22 +39,24 @@ App de fidelización para estudio de pilates y fitness con 2 módulos:
 - ✅ Badges page con progreso
 - ✅ Profile page editable
 - ✅ Admin: Usuarios, Check-ins, Niveles, Badges, Config
-- ✅ Navbar con notificaciones
-- ✅ Diseño minimalista con tipografía Syne/DM Sans
-- ✅ Scroll en popup de edición de niveles
+- ✅ **NUEVO**: Página "Validar Badges" para asignar badges manualmente
+- ✅ Tabla de Alumnos con columna Badges (conteo) y Nivel (nombre)
+- ✅ Scroll en todos los popups (max-h-[90vh] overflow-y-auto)
+- ✅ Navbar con notificaciones y nuevo menú "Validar Badges"
 
 ### Bug Fixes Applied (Jan 23, 2026)
-- ✅ Trailing slash fix en todas las URLs de fetch para PUT/DELETE
-- ✅ CORS configuración con orígenes específicos (no wildcard)
-- ✅ icono_tipo field con valor por defecto en badges
+- ✅ Trailing slash en todas las URLs de fetch para PUT/DELETE
+- ✅ CORS con orígenes específicos (no wildcard con credentials)
+- ✅ Campo `icono_tipo` con valor por defecto en badges
+- ✅ ObjectId serialization en POST /api/badges/award
+- ✅ Reordenamiento automático de niveles al eliminar
 
 ## Known Issues
-- Mixed content warning en preview environment (script externo intercepta fetch) - Problema del entorno, no del código
+- Mixed content warning en preview environment (problema del entorno)
 
 ## Prioritized Backlog
 
 ### P0 (Next)
-- [ ] Implementar validación manual de Badges (admin asigna badge a alumno)
 - [ ] Lógica de degradación de nivel (degradar si no cumple check-ins en período)
 
 ### P1
@@ -77,14 +80,15 @@ App de fidelización para estudio de pilates y fitness con 2 módulos:
 - Auth: JWT + Emergent Google OAuth
 - Database: MongoDB
 
-## API Endpoints (require trailing slash)
-- `/api/auth/login` - POST (sin trailing slash)
-- `/api/users/` - GET, POST
+## API Endpoints
+- `/api/auth/login` - POST
+- `/api/users/` - GET (con badges_count y nivel_nombre), POST
 - `/api/users/{user_id}/` - PUT, DELETE
 - `/api/levels/` - GET, POST
-- `/api/levels/{level_id}/` - PUT, DELETE
+- `/api/levels/{level_id}/` - PUT, DELETE (con reordenamiento)
 - `/api/badges/` - GET, POST
 - `/api/badges/{badge_id}/` - PUT, DELETE
+- `/api/badges/award` - POST (validación manual)
 - `/api/checkins/` - GET, POST
 - `/api/stats/dashboard` - GET
 
