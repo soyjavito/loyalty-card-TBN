@@ -161,6 +161,17 @@ export default function Navbar() {
                     Alumnos
                   </Button>
                 </Link>
+                <Link to="/admin/validar-badges">
+                  <Button
+                    variant={location.pathname === "/admin/validar-badges" ? "secondary" : "ghost"}
+                    size="sm"
+                    className="rounded-full"
+                    data-testid="nav-validate-badges"
+                  >
+                    <Award className="w-4 h-4 mr-2" />
+                    Validar Badges
+                  </Button>
+                </Link>
                 {["admin", "gerencia"].includes(user?.role) && (
                   <Link to="/admin/config">
                     <Button
@@ -268,6 +279,10 @@ export default function Navbar() {
                     <DropdownMenuItem onClick={() => navigate("/admin/checkins")} data-testid="menu-admin-checkins">
                       <CheckSquare className="w-4 h-4 mr-2" />
                       Check-ins
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => navigate("/admin/validar-badges")} data-testid="menu-validate-badges">
+                      <Award className="w-4 h-4 mr-2" />
+                      Validar Badges
                     </DropdownMenuItem>
                     {["admin", "gerencia"].includes(user?.role) && (
                       <>
