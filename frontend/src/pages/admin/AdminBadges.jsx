@@ -55,7 +55,7 @@ export default function AdminBadges() {
   const fetchBadges = async () => {
     const token = localStorage.getItem("session_token");
     try {
-      const response = await fetch(`${API}/badges`, {
+      const response = await fetch(`${API}/badges/`, {
         credentials: "include",
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
@@ -104,8 +104,8 @@ export default function AdminBadges() {
   const handleSubmit = async () => {
     const token = localStorage.getItem("session_token");
     const url = editingBadge 
-      ? `${API}/badges/${editingBadge.badge_id}` 
-      : `${API}/badges`;
+      ? `${API}/badges/${editingBadge.badge_id}/` 
+      : `${API}/badges/`;
     const method = editingBadge ? "PUT" : "POST";
 
     // Use custom URL if icono_tipo is custom
@@ -142,7 +142,7 @@ export default function AdminBadges() {
     const token = localStorage.getItem("session_token");
 
     try {
-      const response = await fetch(`${API}/badges/${badgeId}`, {
+      const response = await fetch(`${API}/badges/${badgeId}/`, {
         method: "DELETE",
         credentials: "include",
         headers: token ? { Authorization: `Bearer ${token}` } : {},
