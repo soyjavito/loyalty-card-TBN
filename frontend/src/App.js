@@ -224,6 +224,22 @@ function AppRouter() {
         }
       />
       <Route
+        path="/admin/qr-checkin"
+        element={
+          <ProtectedRoute requiredRoles={["admin", "gerencia", "recepcion"]}>
+            <AdminQRCheckin />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/degradation"
+        element={
+          <ProtectedRoute requiredRoles={["admin", "gerencia"]}>
+            <AdminDegradation />
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/admin/config"
         element={
           <ProtectedRoute requiredRoles={["admin", "gerencia"]}>
