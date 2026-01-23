@@ -119,7 +119,7 @@ class BadgeResponse(BaseModel):
     nombre: str
     descripcion: str
     icono: str
-    icono_tipo: str
+    icono_tipo: str = "lucide"
     requisito_tipo: str
     requisito_valor: int
     activo: bool
