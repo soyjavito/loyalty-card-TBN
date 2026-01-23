@@ -19,7 +19,9 @@ import {
   Users,
   CheckSquare,
   Layers,
-  LayoutDashboard
+  LayoutDashboard,
+  QrCode,
+  TrendingDown
 } from "lucide-react";
 import { toast } from "sonner";
 
