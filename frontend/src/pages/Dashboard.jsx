@@ -481,39 +481,73 @@ const AlumnoDashboard = ({ user, levels, badges, userBadges, checkins, config })
         </div>
       </div>
 
-      {/* Badges section */}
-      <div className="mt-12">
-        <div className="flex justify-between items-center mb-6">
-          <div>
-            <h2 className="text-2xl font-bold font-['Syne']">Tus Logros</h2>
-            <p className="text-muted-foreground">Desbloquea badges completando retos</p>
+      {/* Badges section - Show last 6 completed badges */}
+      {userBadges.length > 0 && (
+        <div className="mt-12">
+          <div className="flex justify-between items-center mb-6">
+            <div>
+              <h2 className="text-2xl font-bold font-['Syne']">Últimos Logros</h2>
+              <p className="text-muted-foreground">Tus badges más recientes</p>
+            </div>
+            <Button
+              variant="outline"
+              className="rounded-full"
+              onClick={() => navigate("/badges")}
+              data-testid="view-all-badges-btn"
+            >
+              Ver todos
+              <ArrowRight className="w-4 h-4 ml-2" />
+            </Button>
           </div>
-          <Button
-            variant="outline"
-            className="rounded-full"
-            onClick={() => navigate("/badges")}
-            data-testid="view-all-badges-btn"
-          >
-            Ver todos
-            <ArrowRight className="w-4 h-4 ml-2" />
-          </Button>
-        </div>
 
-        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-6">
-          {badges.slice(0, 6).map((badge) => {
-            const earned = userBadges.some((ub) => ub.badge_id === badge.badge_id);
-            const userBadge = userBadges.find((ub) => ub.badge_id === badge.badge_id);
-            return (
-              <BadgeCard
-                key={badge.badge_id}
-                badge={earned ? { ...badge, ...userBadge } : badge}
-                earned={earned}
-                progress={getBadgeProgress(badge)}
-              />
-            );
-          })}
+          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-6">
+            {userBadges
+              .sort((a, b) => new Date(b.earned_at) - new Date(a.earned_at))
+              .slice(0, 6)
+              .map((userBadge) => {
+                const badge = badges.find((b) => b.badge_id === userBadge.badge_id);
+                if (!badge) return null;
+                return (
+                  <BadgeCard
+                    key={badge.badge_id}
+                    badge={{ ...badge, ...userBadge }}
+                    earned={true}
+                    progress={100}
+                  />
+                );
+              })}
+          </div>
         </div>
-      </div>
+      )}
+
+      {/* No badges yet message */}
+      {userBadges.length === 0 && (
+        <div className="mt-12">
+          <div className="flex justify-between items-center mb-6">
+            <div>
+              <h2 className="text-2xl font-bold font-['Syne']">Tus Logros</h2>
+              <p className="text-muted-foreground">Desbloquea badges completando retos</p>
+            </div>
+            <Button
+              variant="outline"
+              className="rounded-full"
+              onClick={() => navigate("/badges")}
+              data-testid="view-all-badges-btn"
+            >
+              Ver retos
+              <ArrowRight className="w-4 h-4 ml-2" />
+            </Button>
+          </div>
+          <Card className="bg-muted/30">
+            <CardContent className="p-8 text-center">
+              <Award className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+              <p className="text-muted-foreground">
+                Aún no tienes badges. ¡Completa retos para desbloquearlos!
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      )}
     </>
   );
 };
