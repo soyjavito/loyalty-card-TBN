@@ -812,6 +812,11 @@ async def checkin_by_qr(data: dict, request: Request):
     if user.get("role") != "alumno":
         raise HTTPException(status_code=400, detail="El código QR no corresponde a un alumno")
     
+    # First check if user's cycle needs to be evaluated/reset
+    cycle_check = await check_user_cycle_and_level(user)
+    if cycle_check["changed"]:
+        user = cycle_check["user"]
+    
     # Create check-in
     checkin_doc = {
         "checkin_id": f"chk_{uuid.uuid4().hex[:12]}",
@@ -827,39 +832,28 @@ async def checkin_by_qr(data: dict, request: Request):
     
     # Update user stats
     new_total = user.get("total_checkins", 0) + 1
-    new_periodo = user.get("checkins_periodo", 0) + 1
-    
-    # Check for level up
-    new_level = await get_user_level(new_total)
-    old_level_num = user.get("nivel_actual", 1)
-    new_level_num = new_level.get("orden", 1)
+    new_checkins_periodo = user.get("checkins_periodo", 0) + 1
     
     await db.users.update_one(
         {"user_id": user["user_id"]},
         {"$set": {
             "total_checkins": new_total,
-            "checkins_periodo": new_periodo,
-            "nivel_actual": new_level_num
+            "checkins_periodo": new_checkins_periodo
         }}
     )
     
-    # Create notification for level up
-    if new_level_num > old_level_num:
-        notification = {
-            "notification_id": f"notif_{uuid.uuid4().hex[:12]}",
-            "user_id": user["user_id"],
-            "tipo": "nivel",
-            "mensaje": f"¡Felicidades! Has subido al nivel {new_level['nombre']}",
-            "leido": False,
-            "created_at": datetime.now(timezone.utc).isoformat()
-        }
-        await db.notifications.insert_one(notification)
+    # Check for immediate level up based on checkins_periodo
+    user["checkins_periodo"] = new_checkins_periodo
+    level_result = await process_checkin_level_update(user, new_checkins_periodo)
     
     # Check for badges
     await check_and_award_badges(user["user_id"])
     
     if "_id" in checkin_doc:
         del checkin_doc["_id"]
+    
+    # Get updated nivel_actual
+    final_nivel = level_result.get("new_nivel", user.get("nivel_actual", 1))
     
     return {
         **checkin_doc,
@@ -868,11 +862,16 @@ async def checkin_by_qr(data: dict, request: Request):
             "nombre": user["nombre"],
             "apellido": user["apellido"],
             "numero_socio": user["numero_socio"],
-            "nivel_actual": new_level_num,
-            "total_checkins": new_total
+            "nivel_actual": final_nivel,
+            "total_checkins": new_total,
+            "checkins_periodo": new_checkins_periodo
         },
-        "level_up": new_level_num > old_level_num,
-        "new_level": new_level.get("nombre") if new_level_num > old_level_num else None
+        "level_up": level_result.get("level_up", False),
+        "new_level": level_result.get("new_level_name") if level_result.get("level_up") else None,
+        "cycle_info": {
+            "days_in_cycle": cycle_check.get("days_in_cycle", 0),
+            "days_remaining": cycle_check.get("days_remaining", 30)
+        }
     }
 
 @api_router.get("/qr/user/{user_id}")
