@@ -103,10 +103,11 @@ export default function Navbar() {
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
           <Link to="/dashboard" className="flex items-center gap-2" data-testid="nav-logo">
-            <div className="w-8 h-8 bg-black rounded-full flex items-center justify-center">
-              <Dumbbell className="w-4 h-4 text-white" />
-            </div>
-            <span className="font-bold font-['Syne'] hidden sm:block">THE BALANCE NATION</span>
+            <img 
+              src="https://customer-assets.emergentagent.com/job_balance-nation/artifacts/lbh3iuuj_TBN%20Logo_Negro.png" 
+              alt="The Balance Nation"
+              className="h-8 w-auto"
+            />
           </Link>
 
           {/* Navigation links */}
