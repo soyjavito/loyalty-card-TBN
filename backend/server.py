@@ -777,7 +777,8 @@ async def create_checkin(checkin: CheckInCreate, request: Request):
         "validated": True,
         "validated_by": admin["user_id"],
         "created_at": datetime.now(timezone.utc).isoformat(),
-        "validated_at": datetime.now(timezone.utc).isoformat()
+        "validated_at": datetime.now(timezone.utc).isoformat(),
+        "method": "manual"
     }
     
     await db.checkins.insert_one(checkin_doc)
