@@ -249,6 +249,183 @@ async def get_user_level(total_checkins: int) -> dict:
             return level
     # Return first level if no match
     if levels:
+        return min(levels, key=lambda x: x["orden"])
+    return {"orden": 1, "nombre": "Sin nivel", "checkins_requeridos": 4}
+
+async def check_user_cycle_and_level(user: dict) -> dict:
+    """
+    Check and update user's level based on their individual cycle.
+    Returns updated user data and any level changes.
+    
+    Logic:
+    1. Check if the user's evaluation period has ended
+    2. If period ended:
+       - If checkins_periodo < required to maintain level -> Degrade
+       - Reset checkins_periodo and periodo_inicio for new cycle
+    3. During active period:
+       - If checkins_periodo >= required for next level -> Level up immediately
+    """
+    config = await db.app_config.find_one({}, {"_id": 0})
+    retention_days = config.get("retention_period_days", 30) if config else 30
+    
+    # Get all levels
+    levels = await db.levels.find({}, {"_id": 0}).sort("orden", 1).to_list(100)
+    if not levels:
+        return {"changed": False, "user": user}
+    
+    level_by_orden = {l["orden"]: l for l in levels}
+    min_orden = min(l["orden"] for l in levels)
+    max_orden = max(l["orden"] for l in levels)
+    
+    user_id = user["user_id"]
+    current_nivel = user.get("nivel_actual", 1)
+    checkins_periodo = user.get("checkins_periodo", 0)
+    
+    # Parse periodo_inicio
+    periodo_inicio_str = user.get("periodo_inicio")
+    if periodo_inicio_str:
+        try:
+            periodo_inicio = datetime.fromisoformat(periodo_inicio_str.replace('Z', '+00:00'))
+            if periodo_inicio.tzinfo is None:
+                periodo_inicio = periodo_inicio.replace(tzinfo=timezone.utc)
+        except:
+            periodo_inicio = datetime.now(timezone.utc)
+    else:
+        # Use created_at as initial periodo_inicio
+        created_at_str = user.get("created_at", datetime.now(timezone.utc).isoformat())
+        try:
+            periodo_inicio = datetime.fromisoformat(created_at_str.replace('Z', '+00:00'))
+            if periodo_inicio.tzinfo is None:
+                periodo_inicio = periodo_inicio.replace(tzinfo=timezone.utc)
+        except:
+            periodo_inicio = datetime.now(timezone.utc)
+    
+    now = datetime.now(timezone.utc)
+    days_in_cycle = (now - periodo_inicio).days
+    
+    changes = {"changed": False, "level_up": False, "level_down": False, "cycle_reset": False}
+    new_nivel = current_nivel
+    new_checkins_periodo = checkins_periodo
+    new_periodo_inicio = periodo_inicio
+    notifications = []
+    
+    # Check if evaluation period has ended
+    if days_in_cycle >= retention_days:
+        changes["cycle_reset"] = True
+        
+        # Check if user met requirements to maintain current level
+        current_level = level_by_orden.get(current_nivel)
+        if current_level and current_nivel > min_orden:
+            checkins_required = current_level.get("checkins_requeridos", 4)
+            
+            if checkins_periodo < checkins_required:
+                # Degrade level
+                new_nivel = current_nivel - 1
+                changes["level_down"] = True
+                changes["changed"] = True
+                
+                new_level_name = level_by_orden.get(new_nivel, {}).get("nombre", f"Nivel {new_nivel}")
+                notifications.append({
+                    "notification_id": f"notif_{uuid.uuid4().hex[:12]}",
+                    "user_id": user_id,
+                    "tipo": "nivel_down",
+                    "mensaje": f"Tu nivel ha bajado a {new_level_name}. Necesitabas {checkins_required} visitas para mantener tu nivel, tuviste {checkins_periodo}.",
+                    "leido": False,
+                    "created_at": now.isoformat()
+                })
+        
+        # Reset cycle
+        new_checkins_periodo = 0
+        new_periodo_inicio = now
+        
+        if not changes["level_down"]:
+            # Maintained level - send notification
+            current_level_name = level_by_orden.get(current_nivel, {}).get("nombre", f"Nivel {current_nivel}")
+            notifications.append({
+                "notification_id": f"notif_{uuid.uuid4().hex[:12]}",
+                "user_id": user_id,
+                "tipo": "ciclo_reset",
+                "mensaje": f"Tu período de evaluación ha terminado. ¡Mantuviste tu nivel {current_level_name}! Nuevo ciclo iniciado.",
+                "leido": False,
+                "created_at": now.isoformat()
+            })
+    
+    # Update database
+    update_data = {
+        "nivel_actual": new_nivel,
+        "checkins_periodo": new_checkins_periodo,
+        "periodo_inicio": new_periodo_inicio.isoformat()
+    }
+    
+    await db.users.update_one({"user_id": user_id}, {"$set": update_data})
+    
+    # Insert notifications
+    for notif in notifications:
+        await db.notifications.insert_one(notif)
+    
+    # Return updated user
+    updated_user = {**user, **update_data}
+    changes["user"] = updated_user
+    changes["notifications"] = notifications
+    changes["days_in_cycle"] = days_in_cycle if days_in_cycle < retention_days else 0
+    changes["days_remaining"] = max(0, retention_days - days_in_cycle) if days_in_cycle < retention_days else retention_days
+    
+    return changes
+
+async def process_checkin_level_update(user: dict, new_checkins_periodo: int) -> dict:
+    """
+    Check if user should level up after a check-in.
+    Level up happens immediately when checkins_periodo reaches the requirement for the next level.
+    """
+    levels = await db.levels.find({}, {"_id": 0}).sort("orden", 1).to_list(100)
+    if not levels:
+        return {"level_up": False}
+    
+    level_by_orden = {l["orden"]: l for l in levels}
+    max_orden = max(l["orden"] for l in levels)
+    
+    current_nivel = user.get("nivel_actual", 1)
+    user_id = user["user_id"]
+    
+    # Check if there's a next level
+    if current_nivel >= max_orden:
+        return {"level_up": False}
+    
+    next_level = level_by_orden.get(current_nivel + 1)
+    if not next_level:
+        return {"level_up": False}
+    
+    # Check if user reached the check-ins required for next level
+    checkins_for_next = next_level.get("min_checkins", 999)
+    
+    if new_checkins_periodo >= checkins_for_next:
+        # Level up!
+        new_nivel = current_nivel + 1
+        
+        await db.users.update_one(
+            {"user_id": user_id},
+            {"$set": {"nivel_actual": new_nivel}}
+        )
+        
+        # Create notification
+        notification = {
+            "notification_id": f"notif_{uuid.uuid4().hex[:12]}",
+            "user_id": user_id,
+            "tipo": "nivel",
+            "mensaje": f"¡Felicidades! Has subido al nivel {next_level['nombre']}",
+            "leido": False,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.notifications.insert_one(notification)
+        
+        return {
+            "level_up": True,
+            "new_nivel": new_nivel,
+            "new_level_name": next_level["nombre"]
+        }
+    
+    return {"level_up": False}
+    if levels:
         return levels[-1]
     return {"level_id": "default", "nombre": "Bronce", "color_bg": "linear-gradient(135deg, #E6DACE 0%, #D4C5B5 100%)", "color_text": "#5C4D3C", "color_border": "#C7B299", "orden": 1}
 
