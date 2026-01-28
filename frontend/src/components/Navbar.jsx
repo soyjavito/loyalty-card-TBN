@@ -186,30 +186,17 @@ export default function Navbar() {
                   </Button>
                 </Link>
                 {["admin", "gerencia"].includes(user?.role) && (
-                  <>
-                    <Link to="/admin/degradation">
-                      <Button
-                        variant={location.pathname === "/admin/degradation" ? "secondary" : "ghost"}
-                        size="sm"
-                        className="rounded-full"
-                        data-testid="nav-degradation"
-                      >
-                        <TrendingDown className="w-4 h-4 mr-2" />
-                        Niveles
-                      </Button>
-                    </Link>
-                    <Link to="/admin/config">
-                      <Button
-                        variant={location.pathname.startsWith("/admin/config") || location.pathname.startsWith("/admin/niveles") || location.pathname.startsWith("/admin/badges") ? "secondary" : "ghost"}
-                        size="sm"
-                        className="rounded-full"
-                        data-testid="nav-admin-config"
-                      >
-                        <Settings className="w-4 h-4 mr-2" />
-                        Config
-                      </Button>
-                    </Link>
-                  </>
+                  <Link to="/admin/config">
+                    <Button
+                      variant={location.pathname.startsWith("/admin/config") || location.pathname.startsWith("/admin/niveles") || location.pathname.startsWith("/admin/badges") ? "secondary" : "ghost"}
+                      size="sm"
+                      className="rounded-full"
+                      data-testid="nav-admin-config"
+                    >
+                      <Settings className="w-4 h-4 mr-2" />
+                      Config
+                    </Button>
+                  </Link>
                 )}
               </>
             )}
