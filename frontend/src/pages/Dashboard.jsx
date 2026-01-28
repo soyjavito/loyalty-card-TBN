@@ -12,6 +12,7 @@ import {
   CalendarDays, TrendingUp, Award, ArrowRight, Clock, Users, 
   UserCheck, AlertTriangle, BarChart3, Trophy
 } from "lucide-react";
+import * as Icons from "lucide-react";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
