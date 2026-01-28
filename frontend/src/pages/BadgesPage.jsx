@@ -1,9 +1,9 @@
 import { useState, useEffect } from "react";
 import Navbar from "../components/Navbar";
-import BadgeCard from "../components/BadgeCard";
-import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
+import { Card, CardContent } from "../components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../components/ui/dialog";
 import { Skeleton } from "../components/ui/skeleton";
+import { Progress } from "../components/ui/progress";
 import { toast } from "sonner";
 import { Award, Lock, CheckCircle2 } from "lucide-react";
 import * as Icons from "lucide-react";
@@ -53,7 +53,7 @@ export default function BadgesPage() {
       });
       if (badgesResponse.ok) {
         const badgesData = await badgesResponse.json();
-        setBadges(badgesData);
+        setBadges(badgesData.filter(b => b.activo));
       }
     } catch (error) {
       console.error("Error fetching data:", error);
@@ -79,32 +79,33 @@ export default function BadgesPage() {
 
   const getRequirementText = (badge) => {
     if (badge.requisito_tipo === "checkins") {
-      return `${badge.requisito_valor} visitas`;
+      return `Completar ${badge.requisito_valor} visitas`;
     }
     if (badge.requisito_tipo === "nivel") {
       return `Alcanzar nivel ${badge.requisito_valor}`;
     }
     if (badge.requisito_tipo === "dias_consecutivos") {
-      return `${badge.requisito_valor} días consecutivos`;
+      return `Asistir ${badge.requisito_valor} días consecutivos`;
     }
-    return badge.requisito_valor;
+    if (badge.requisito_tipo === "custom") {
+      return "Logro especial - validado manualmente";
+    }
+    return `Requisito: ${badge.requisito_valor}`;
   };
 
-  const earnedBadges = badges.filter((b) => 
-    userBadges.some((ub) => ub.badge_id === b.badge_id)
-  );
-  const pendingBadges = badges.filter((b) => 
-    !userBadges.some((ub) => ub.badge_id === b.badge_id)
-  );
+  const isEarned = (badge) => userBadges.some((ub) => ub.badge_id === badge.badge_id);
+
+  const earnedCount = badges.filter(b => isEarned(b)).length;
+  const pendingCount = badges.filter(b => !isEarned(b)).length;
 
   if (isLoading) {
     return (
       <div className="min-h-screen bg-white">
         <Navbar />
         <main className="max-w-5xl mx-auto px-4 py-8">
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-6">
-            {[...Array(10)].map((_, i) => (
-              <Skeleton key={i} className="aspect-square rounded-full" />
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+            {[...Array(8)].map((_, i) => (
+              <Skeleton key={i} className="aspect-square rounded-xl" />
             ))}
           </div>
         </main>
@@ -113,6 +114,7 @@ export default function BadgesPage() {
   }
 
   const IconComponent = selectedBadge ? (Icons[selectedBadge.icono] || Icons.Award) : Icons.Award;
+  const isSelectedEarned = selectedBadge && isEarned(selectedBadge);
 
   return (
     <div className="min-h-screen bg-white" data-testid="badges-page">
@@ -122,7 +124,7 @@ export default function BadgesPage() {
         <div className="mb-8">
           <h1 className="text-3xl md:text-4xl font-bold font-['Syne']">Mis Logros</h1>
           <p className="text-muted-foreground mt-2">
-            {earnedBadges.length} de {badges.length} badges desbloqueados
+            {earnedCount} de {badges.length} badges completados
           </p>
         </div>
 
@@ -131,17 +133,17 @@ export default function BadgesPage() {
           <CardContent className="p-6">
             <div className="flex flex-wrap gap-6 justify-center sm:justify-start">
               <div className="text-center">
-                <div className="w-16 h-16 rounded-full bg-black text-white flex items-center justify-center mx-auto mb-2">
+                <div className="w-16 h-16 rounded-full bg-yellow-400 text-black flex items-center justify-center mx-auto mb-2">
                   <Award className="w-8 h-8" />
                 </div>
-                <p className="text-2xl font-bold font-['Syne']">{earnedBadges.length}</p>
-                <p className="text-xs text-muted-foreground uppercase tracking-wider">Obtenidos</p>
+                <p className="text-2xl font-bold font-['Syne']">{earnedCount}</p>
+                <p className="text-xs text-muted-foreground uppercase tracking-wider">Completados</p>
               </div>
               <div className="text-center">
-                <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-2">
+                <div className="w-16 h-16 rounded-full bg-white border-2 border-gray-200 flex items-center justify-center mx-auto mb-2">
                   <Lock className="w-8 h-8 text-muted-foreground" />
                 </div>
-                <p className="text-2xl font-bold font-['Syne']">{pendingBadges.length}</p>
+                <p className="text-2xl font-bold font-['Syne']">{pendingCount}</p>
                 <p className="text-xs text-muted-foreground uppercase tracking-wider">Pendientes</p>
               </div>
               <div className="text-center">
@@ -155,64 +157,80 @@ export default function BadgesPage() {
           </CardContent>
         </Card>
 
-        {/* Earned badges */}
-        {earnedBadges.length > 0 && (
-          <div className="mb-12">
-            <h2 className="text-xl font-bold font-['Syne'] mb-6 flex items-center gap-2">
-              <Award className="w-5 h-5" />
-              Badges Obtenidos
-            </h2>
-            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-6">
-              {earnedBadges.map((badge) => {
-                const userBadge = userBadges.find((ub) => ub.badge_id === badge.badge_id);
-                return (
-                  <BadgeCard
-                    key={badge.badge_id}
-                    badge={{ ...badge, ...userBadge }}
-                    earned={true}
-                    progress={100}
-                    onClick={() => setSelectedBadge(badge)}
-                  />
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Pending badges */}
-        {pendingBadges.length > 0 && (
-          <div>
-            <h2 className="text-xl font-bold font-['Syne'] mb-6 flex items-center gap-2">
-              <Lock className="w-5 h-5" />
-              Por Desbloquear
-            </h2>
-            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-6">
-              {pendingBadges.map((badge) => (
-                <BadgeCard
-                  key={badge.badge_id}
-                  badge={badge}
-                  earned={false}
-                  progress={getBadgeProgress(badge)}
-                  onClick={() => setSelectedBadge(badge)}
-                />
-              ))}
-            </div>
-          </div>
-        )}
+        {/* All badges grid */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+          {badges.map((badge) => {
+            const earned = isEarned(badge);
+            const BadgeIcon = Icons[badge.icono] || Icons.Award;
+            const isCustomIcon = badge.icono_tipo === "custom";
+            const progress = getBadgeProgress(badge);
+            
+            return (
+              <Card
+                key={badge.badge_id}
+                className={`cursor-pointer transition-all hover:shadow-lg ${
+                  earned 
+                    ? "bg-yellow-100 border-yellow-300 hover:bg-yellow-200" 
+                    : "bg-white border-gray-200 hover:bg-gray-50"
+                }`}
+                onClick={() => setSelectedBadge(badge)}
+                data-testid={`badge-card-${badge.badge_id}`}
+              >
+                <CardContent className="p-4 text-center">
+                  <div className={`w-16 h-16 rounded-full mx-auto mb-3 flex items-center justify-center ${
+                    earned 
+                      ? "bg-yellow-400 text-black" 
+                      : "bg-gray-100 text-gray-400"
+                  }`}>
+                    {isCustomIcon ? (
+                      <img src={badge.icono} alt={badge.nombre} className="w-8 h-8 object-contain" />
+                    ) : (
+                      <BadgeIcon className="w-8 h-8" />
+                    )}
+                  </div>
+                  <h3 className={`font-semibold text-sm mb-1 ${earned ? "text-black" : "text-gray-600"}`}>
+                    {badge.nombre}
+                  </h3>
+                  {earned ? (
+                    <span className="text-xs text-yellow-700 font-medium">
+                      ✓ Completado
+                    </span>
+                  ) : (
+                    <div className="mt-2">
+                      <div className="w-full h-1.5 bg-gray-200 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-black rounded-full transition-all"
+                          style={{ width: `${progress}%` }}
+                        />
+                      </div>
+                      <span className="text-xs text-muted-foreground mt-1 block">
+                        {Math.round(progress)}%
+                      </span>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
 
         {/* Badge detail dialog */}
         <Dialog open={!!selectedBadge} onOpenChange={() => setSelectedBadge(null)}>
-          <DialogContent className="sm:max-w-md">
+          <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <div className="flex justify-center mb-4">
                 <div
                   className={`w-24 h-24 rounded-full flex items-center justify-center ${
-                    userBadges.some((ub) => ub.badge_id === selectedBadge?.badge_id)
-                      ? "bg-black text-white"
-                      : "bg-muted text-muted-foreground"
+                    isSelectedEarned
+                      ? "bg-yellow-400 text-black"
+                      : "bg-gray-100 text-gray-400"
                   }`}
                 >
-                  <IconComponent className="w-12 h-12" strokeWidth={1.5} />
+                  {selectedBadge?.icono_tipo === "custom" ? (
+                    <img src={selectedBadge?.icono} alt={selectedBadge?.nombre} className="w-12 h-12 object-contain" />
+                  ) : (
+                    <IconComponent className="w-12 h-12" strokeWidth={1.5} />
+                  )}
                 </div>
               </div>
               <DialogTitle className="text-center text-xl font-['Syne']">
@@ -222,16 +240,21 @@ export default function BadgesPage() {
                 {selectedBadge?.descripcion}
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-4">
-              <div className="text-center">
-                <p className="text-sm text-muted-foreground mb-2">Requisito</p>
-                <p className="font-medium">{selectedBadge && getRequirementText(selectedBadge)}</p>
-              </div>
+            
+            <div className="space-y-4 mt-4">
+              {/* Requirement section */}
+              <Card className={isSelectedEarned ? "bg-yellow-50 border-yellow-200" : "bg-gray-50"}>
+                <CardContent className="p-4">
+                  <p className="text-sm text-muted-foreground mb-1 text-center">Requisitos del logro</p>
+                  <p className="font-medium text-center">{selectedBadge && getRequirementText(selectedBadge)}</p>
+                </CardContent>
+              </Card>
               
-              {selectedBadge && !userBadges.some((ub) => ub.badge_id === selectedBadge.badge_id) && (
+              {/* Progress for non-earned badges */}
+              {selectedBadge && !isSelectedEarned && (
                 <div>
-                  <p className="text-sm text-muted-foreground mb-2 text-center">Progreso</p>
-                  <div className="w-full h-3 bg-muted rounded-full overflow-hidden">
+                  <p className="text-sm text-muted-foreground mb-2 text-center">Tu progreso</p>
+                  <div className="w-full h-3 bg-gray-200 rounded-full overflow-hidden">
                     <div
                       className="h-full bg-black rounded-full transition-all duration-500"
                       style={{ width: `${getBadgeProgress(selectedBadge)}%` }}
@@ -240,22 +263,32 @@ export default function BadgesPage() {
                   <p className="text-xs text-muted-foreground text-center mt-2">
                     {Math.round(getBadgeProgress(selectedBadge))}% completado
                   </p>
+                  {selectedBadge.requisito_tipo === "checkins" && (
+                    <p className="text-xs text-center mt-1 text-muted-foreground">
+                      {user?.total_checkins || 0} de {selectedBadge.requisito_valor} visitas
+                    </p>
+                  )}
                 </div>
               )}
 
-              {selectedBadge && userBadges.some((ub) => ub.badge_id === selectedBadge.badge_id) && (
-                <div className="text-center">
-                  <p className="text-sm text-muted-foreground mb-1">Obtenido el</p>
-                  <p className="font-medium">
-                    {new Date(
-                      userBadges.find((ub) => ub.badge_id === selectedBadge.badge_id)?.earned_at
-                    ).toLocaleDateString("es-MX", {
-                      day: "numeric",
-                      month: "long",
-                      year: "numeric",
-                    })}
-                  </p>
-                </div>
+              {/* Earned date for completed badges */}
+              {isSelectedEarned && (
+                <Card className="bg-yellow-100 border-yellow-300">
+                  <CardContent className="p-4 text-center">
+                    <CheckCircle2 className="w-8 h-8 mx-auto mb-2 text-yellow-700" />
+                    <p className="text-sm text-yellow-700 mb-1">¡Logro completado!</p>
+                    <p className="font-medium text-yellow-800">
+                      Obtenido el{" "}
+                      {new Date(
+                        userBadges.find((ub) => ub.badge_id === selectedBadge?.badge_id)?.earned_at
+                      ).toLocaleDateString("es-MX", {
+                        day: "numeric",
+                        month: "long",
+                        year: "numeric",
+                      })}
+                    </p>
+                  </CardContent>
+                </Card>
               )}
             </div>
           </DialogContent>
