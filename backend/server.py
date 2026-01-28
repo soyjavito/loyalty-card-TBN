@@ -994,19 +994,34 @@ async def delete_level(level_id: str, request: Request):
         {"$inc": {"orden": -1}}
     )
     
-    # Update users who had the deleted level or higher
-    # Users with the deleted level go down one level
-    await db.users.update_many(
-        {"nivel_actual": deleted_orden},
-        {"$inc": {"nivel_actual": -1}}
-    )
-    # Users with higher levels also need adjustment
-    await db.users.update_many(
-        {"nivel_actual": {"$gt": deleted_orden}},
-        {"$inc": {"nivel_actual": -1}}
-    )
+    # Get updated levels for recalculation
+    updated_levels = await db.levels.find({}, {"_id": 0}).sort("min_checkins", -1).to_list(100)
     
-    return {"message": "Nivel eliminado y niveles reordenados"}
+    # Recalculate level for all alumnos based on their checkins_periodo
+    alumnos = await db.users.find({"role": "alumno"}, {"_id": 0}).to_list(1000)
+    
+    for alumno in alumnos:
+        checkins_periodo = alumno.get("checkins_periodo", 0)
+        new_nivel = 1  # Default to first level
+        
+        # Find appropriate level based on checkins_periodo
+        for level in updated_levels:
+            if checkins_periodo >= level.get("min_checkins", 0):
+                new_nivel = level["orden"]
+                break
+        
+        # If no level found, assign to the lowest level
+        if updated_levels and new_nivel == 1:
+            min_level = min(updated_levels, key=lambda x: x["orden"])
+            new_nivel = min_level["orden"]
+        
+        # Update user's level
+        await db.users.update_one(
+            {"user_id": alumno["user_id"]},
+            {"$set": {"nivel_actual": new_nivel}}
+        )
+    
+    return {"message": "Nivel eliminado y niveles recalculados para todos los alumnos"}
 
 # ==================== BADGES ROUTES ====================
 
