@@ -618,11 +618,55 @@ async def get_session(request: Request):
 @auth_router.get("/me")
 async def get_me(request: Request):
     user = await get_current_user(request)
+    
+    # For alumnos, check and update cycle/level automatically
+    if user.get("role") == "alumno":
+        cycle_check = await check_user_cycle_and_level(user)
+        if cycle_check.get("changed"):
+            user = cycle_check["user"]
+    
     user_response = {k: v for k, v in user.items() if k != "password_hash"}
     
     # Get current level info
-    level = await get_user_level(user.get("total_checkins", 0))
-    user_response["nivel_info"] = level
+    levels = await db.levels.find({}, {"_id": 0}).sort("orden", 1).to_list(100)
+    level_by_orden = {l["orden"]: l for l in levels}
+    current_level = level_by_orden.get(user.get("nivel_actual", 1), {})
+    user_response["nivel_info"] = current_level
+    
+    # Add cycle info for alumnos
+    if user.get("role") == "alumno":
+        config = await db.app_config.find_one({}, {"_id": 0})
+        retention_days = config.get("retention_period_days", 30) if config else 30
+        
+        periodo_inicio_str = user.get("periodo_inicio")
+        if periodo_inicio_str:
+            try:
+                periodo_inicio = datetime.fromisoformat(periodo_inicio_str.replace('Z', '+00:00'))
+                if periodo_inicio.tzinfo is None:
+                    periodo_inicio = periodo_inicio.replace(tzinfo=timezone.utc)
+            except:
+                periodo_inicio = datetime.now(timezone.utc)
+        else:
+            periodo_inicio = datetime.now(timezone.utc)
+        
+        now = datetime.now(timezone.utc)
+        days_in_cycle = (now - periodo_inicio).days
+        days_remaining = max(0, retention_days - days_in_cycle)
+        
+        # Get next level requirements
+        next_nivel = user.get("nivel_actual", 1) + 1
+        next_level = level_by_orden.get(next_nivel)
+        
+        user_response["cycle_info"] = {
+            "periodo_inicio": periodo_inicio.isoformat(),
+            "days_in_cycle": days_in_cycle,
+            "days_remaining": days_remaining,
+            "retention_period_days": retention_days,
+            "checkins_periodo": user.get("checkins_periodo", 0),
+            "checkins_to_maintain": current_level.get("checkins_requeridos", 4),
+            "checkins_to_level_up": next_level.get("min_checkins") if next_level else None,
+            "next_level_name": next_level.get("nombre") if next_level else None
+        }
     
     return user_response
 
