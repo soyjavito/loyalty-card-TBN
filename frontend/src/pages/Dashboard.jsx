@@ -344,6 +344,7 @@ const AlumnoDashboard = ({ user, levels, badges, userBadges, checkins, config })
             user={user}
             levelInfo={currentLevel}
             cardDescription={config?.card_description}
+            cycleInfo={user?.cycle_info}
             onDownloadWallet={handleDownloadWallet}
           />
         </div>
