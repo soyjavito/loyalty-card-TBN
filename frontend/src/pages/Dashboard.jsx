@@ -500,20 +500,41 @@ const AlumnoDashboard = ({ user, levels, badges, userBadges, checkins, config })
             </Button>
           </div>
 
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
             {userBadges
               .sort((a, b) => new Date(b.earned_at) - new Date(a.earned_at))
               .slice(0, 6)
               .map((userBadge) => {
                 const badge = badges.find((b) => b.badge_id === userBadge.badge_id);
                 if (!badge) return null;
+                const BadgeIcon = Icons[badge.icono] || Icons.Award;
+                const isCustomIcon = badge.icono_tipo === "custom";
                 return (
-                  <BadgeCard
+                  <Card
                     key={badge.badge_id}
-                    badge={{ ...badge, ...userBadge }}
-                    earned={true}
-                    progress={100}
-                  />
+                    className="bg-yellow-100 border-yellow-300 hover:bg-yellow-200 cursor-pointer transition-all"
+                    onClick={() => navigate("/badges")}
+                    data-testid={`badge-card-${badge.badge_id}`}
+                  >
+                    <CardContent className="p-4 text-center">
+                      <div className="w-14 h-14 rounded-full mx-auto mb-3 flex items-center justify-center bg-yellow-400 text-black">
+                        {isCustomIcon ? (
+                          <img src={badge.icono} alt={badge.nombre} className="w-7 h-7 object-contain" />
+                        ) : (
+                          <BadgeIcon className="w-7 h-7" />
+                        )}
+                      </div>
+                      <h3 className="font-semibold text-sm mb-1 text-black">
+                        {badge.nombre}
+                      </h3>
+                      <span className="text-xs text-yellow-700 font-medium">
+                        ✓ {new Date(userBadge.earned_at).toLocaleDateString("es-MX", {
+                          day: "numeric",
+                          month: "short",
+                        })}
+                      </span>
+                    </CardContent>
+                  </Card>
                 );
               })}
           </div>
