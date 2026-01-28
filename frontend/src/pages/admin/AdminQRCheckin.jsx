@@ -66,7 +66,7 @@ export default function AdminQRCheckin() {
         device.label.toLowerCase().includes("trasera")
       ) || videoInputDevices[0];
       
-      await codeReaderRef.current.decodeFromVideoDevice(
+      const controls = await codeReaderRef.current.decodeFromVideoDevice(
         selectedDevice.deviceId,
         videoRef.current,
         async (result, err) => {
@@ -76,6 +76,9 @@ export default function AdminQRCheckin() {
           }
         }
       );
+      
+      // Store the controls to stop later
+      codeReaderRef.current.controls = controls;
     } catch (err) {
       console.error("Error starting scanner:", err);
       setError(err.message || "Error al iniciar la cámara");
@@ -85,7 +88,16 @@ export default function AdminQRCheckin() {
 
   const stopScanning = () => {
     if (codeReaderRef.current) {
-      codeReaderRef.current.reset();
+      // Stop the video stream
+      if (codeReaderRef.current.controls) {
+        codeReaderRef.current.controls.stop();
+      }
+      // Also stop any video tracks
+      if (videoRef.current && videoRef.current.srcObject) {
+        const tracks = videoRef.current.srcObject.getTracks();
+        tracks.forEach(track => track.stop());
+        videoRef.current.srcObject = null;
+      }
       codeReaderRef.current = null;
     }
     setIsScanning(false);
