@@ -1,40 +1,23 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { QrCode, Download, CreditCard, Sparkles } from "lucide-react";
+import { QrCode, Download, CreditCard, Sparkles, Calendar } from "lucide-react";
 import { Button } from "./ui/button";
+import { QRCodeSVG } from "qrcode.react";
 
-const levelStyles = {
-  1: {
-    name: "Bronce",
-    bg: "linear-gradient(135deg, #E6DACE 0%, #D4C5B5 100%)",
-    text: "#5C4D3C",
-    border: "#C7B299",
-  },
-  2: {
-    name: "Plata",
-    bg: "linear-gradient(135deg, #F5F5F7 0%, #E2E2E5 100%)",
-    text: "#4A4A4F",
-    border: "#D1D1D6",
-  },
-  3: {
-    name: "Oro",
-    bg: "linear-gradient(135deg, #FDFBF7 0%, #F2E8C9 100%)",
-    text: "#85754E",
-    border: "#E6D5A9",
-  },
-};
-
-export default function LoyaltyCard({ user, levelInfo, cardDescription, onDownloadWallet }) {
+export default function LoyaltyCard({ user, levelInfo, cardDescription, cycleInfo, onDownloadWallet }) {
   const [isFlipped, setIsFlipped] = useState(false);
   
-  const level = user?.nivel_actual || 1;
-  const style = levelStyles[level] || levelStyles[1];
   const customStyle = levelInfo ? {
     name: levelInfo.nombre,
     bg: levelInfo.color_bg,
     text: levelInfo.color_text,
     border: levelInfo.color_border,
-  } : style;
+  } : {
+    name: "Miembro",
+    bg: "linear-gradient(135deg, #E6DACE 0%, #D4C5B5 100%)",
+    text: "#5C4D3C",
+    border: "#C7B299",
+  };
 
   const handleFlip = () => {
     setIsFlipped(!isFlipped);
@@ -43,6 +26,8 @@ export default function LoyaltyCard({ user, levelInfo, cardDescription, onDownlo
   const memberSince = user?.created_at 
     ? new Date(user.created_at).toLocaleDateString("es-MX", { month: "long", year: "numeric" })
     : "2024";
+
+  const daysRemaining = cycleInfo?.days_remaining ?? 0;
 
   return (
     <div className="w-full max-w-md mx-auto">
@@ -88,6 +73,14 @@ export default function LoyaltyCard({ user, levelInfo, cardDescription, onDownlo
                 <p className="text-sm mt-2 opacity-80">{user?.numero_socio || "PIL-XXXXXX"}</p>
               </div>
 
+              {/* Days remaining */}
+              <div className="absolute bottom-4 left-6 flex items-center gap-2 opacity-80">
+                <Calendar className="w-4 h-4" />
+                <span className="text-xs">
+                  Días para el siguiente periodo: <strong>{daysRemaining}</strong>
+                </span>
+              </div>
+
               {/* Tap hint */}
               <div className="absolute bottom-4 right-4 flex items-center gap-1 opacity-50">
                 <CreditCard className="w-4 h-4" />
@@ -107,12 +100,14 @@ export default function LoyaltyCard({ user, levelInfo, cardDescription, onDownlo
             }}
           >
             <div className="relative h-full p-6 flex flex-col justify-between" style={{ color: customStyle.text }}>
-              {/* QR Code placeholder */}
+              {/* QR Code */}
               <div className="flex justify-center items-center flex-1">
                 <div className="bg-white p-4 rounded-xl shadow-inner">
-                  <div className="w-32 h-32 flex items-center justify-center border-2 border-dashed border-gray-300 rounded-lg">
-                    <QrCode className="w-20 h-20 text-gray-400" />
-                  </div>
+                  <QRCodeSVG 
+                    value={user?.user_id || "guest"} 
+                    size={128}
+                    level="M"
+                  />
                   <p className="text-xs text-center mt-2 text-gray-500">{user?.numero_socio || "PIL-XXXXXX"}</p>
                 </div>
               </div>
