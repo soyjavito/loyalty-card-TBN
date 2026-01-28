@@ -55,8 +55,12 @@ export default function LoyaltyCard({ user, levelInfo, cardDescription, cycleInf
               {/* Header */}
               <div className="flex justify-between items-start">
                 <div>
-                  <p className="text-xs uppercase tracking-widest font-medium opacity-70">The Balance Nation</p>
-                  <h3 className="text-xl font-bold font-['Syne'] mt-1">{customStyle.name}</h3>
+                  <img 
+                    src="https://customer-assets.emergentagent.com/job_balance-nation/artifacts/lbh3iuuj_TBN%20Logo_Negro.png" 
+                    alt="The Balance Nation"
+                    className="h-5 w-auto opacity-80"
+                  />
+                  <h3 className="text-xl font-bold font-['Syne'] mt-2">{customStyle.name}</h3>
                 </div>
                 <div className="flex items-center gap-1">
                   <Sparkles className="w-4 h-4" />
