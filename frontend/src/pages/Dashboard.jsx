@@ -548,11 +548,11 @@ export default function Dashboard() {
         // Only fetch alumno-specific data if user is alumno
         if (userData.role === "alumno") {
           const [levelsRes, badgesRes, userBadgesRes, checkinsRes, configRes] = await Promise.all([
-            fetch(`${API}/levels`, { credentials: "include", headers }),
-            fetch(`${API}/badges`, { credentials: "include", headers }),
+            fetch(`${API}/levels/`, { credentials: "include", headers }),
+            fetch(`${API}/badges/`, { credentials: "include", headers }),
             fetch(`${API}/badges/user/${userData.user_id}`, { credentials: "include", headers }),
-            fetch(`${API}/checkins`, { credentials: "include", headers }),
-            fetch(`${API}/config`, { credentials: "include", headers }),
+            fetch(`${API}/checkins/`, { credentials: "include", headers }),
+            fetch(`${API}/config/`, { credentials: "include", headers }),
           ]);
 
           if (levelsRes.ok) setLevels(await levelsRes.json());

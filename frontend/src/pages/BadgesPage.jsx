@@ -47,7 +47,7 @@ export default function BadgesPage() {
       }
 
       // Fetch all badges
-      const badgesResponse = await fetch(`${API}/badges`, {
+      const badgesResponse = await fetch(`${API}/badges/`, {
         credentials: "include",
         headers,
       });
