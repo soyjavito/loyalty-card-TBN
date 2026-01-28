@@ -14,46 +14,70 @@ Cada alumno tiene su propio **ciclo de evaluación** que:
 - **Reinicio**: Automático al finalizar el período
 
 ### Comportamiento de Niveles
-1. **Subir de nivel (inmediato)**: Si `checkins_periodo >= min_checkins` del siguiente nivel, sube inmediatamente
-2. **Mantener nivel**: Si al finalizar el período `checkins_periodo >= checkins_requeridos`, mantiene nivel
-3. **Degradar (automático)**: Si al finalizar el período `checkins_periodo < checkins_requeridos`, baja de nivel
+1. **Subir de nivel (inmediato)**: Si `checkins_periodo >= min_checkins` del siguiente nivel
+2. **Mantener nivel**: Si al finalizar período cumple `checkins_requeridos`
+3. **Degradar (automático)**: Si no cumple al finalizar período
 
-### Campos del Usuario
-- `periodo_inicio`: Fecha de inicio del ciclo actual
-- `checkins_periodo`: Check-ins acumulados en el ciclo actual
-- `nivel_actual`: Nivel de membresía actual
+### Al Eliminar un Nivel
+- Se recalcula el nivel de TODOS los alumnos basándose en sus `checkins_periodo`
+- Los niveles restantes se reordenan consecutivamente
 
 ## What's Been Implemented (Jan 28, 2026)
 
 ### Backend (FastAPI + MongoDB)
 - ✅ Auth con JWT + Google OAuth
-- ✅ **Sistema automático de ciclos y niveles**:
-  - `check_user_cycle_and_level()` - Verifica y actualiza ciclo/nivel
-  - `process_checkin_level_update()` - Subida inmediata de nivel
-  - Se ejecuta en `/auth/me` y antes de cada check-in
-- ✅ GET /api/auth/me devuelve `cycle_info` para alumnos
-- ✅ Check-ins manuales y por QR
+- ✅ Sistema automático de ciclos y niveles
+- ✅ Check-ins manuales y por QR (con etiqueta "Validado Manual" / "Validado QR")
 - ✅ Badges CRUD con validación manual
-- ✅ Notificaciones automáticas (subida/bajada de nivel, fin de ciclo)
+- ✅ DELETE /api/levels/ recalcula niveles de todos los alumnos
+- ✅ Notificaciones automáticas
 
-### Frontend (React + Tailwind + Shadcn)
-- ✅ Login con JWT y Google OAuth
-- ✅ Dashboard con tarjeta flip 3D
-- ✅ Panel de admin (sin botón de degradación manual)
+### Frontend - Versión Admin
+- ✅ Dashboard con estadísticas
+- ✅ Gestión de Alumnos (con columna Badges y Nivel nombre)
+- ✅ Check-ins con estado "Validado Manual" / "Validado QR"
 - ✅ Escáner QR para check-ins
-- ✅ Validación manual de badges
+- ✅ Validación manual de Badges
+- ✅ Configuración de Niveles y Badges
+
+### Frontend - Versión Alumno
+- ✅ **Tarjeta de fidelización**:
+  - Colores dinámicos según nivel configurado
+  - "Días para el siguiente periodo: X" visible
+  - QR real (usando qrcode.react)
+  - Descripción configurable en el reverso
+- ✅ **Dashboard**:
+  - Estadísticas (visitas, nivel, logros)
+  - Progreso al siguiente nivel
+  - "Últimos Logros" - Muestra últimos 6 badges completados
+- ✅ **Página Mis Logros**:
+  - Todos los badges en grid
+  - Fondo **amarillo** para completados
+  - Fondo **blanco** para pendientes
+  - Popup con requisitos del logro
+  - Fecha de obtención para completados
+  - Barra de progreso para pendientes
 
 ## API Endpoints
-- `/api/auth/me` - GET (incluye cycle_info para alumnos)
-- `/api/checkins/` - POST (verifica ciclo, incrementa checkins_periodo)
-- `/api/checkins/qr` - POST (incluye cycle_info en respuesta)
-- `/api/levels/` - CRUD
+- `/api/auth/me` - GET (incluye cycle_info y nivel_info para alumnos)
+- `/api/checkins/` - POST (method: "manual")
+- `/api/checkins/qr` - POST (method: "qr")
+- `/api/levels/{level_id}/` - DELETE (recalcula niveles)
 - `/api/badges/` - CRUD
-- `/api/badges/award` - POST
+- `/api/badges/award` - POST (validación manual)
+- `/api/badges/user/{user_id}` - GET
 
-## Admin Credentials (Dev)
-- Email: admin@pilates.studio
-- Password: admin123
+## Credenciales de Prueba
+- **Admin**: admin@pilates.studio / admin123
+- **Alumno**: testalumno@test.com / test123
 
-## Próximos Pasos
-Pruebas y modificaciones de la versión de alumno (dashboard, visualización de ciclo, etc.)
+## Backlog
+
+### P1 (Pendientes)
+- [ ] Email notifications (Sendinblue/Resend)
+- [ ] Descarga de tarjeta a Apple/Google Wallet
+
+### P2
+- [ ] Roles Superadmin/Staff con permisos
+- [ ] PWA para instalación en móvil
+- [ ] Dashboard analytics avanzado
