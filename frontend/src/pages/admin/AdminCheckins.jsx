@@ -28,7 +28,7 @@ import {
   SelectValue,
 } from "../../components/ui/select";
 import { toast } from "sonner";
-import { Search, Plus, CheckCircle2, Clock, User } from "lucide-react";
+import { Search, Plus, CheckCircle2, Clock, User, QrCode, UserCheck } from "lucide-react";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -259,12 +259,22 @@ export default function AdminCheckins() {
                           })}
                         </TableCell>
                         <TableCell>
-                          <span className={`text-xs px-2 py-1 rounded-full ${
-                            checkin.validated 
-                              ? "bg-green-100 text-green-800" 
-                              : "bg-yellow-100 text-yellow-800"
+                          <span className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full ${
+                            checkin.method === "qr"
+                              ? "bg-purple-100 text-purple-800" 
+                              : "bg-green-100 text-green-800"
                           }`}>
-                            {checkin.validated ? "Validado" : "Pendiente"}
+                            {checkin.method === "qr" ? (
+                              <>
+                                <QrCode className="w-3 h-3" />
+                                Validado QR
+                              </>
+                            ) : (
+                              <>
+                                <UserCheck className="w-3 h-3" />
+                                Validado Manual
+                              </>
+                            )}
                           </span>
                         </TableCell>
                       </TableRow>
