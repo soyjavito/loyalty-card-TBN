@@ -20,8 +20,7 @@ import {
   CheckSquare,
   Layers,
   LayoutDashboard,
-  QrCode,
-  TrendingDown
+  QrCode
 } from "lucide-react";
 import { toast } from "sonner";
 
