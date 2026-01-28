@@ -70,21 +70,23 @@ export default function LoyaltyCard({ user, levelInfo, cardDescription, cycleInf
                 <h2 className="text-2xl font-bold font-['Syne']">
                   {user?.nombre || "Usuario"} {user?.apellido || ""}
                 </h2>
-                <p className="text-sm mt-2 opacity-80">{user?.numero_socio || "PIL-XXXXXX"}</p>
               </div>
 
-              {/* Days remaining */}
-              <div className="absolute bottom-4 left-6 flex items-center gap-2 opacity-80">
-                <Calendar className="w-4 h-4" />
-                <span className="text-xs">
-                  Días para el siguiente periodo: <strong>{daysRemaining}</strong>
-                </span>
-              </div>
-
-              {/* Tap hint */}
-              <div className="absolute bottom-4 right-4 flex items-center gap-1 opacity-50">
-                <CreditCard className="w-4 h-4" />
-                <span className="text-xs">Toca para voltear</span>
+              {/* Bottom info */}
+              <div className="flex justify-between items-end">
+                <div>
+                  <p className="text-sm opacity-80">{user?.numero_socio || "PIL-XXXXXX"}</p>
+                  <div className="flex items-center gap-1.5 mt-1 opacity-70">
+                    <Calendar className="w-3.5 h-3.5" />
+                    <span className="text-xs">
+                      Días para el siguiente periodo: <strong>{daysRemaining}</strong>
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 opacity-50">
+                  <CreditCard className="w-4 h-4" />
+                  <span className="text-xs">Voltear</span>
+                </div>
               </div>
             </div>
           </div>
