@@ -147,6 +147,5 @@ export default function CheckinSuccessOverlay({
           </motion.div>
         )}
       </AnimatePresence>
-    </>
   );
 }
