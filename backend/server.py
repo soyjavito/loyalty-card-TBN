@@ -1852,7 +1852,7 @@ app.add_middleware(
     allow_origins=[
         "http://localhost:3000",
         "http://127.0.0.1:3000",
-        "https://balance-nation.preview.emergentagent.com",
+        "https://loyalty-badges.preview.emergentagent.com",
     ],
     allow_methods=["*"],
     allow_headers=["*"],
