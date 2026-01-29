@@ -28,6 +28,8 @@ export default function LoyaltyCard({ user, levelInfo, cardDescription, cycleInf
     : "2024";
 
   const daysRemaining = cycleInfo?.days_remaining ?? 0;
+  // Use checkins_periodo (current cycle visits) instead of total_checkins
+  const visitasDelPeriodo = cycleInfo?.checkins_periodo ?? user?.checkins_periodo ?? 0;
 
   return (
     <div className="w-full max-w-md mx-auto">
@@ -60,18 +62,18 @@ export default function LoyaltyCard({ user, levelInfo, cardDescription, cycleInf
                     alt="The Balance Nation"
                     className="h-5 w-auto opacity-80"
                   />
-                  <h3 className="text-xl font-bold font-['Syne'] mt-2">{customStyle.name}</h3>
+                  <h3 className="text-xl font-bold mt-2">{customStyle.name}</h3>
                 </div>
                 <div className="flex items-center gap-1">
                   <Sparkles className="w-4 h-4" />
-                  <span className="text-sm font-medium">{user?.total_checkins || 0} visitas</span>
+                  <span className="text-sm font-medium font-garet">{visitasDelPeriodo} visitas</span>
                 </div>
               </div>
 
               {/* Member info */}
               <div>
                 <p className="text-xs uppercase tracking-widest font-medium opacity-70 mb-1">Miembro</p>
-                <h2 className="text-2xl font-bold font-['Syne']">
+                <h2 className="text-2xl font-bold">
                   {user?.nombre || "Usuario"} {user?.apellido || ""}
                 </h2>
               </div>
@@ -79,7 +81,7 @@ export default function LoyaltyCard({ user, levelInfo, cardDescription, cycleInf
               {/* Bottom info */}
               <div className="flex justify-between items-end">
                 <div>
-                  <p className="text-sm opacity-80">{user?.numero_socio || "PIL-XXXXXX"}</p>
+                  <p className="text-sm opacity-80 font-garet">{user?.numero_socio || "PIL-XXXXXX"}</p>
                   <div className="flex items-center gap-1.5 mt-1 opacity-70">
                     <Calendar className="w-3.5 h-3.5" />
                     <span className="text-xs">
@@ -114,7 +116,7 @@ export default function LoyaltyCard({ user, levelInfo, cardDescription, cycleInf
                     size={128}
                     level="M"
                   />
-                  <p className="text-xs text-center mt-2 text-gray-500">{user?.numero_socio || "PIL-XXXXXX"}</p>
+                  <p className="text-xs text-center mt-2 text-gray-500 font-garet">{user?.numero_socio || "PIL-XXXXXX"}</p>
                 </div>
               </div>
 
@@ -123,7 +125,7 @@ export default function LoyaltyCard({ user, levelInfo, cardDescription, cycleInf
                 <p className="text-sm text-center opacity-80">
                   {levelInfo?.descripcion_tarjeta || cardDescription || "Tu tarjeta de fidelización. Acumula visitas y sube de nivel."}
                 </p>
-                <div className="flex justify-between items-center text-xs opacity-70">
+                <div className="flex justify-between items-center text-xs opacity-70 font-garet">
                   <span>Miembro desde {memberSince}</span>
                   <span>Nivel {customStyle.name}</span>
                 </div>
