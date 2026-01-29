@@ -125,13 +125,14 @@ export default function AdminQRCheckin() {
       const data = await response.json();
       
       if (response.ok) {
+        // Show success overlay
+        setSuccessData({
+          userName: `${data.user.nombre} ${data.user.apellido}`,
+          userLevel: data.new_level || `Nivel ${data.user.nivel_actual}`,
+          totalCheckins: data.user.total_checkins
+        });
+        setShowSuccessOverlay(true);
         setLastCheckin(data);
-        toast.success(`¡Check-in registrado para ${data.user.nombre} ${data.user.apellido}!`);
-        
-        if (data.level_up) {
-          toast.success(`🎉 ¡Subió al nivel ${data.new_level}!`, { duration: 5000 });
-        }
-        
         fetchRecentCheckins();
       } else {
         setError(data.detail || "Error al registrar check-in");
