@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import Navbar from "../../components/Navbar";
+import CheckinSuccessOverlay from "../../components/CheckinSuccessOverlay";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
@@ -38,6 +39,8 @@ export default function AdminCheckins() {
   const [filteredCheckins, setFilteredCheckins] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoading, setIsLoading] = useState(true);
+  const [showSuccessOverlay, setShowSuccessOverlay] = useState(false);
+  const [successData, setSuccessData] = useState(null);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState("");
 
