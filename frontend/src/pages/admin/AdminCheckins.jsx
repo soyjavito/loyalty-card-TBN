@@ -313,41 +313,102 @@ export default function AdminCheckins() {
         </Card>
 
         {/* Create checkin dialog */}
-        <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
+        <Dialog open={showCreateDialog} onOpenChange={(open) => {
+          setShowCreateDialog(open);
+          if (!open) {
+            setUserSearchQuery("");
+            setSelectedUserId("");
+          }
+        }}>
           <DialogContent className="max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Registrar Check-in</DialogTitle>
               <DialogDescription>
-                Selecciona el alumno para registrar su visita
+                Busca y selecciona el alumno para registrar su visita
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label>Alumno</Label>
-                <Select value={selectedUserId} onValueChange={setSelectedUserId}>
-                  <SelectTrigger data-testid="select-user-checkin">
-                    <SelectValue placeholder="Seleccionar alumno..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {alumnos.map((user) => (
-                      <SelectItem key={user.user_id} value={user.user_id}>
-                        {user.nombre} {user.apellido} - {user.numero_socio}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Label>Buscar Alumno</Label>
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Buscar por nombre, apellido o número de socio..."
+                    className="pl-10"
+                    value={userSearchQuery}
+                    onChange={(e) => setUserSearchQuery(e.target.value)}
+                    data-testid="search-user-input"
+                    autoFocus
+                  />
+                </div>
               </div>
+
+              {/* Filtered users list */}
+              <div className="border rounded-lg max-h-60 overflow-y-auto">
+                {(() => {
+                  const filteredUsers = alumnos.filter((user) => {
+                    if (!userSearchQuery) return true;
+                    const searchLower = userSearchQuery.toLowerCase();
+                    return (
+                      user.nombre?.toLowerCase().includes(searchLower) ||
+                      user.apellido?.toLowerCase().includes(searchLower) ||
+                      user.numero_socio?.toLowerCase().includes(searchLower) ||
+                      `${user.nombre} ${user.apellido}`.toLowerCase().includes(searchLower)
+                    );
+                  });
+
+                  if (filteredUsers.length === 0) {
+                    return (
+                      <p className="p-4 text-center text-muted-foreground">
+                        No se encontraron alumnos
+                      </p>
+                    );
+                  }
+
+                  return filteredUsers.map((user) => {
+                    const isSelected = selectedUserId === user.user_id;
+                    return (
+                      <button
+                        key={user.user_id}
+                        className={`w-full p-3 flex items-center gap-3 hover:bg-muted/50 transition-colors border-b last:border-b-0 text-left ${
+                          isSelected ? "bg-black text-white hover:bg-black" : ""
+                        }`}
+                        onClick={() => setSelectedUserId(user.user_id)}
+                        data-testid={`select-user-${user.user_id}`}
+                      >
+                        <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                          isSelected ? "bg-white text-black" : "bg-muted"
+                        }`}>
+                          <User className="w-5 h-5" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium truncate">{user.nombre} {user.apellido}</p>
+                          <p className={`text-xs truncate ${isSelected ? "text-white/70" : "text-muted-foreground"}`}>
+                            {user.numero_socio} • {user.nivel_nombre || `Nivel ${user.nivel_actual}`} • {user.total_checkins} visitas
+                          </p>
+                        </div>
+                        {isSelected && (
+                          <CheckCircle2 className="w-5 h-5 flex-shrink-0" />
+                        )}
+                      </button>
+                    );
+                  });
+                })()}
+              </div>
+
               {selectedUserId && (
-                <Card className="bg-muted">
+                <Card className="bg-green-50 border-green-200">
                   <CardContent className="p-4">
                     {(() => {
                       const user = users.find((u) => u.user_id === selectedUserId);
                       return (
-                        <div className="space-y-2">
-                          <p className="font-medium">{user?.nombre} {user?.apellido}</p>
-                          <div className="flex gap-4 text-sm text-muted-foreground">
-                            <span>Nivel: {user?.nivel_actual}</span>
-                            <span>Visitas: {user?.total_checkins}</span>
+                        <div className="flex items-center gap-3">
+                          <CheckCircle2 className="w-8 h-8 text-green-600" />
+                          <div>
+                            <p className="font-medium text-green-800">{user?.nombre} {user?.apellido}</p>
+                            <p className="text-sm text-green-600">
+                              {user?.numero_socio} • {user?.total_checkins} visitas
+                            </p>
                           </div>
                         </div>
                       );
@@ -360,7 +421,11 @@ export default function AdminCheckins() {
               <Button variant="outline" onClick={() => setShowCreateDialog(false)}>
                 Cancelar
               </Button>
-              <Button onClick={handleCreateCheckin} data-testid="submit-checkin-btn">
+              <Button 
+                onClick={handleCreateCheckin} 
+                disabled={!selectedUserId}
+                data-testid="submit-checkin-btn"
+              >
                 <CheckCircle2 className="w-4 h-4 mr-2" />
                 Registrar Check-in
               </Button>
