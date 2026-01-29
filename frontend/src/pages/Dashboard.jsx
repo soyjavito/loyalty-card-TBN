@@ -315,9 +315,11 @@ const AlumnoDashboard = ({ user, levels, badges, userBadges, checkins, config })
     const currentLevel = getCurrentLevel();
     if (!nextLevel || !currentLevel || !user) return 100;
     
+    // Use checkins_periodo (current cycle visits) instead of total_checkins
+    const checkinsPeriodo = user.cycle_info?.checkins_periodo ?? user.checkins_periodo ?? 0;
     const currentMin = currentLevel.min_checkins;
     const nextMin = nextLevel.min_checkins;
-    const progress = ((user.total_checkins - currentMin) / (nextMin - currentMin)) * 100;
+    const progress = ((checkinsPeriodo - currentMin) / (nextMin - currentMin)) * 100;
     return Math.min(Math.max(progress, 0), 100);
   };
 
