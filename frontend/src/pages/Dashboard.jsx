@@ -60,7 +60,7 @@ const AdminDashboard = ({ user }) => {
     <div className="space-y-8" data-testid="admin-dashboard">
       {/* Welcome */}
       <div>
-        <h1 className="text-3xl md:text-4xl font-bold font-['Syne']">
+        <h1 className="text-3xl md:text-4xl font-bold">
           Panel de Administración
         </h1>
         <p className="text-muted-foreground mt-2">
@@ -82,7 +82,7 @@ const AdminDashboard = ({ user }) => {
               </div>
               <div>
                 <p className="text-xs text-muted-foreground uppercase tracking-wider">Alumnos</p>
-                <p className="text-2xl font-bold font-['Syne']">{stats?.usuarios?.total_alumnos || 0}</p>
+                <p className="text-2xl font-bold">{stats?.usuarios?.total_alumnos || 0}</p>
               </div>
             </div>
           </CardContent>
@@ -100,7 +100,7 @@ const AdminDashboard = ({ user }) => {
               </div>
               <div>
                 <p className="text-xs text-muted-foreground uppercase tracking-wider">Check-ins Hoy</p>
-                <p className="text-2xl font-bold font-['Syne']">{stats?.checkins?.hoy || 0}</p>
+                <p className="text-2xl font-bold">{stats?.checkins?.hoy || 0}</p>
               </div>
             </div>
           </CardContent>
@@ -118,7 +118,7 @@ const AdminDashboard = ({ user }) => {
               </div>
               <div>
                 <p className="text-xs text-muted-foreground uppercase tracking-wider">Badges Otorgados</p>
-                <p className="text-2xl font-bold font-['Syne']">{stats?.badges?.total_otorgados || 0}</p>
+                <p className="text-2xl font-bold">{stats?.badges?.total_otorgados || 0}</p>
               </div>
             </div>
           </CardContent>
@@ -132,7 +132,7 @@ const AdminDashboard = ({ user }) => {
               </div>
               <div>
                 <p className="text-xs text-muted-foreground uppercase tracking-wider">Inactivos</p>
-                <p className="text-2xl font-bold font-['Syne']">{stats?.usuarios_inactivos?.count || 0}</p>
+                <p className="text-2xl font-bold">{stats?.usuarios_inactivos?.count || 0}</p>
               </div>
             </div>
           </CardContent>
@@ -211,15 +211,15 @@ const AdminDashboard = ({ user }) => {
           <CardContent>
             <div className="grid grid-cols-3 gap-4 text-center">
               <div className="p-4 bg-muted rounded-lg">
-                <p className="text-2xl font-bold font-['Syne']">{stats?.checkins?.hoy || 0}</p>
+                <p className="text-2xl font-bold">{stats?.checkins?.hoy || 0}</p>
                 <p className="text-xs text-muted-foreground">Hoy</p>
               </div>
               <div className="p-4 bg-muted rounded-lg">
-                <p className="text-2xl font-bold font-['Syne']">{stats?.checkins?.semana || 0}</p>
+                <p className="text-2xl font-bold">{stats?.checkins?.semana || 0}</p>
                 <p className="text-xs text-muted-foreground">Esta semana</p>
               </div>
               <div className="p-4 bg-muted rounded-lg">
-                <p className="text-2xl font-bold font-['Syne']">{stats?.checkins?.mes || 0}</p>
+                <p className="text-2xl font-bold">{stats?.checkins?.mes || 0}</p>
                 <p className="text-xs text-muted-foreground">Este mes</p>
               </div>
             </div>
@@ -342,7 +342,7 @@ const AlumnoDashboard = ({ user, levels, badges, userBadges, checkins, config })
     <>
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl md:text-4xl font-bold font-['Syne']">
+        <h1 className="text-3xl md:text-4xl font-bold">
           ¡Hola, {user?.nombre}!
         </h1>
         <p className="text-muted-foreground mt-2">
@@ -501,7 +501,7 @@ const AlumnoDashboard = ({ user, levels, badges, userBadges, checkins, config })
         <div className="mt-12">
           <div className="flex justify-between items-center mb-6">
             <div>
-              <h2 className="text-2xl font-bold font-['Syne']">Últimos Logros</h2>
+              <h2 className="text-2xl font-bold">Últimos Logros</h2>
               <p className="text-muted-foreground">Tus badges más recientes</p>
             </div>
             <Button
@@ -561,7 +561,7 @@ const AlumnoDashboard = ({ user, levels, badges, userBadges, checkins, config })
         <div className="mt-12">
           <div className="flex justify-between items-center mb-6">
             <div>
-              <h2 className="text-2xl font-bold font-['Syne']">Tus Logros</h2>
+              <h2 className="text-2xl font-bold">Tus Logros</h2>
               <p className="text-muted-foreground">Desbloquea badges completando retos</p>
             </div>
             <Button
