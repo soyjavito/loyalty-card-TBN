@@ -62,7 +62,7 @@ export default function LoyaltyCard({ user, levelInfo, cardDescription, cycleInf
                     alt="The Balance Nation"
                     className="h-5 w-auto opacity-80"
                   />
-                  <h3 className="text-xl font-bold mt-2">{customStyle.name}</h3>
+                  <h3 className="text-xl font-bold mt-2 font-garet">{customStyle.name}</h3>
                 </div>
                 <div className="flex items-center gap-1">
                   <Sparkles className="w-4 h-4" />
