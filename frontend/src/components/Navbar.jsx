@@ -8,9 +8,15 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "./ui/sheet";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { 
-  Dumbbell, 
   Bell, 
   User, 
   LogOut, 
@@ -18,9 +24,9 @@ import {
   Award,
   Users,
   CheckSquare,
-  Layers,
   LayoutDashboard,
-  QrCode
+  QrCode,
+  Menu
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -32,6 +38,7 @@ export default function Navbar() {
   const [user, setUser] = useState(null);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     const storedUser = localStorage.getItem("user");
@@ -91,26 +98,112 @@ export default function Navbar() {
   };
 
   const isAdmin = user?.role && ["admin", "gerencia", "recepcion"].includes(user.role);
-  const isAdminPage = location.pathname.startsWith("/admin");
 
   const getInitials = (nombre, apellido) => {
     return `${nombre?.[0] || ""}${apellido?.[0] || ""}`.toUpperCase() || "U";
   };
 
+  const handleMobileNavClick = (path) => {
+    navigate(path);
+    setMobileMenuOpen(false);
+  };
+
+  // Navigation items for admin
+  const adminNavItems = [
+    { path: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { path: "/admin/checkins", label: "Check-ins", icon: CheckSquare },
+    { path: "/admin/qr-checkin", label: "QR Check-in", icon: QrCode },
+    { path: "/admin/usuarios", label: "Alumnos", icon: Users },
+    { path: "/admin/validar-badges", label: "Validar Badges", icon: Award },
+  ];
+
+  const adminConfigItems = [
+    { path: "/admin/config", label: "Configuración", icon: Settings },
+  ];
+
+  // Navigation items for alumno
+  const alumnoNavItems = [
+    { path: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { path: "/badges", label: "Mis Logros", icon: Award },
+  ];
+
+  const navItems = isAdmin ? adminNavItems : alumnoNavItems;
+
   return (
     <nav className="sticky top-0 z-50 w-full bg-white border-b border-border">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
-          {/* Logo */}
-          <Link to="/dashboard" className="flex items-center gap-2" data-testid="nav-logo">
-            <img 
-              src="https://customer-assets.emergentagent.com/job_balance-nation/artifacts/lbh3iuuj_TBN%20Logo_Negro.png" 
-              alt="The Balance Nation"
-              className="h-8 w-auto"
-            />
-          </Link>
+          {/* Left side - Hamburger menu (mobile) + Logo */}
+          <div className="flex items-center gap-2">
+            {/* Mobile menu hamburger */}
+            <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+              <SheetTrigger asChild>
+                <Button variant="ghost" size="icon" className="md:hidden rounded-full" data-testid="mobile-menu-btn">
+                  <Menu className="w-5 h-5" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="left" className="w-72">
+                <SheetHeader>
+                  <SheetTitle>
+                    <img 
+                      src="https://customer-assets.emergentagent.com/job_balance-nation/artifacts/lbh3iuuj_TBN%20Logo_Negro.png" 
+                      alt="The Balance Nation"
+                      className="h-8 w-auto"
+                    />
+                  </SheetTitle>
+                </SheetHeader>
+                <div className="mt-6 flex flex-col gap-1">
+                  {navItems.map((item) => {
+                    const Icon = item.icon;
+                    const isActive = location.pathname === item.path;
+                    return (
+                      <Button
+                        key={item.path}
+                        variant={isActive ? "secondary" : "ghost"}
+                        className="w-full justify-start rounded-lg"
+                        onClick={() => handleMobileNavClick(item.path)}
+                      >
+                        <Icon className="w-4 h-4 mr-3" />
+                        {item.label}
+                      </Button>
+                    );
+                  })}
+                  
+                  {isAdmin && ["admin", "gerencia"].includes(user?.role) && (
+                    <>
+                      <div className="my-2 border-t" />
+                      {adminConfigItems.map((item) => {
+                        const Icon = item.icon;
+                        const isActive = location.pathname.startsWith(item.path);
+                        return (
+                          <Button
+                            key={item.path}
+                            variant={isActive ? "secondary" : "ghost"}
+                            className="w-full justify-start rounded-lg"
+                            onClick={() => handleMobileNavClick(item.path)}
+                          >
+                            <Icon className="w-4 h-4 mr-3" />
+                            {item.label}
+                          </Button>
+                        );
+                      })}
+                    </>
+                  )}
+                </div>
+              </SheetContent>
+            </Sheet>
 
-          {/* Navigation links */}
+            {/* Logo */}
+            <Link to="/dashboard" className="flex items-center gap-2" data-testid="nav-logo">
+              <img 
+                src="https://customer-assets.emergentagent.com/job_balance-nation/artifacts/lbh3iuuj_TBN%20Logo_Negro.png" 
+                alt="The Balance Nation"
+                className="h-8 w-auto"
+              />
+            </Link>
+          </div>
+
+          {/* Desktop Navigation links */}
           <div className="hidden md:flex items-center gap-1">
             <Link to="/dashboard">
               <Button
@@ -248,7 +341,7 @@ export default function Navbar() {
               </DropdownMenuContent>
             </DropdownMenu>
 
-            {/* User menu */}
+            {/* User menu - Simplified: only Profile, Config (for admin), Logout */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="rounded-full" data-testid="user-menu-btn">
@@ -275,45 +368,11 @@ export default function Navbar() {
                   <User className="w-4 h-4 mr-2" />
                   Mi Perfil
                 </DropdownMenuItem>
-                {/* Mis Logros solo para alumnos */}
-                {!isAdmin && (
-                  <DropdownMenuItem onClick={() => navigate("/badges")} data-testid="menu-badges">
-                    <Award className="w-4 h-4 mr-2" />
-                    Mis Logros
+                {isAdmin && ["admin", "gerencia"].includes(user?.role) && (
+                  <DropdownMenuItem onClick={() => navigate("/admin/config")} data-testid="menu-admin-config">
+                    <Settings className="w-4 h-4 mr-2" />
+                    Configuración
                   </DropdownMenuItem>
-                )}
-                {isAdmin && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => navigate("/admin/usuarios")} data-testid="menu-admin-users">
-                      <Users className="w-4 h-4 mr-2" />
-                      Alumnos
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => navigate("/admin/checkins")} data-testid="menu-admin-checkins">
-                      <CheckSquare className="w-4 h-4 mr-2" />
-                      Check-ins
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => navigate("/admin/validar-badges")} data-testid="menu-validate-badges">
-                      <Award className="w-4 h-4 mr-2" />
-                      Validar Badges
-                    </DropdownMenuItem>
-                    {["admin", "gerencia"].includes(user?.role) && (
-                      <>
-                        <DropdownMenuItem onClick={() => navigate("/admin/niveles")} data-testid="menu-admin-levels">
-                          <Layers className="w-4 h-4 mr-2" />
-                          Niveles
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => navigate("/admin/badges")} data-testid="menu-admin-badges">
-                          <Award className="w-4 h-4 mr-2" />
-                          Badges
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => navigate("/admin/config")} data-testid="menu-admin-config">
-                          <Settings className="w-4 h-4 mr-2" />
-                          Configuración
-                        </DropdownMenuItem>
-                      </>
-                    )}
-                  </>
                 )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleLogout} className="text-destructive" data-testid="menu-logout">
