@@ -802,6 +802,30 @@ async def create_checkin(checkin: CheckInCreate, request: Request):
     # Check for badges
     await check_and_award_badges(checkin.user_id)
     
+    # Get level name for notification
+    levels = await db.levels.find({}, {"_id": 0}).sort("orden", 1).to_list(100)
+    level_by_orden = {l["orden"]: l for l in levels}
+    final_nivel = level_result.get("new_nivel", user.get("nivel_actual", 1))
+    nivel_nombre = level_by_orden.get(final_nivel, {}).get("nombre", f"Nivel {final_nivel}")
+    
+    # Create checkin_validado notification for real-time display on alumno dashboard
+    checkin_notification = {
+        "notification_id": f"notif_{uuid.uuid4().hex[:12]}",
+        "user_id": checkin.user_id,
+        "tipo": "checkin_validado",
+        "mensaje": f"¡Check-in validado! Total visitas: {new_total}",
+        "leido": False,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "extra_data": {
+            "checkin_id": checkin_doc["checkin_id"],
+            "total_checkins": new_total,
+            "nivel_nombre": nivel_nombre,
+            "level_up": level_result.get("level_up", False),
+            "new_level": level_result.get("new_level_name") if level_result.get("level_up") else None
+        }
+    }
+    await db.notifications.insert_one(checkin_notification)
+    
     if "_id" in checkin_doc:
         del checkin_doc["_id"]
     
