@@ -617,8 +617,6 @@ export default function Dashboard() {
   // Start polling for check-in notifications when user is alumno
   useEffect(() => {
     if (user && user.role === "alumno") {
-      console.log("[Dashboard] Starting check-in notification polling for alumno");
-      
       // Poll every 3 seconds for new check-in notifications
       pollingIntervalRef.current = setInterval(async () => {
         const token = localStorage.getItem("session_token");
@@ -632,9 +630,7 @@ export default function Dashboard() {
           
           if (response.ok) {
             const data = await response.json();
-            console.log("[Dashboard] Polling response:", data);
             if (data.has_notification) {
-              console.log("[Dashboard] New check-in notification received! Showing overlay...");
               // Show the success overlay
               setCheckinNotificationData({
                 userName: `${data.user_data.nombre} ${data.user_data.apellido}`,
@@ -655,7 +651,6 @@ export default function Dashboard() {
     
     return () => {
       if (pollingIntervalRef.current) {
-        console.log("[Dashboard] Stopping polling");
         clearInterval(pollingIntervalRef.current);
       }
     };
