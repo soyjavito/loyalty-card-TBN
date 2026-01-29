@@ -374,8 +374,9 @@ const AlumnoDashboard = ({ user, levels, badges, userBadges, checkins, config })
                     <CalendarDays className="w-5 h-5" />
                   </div>
                   <div>
-                    <p className="text-xs text-muted-foreground uppercase tracking-wider">Visitas</p>
-                    <p className="text-2xl font-bold font-['Syne']">{user?.total_checkins || 0}</p>
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider">Visitas del Período</p>
+                    <p className="text-2xl font-bold">{user?.cycle_info?.checkins_periodo ?? user?.checkins_periodo ?? 0}</p>
+                    <p className="text-xs text-muted-foreground font-garet">Total histórico: {user?.total_checkins || 0}</p>
                   </div>
                 </div>
               </CardContent>
@@ -389,7 +390,7 @@ const AlumnoDashboard = ({ user, levels, badges, userBadges, checkins, config })
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground uppercase tracking-wider">Nivel</p>
-                    <p className="text-2xl font-bold font-['Syne']">{currentLevel?.nombre || "Bronce"}</p>
+                    <p className="text-2xl font-bold">{currentLevel?.nombre || "Bronce"}</p>
                   </div>
                 </div>
               </CardContent>
@@ -403,7 +404,7 @@ const AlumnoDashboard = ({ user, levels, badges, userBadges, checkins, config })
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground uppercase tracking-wider">Logros</p>
-                    <p className="text-2xl font-bold font-['Syne']">{userBadges.length}</p>
+                    <p className="text-2xl font-bold">{userBadges.length}</p>
                   </div>
                 </div>
               </CardContent>
@@ -417,7 +418,7 @@ const AlumnoDashboard = ({ user, levels, badges, userBadges, checkins, config })
                 <div className="flex justify-between items-center mb-4">
                   <div>
                     <h3 className="font-semibold">Progreso al siguiente nivel</h3>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-sm text-muted-foreground font-garet">
                       {nextLevel.min_checkins - user?.total_checkins} visitas más para {nextLevel.nombre}
                     </p>
                   </div>
