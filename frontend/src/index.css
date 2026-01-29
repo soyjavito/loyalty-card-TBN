@@ -1,5 +1,22 @@
-@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;500;700&display=swap');
+/* Kinetika Font Family */
+@font-face {
+    font-family: 'Kinetika';
+    src: url('https://customer-assets.emergentagent.com/job_loyalty-badges/artifacts/a9ay1pv2_Kinetika%20Bold.ttf') format('truetype');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Kinetika';
+    src: url('https://customer-assets.emergentagent.com/job_loyalty-badges/artifacts/gdc05cu0_Kinetika%20Book.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+/* Garet Font from CDNFonts */
+@import url('https://fonts.cdnfonts.com/css/garet');
 
 @tailwind base;
 @tailwind components;
@@ -7,14 +24,21 @@
 
 body {
     margin: 0;
-    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-family: 'Kinetika', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-weight: 400;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
 
 h1, h2, h3, h4, h5, h6 {
-    font-family: 'Syne', sans-serif;
+    font-family: 'Kinetika', sans-serif;
+    font-weight: 700;
     letter-spacing: -0.02em;
+}
+
+/* Special text class for Garet */
+.font-garet {
+    font-family: 'Garet', sans-serif;
 }
 
 code {
