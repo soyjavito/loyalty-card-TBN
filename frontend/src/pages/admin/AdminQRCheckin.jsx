@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import Navbar from "../../components/Navbar";
+import CheckinSuccessOverlay from "../../components/CheckinSuccessOverlay";
 import { Card, CardContent } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
 import {
@@ -20,6 +21,8 @@ export default function AdminQRCheckin() {
   const [lastCheckin, setLastCheckin] = useState(null);
   const [recentCheckins, setRecentCheckins] = useState([]);
   const [error, setError] = useState(null);
+  const [showSuccessOverlay, setShowSuccessOverlay] = useState(false);
+  const [successData, setSuccessData] = useState(null);
   const videoRef = useRef(null);
   const codeReaderRef = useRef(null);
 
