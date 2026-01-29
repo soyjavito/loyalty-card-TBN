@@ -31,8 +31,8 @@ Cada alumno tiene su propio **ciclo de evaluación** que:
 - ✅ Badges CRUD con validación manual
 - ✅ DELETE /api/levels/ recalcula niveles de todos los alumnos
 - ✅ Notificaciones automáticas
-- ✅ **NUEVO**: Endpoint `GET /api/notifications/last-checkin` para confirmación en tiempo real al alumno
-- ✅ **NUEVO**: Los check-ins crean notificación `checkin_validado` para display en tiempo real
+- ✅ Endpoint `GET /api/notifications/last-checkin` para confirmación en tiempo real al alumno
+- ✅ Los check-ins crean notificación `checkin_validado` para display en tiempo real
 
 ### Frontend - Versión Admin
 - ✅ Dashboard con estadísticas
@@ -46,15 +46,16 @@ Cada alumno tiene su propio **ciclo de evaluación** que:
 ### Frontend - Versión Alumno
 - ✅ **Tarjeta de fidelización**:
   - Colores dinámicos según nivel configurado
+  - **Muestra visitas del período actual** (no total histórico)
   - "Días para el siguiente periodo: X" visible
   - QR real (usando qrcode.react)
   - Descripción configurable en el reverso
 - ✅ **Dashboard**:
-  - Estadísticas (visitas, nivel, logros)
+  - **"Visitas del Período"** grande + "Total histórico" pequeño abajo
   - Progreso al siguiente nivel
   - "Últimos Logros" - Muestra últimos 6 badges completados
-  - **NUEVO**: Polling cada 3s para notificaciones de check-in en tiempo real
-  - **NUEVO**: Overlay de confirmación cuando admin valida check-in (con sonido)
+  - **Polling cada 3s para notificaciones de check-in en tiempo real**
+  - **Overlay verde de confirmación cuando admin valida check-in (con sonido)**
 - ✅ **Página Mis Logros**:
   - Todos los badges en grid
   - Fondo **amarillo** para completados
@@ -62,6 +63,11 @@ Cada alumno tiene su propio **ciclo de evaluación** que:
   - Popup con requisitos del logro
   - Fecha de obtención para completados
   - Barra de progreso para pendientes
+
+### Tipografías
+- ✅ **Kinetika Bold**: Títulos (h1, h2, h3, etc.)
+- ✅ **Kinetika Book**: Textos generales
+- ✅ **Garet**: Textos especiales (clase `.font-garet`)
 
 ## API Endpoints
 - `/api/auth/me` - GET (incluye cycle_info y nivel_info para alumnos)
