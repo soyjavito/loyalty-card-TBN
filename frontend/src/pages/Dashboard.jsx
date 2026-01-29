@@ -616,7 +616,36 @@ export default function Dashboard() {
   // Start polling for check-in notifications when user is alumno
   useEffect(() => {
     if (user && user.role === "alumno") {
-      startCheckinPolling();
+      // Poll every 3 seconds for new check-in notifications
+      pollingIntervalRef.current = setInterval(async () => {
+        const token = localStorage.getItem("session_token");
+        const headers = token ? { Authorization: `Bearer ${token}` } : {};
+        
+        try {
+          const response = await fetch(`${API}/notifications/last-checkin`, {
+            credentials: "include",
+            headers,
+          });
+          
+          if (response.ok) {
+            const data = await response.json();
+            if (data.has_notification) {
+              // Show the success overlay
+              setCheckinNotificationData({
+                userName: `${data.user_data.nombre} ${data.user_data.apellido}`,
+                userLevel: data.user_data.nivel_nombre,
+                totalCheckins: data.user_data.total_checkins,
+              });
+              setShowCheckinOverlay(true);
+              
+              // Refresh data to update UI
+              fetchData();
+            }
+          }
+        } catch (error) {
+          console.error("Error polling for check-in notifications:", error);
+        }
+      }, 3000);
     }
     
     return () => {
@@ -624,40 +653,8 @@ export default function Dashboard() {
         clearInterval(pollingIntervalRef.current);
       }
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
-
-  const startCheckinPolling = () => {
-    // Poll every 3 seconds for new check-in notifications
-    pollingIntervalRef.current = setInterval(async () => {
-      const token = localStorage.getItem("session_token");
-      const headers = token ? { Authorization: `Bearer ${token}` } : {};
-      
-      try {
-        const response = await fetch(`${API}/notifications/last-checkin`, {
-          credentials: "include",
-          headers,
-        });
-        
-        if (response.ok) {
-          const data = await response.json();
-          if (data.has_notification) {
-            // Show the success overlay
-            setCheckinNotificationData({
-              userName: `${data.user_data.nombre} ${data.user_data.apellido}`,
-              userLevel: data.user_data.nivel_nombre,
-              totalCheckins: data.user_data.total_checkins,
-            });
-            setShowCheckinOverlay(true);
-            
-            // Refresh data to update UI
-            fetchData();
-          }
-        }
-      } catch (error) {
-        console.error("Error polling for check-in notifications:", error);
-      }
-    }, 3000);
-  };
 
   const fetchData = async () => {
     const token = localStorage.getItem("session_token");
