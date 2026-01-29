@@ -421,7 +421,7 @@ const AlumnoDashboard = ({ user, levels, badges, userBadges, checkins, config })
                   <div>
                     <h3 className="font-semibold">Progreso al siguiente nivel</h3>
                     <p className="text-sm text-muted-foreground font-garet">
-                      {nextLevel.min_checkins - user?.total_checkins} visitas más para {nextLevel.nombre}
+                      {nextLevel.min_checkins - (user?.cycle_info?.checkins_periodo ?? user?.checkins_periodo ?? 0)} visitas más para {nextLevel.nombre}
                     </p>
                   </div>
                   <div
@@ -442,7 +442,7 @@ const AlumnoDashboard = ({ user, levels, badges, userBadges, checkins, config })
                   />
                 </div>
                 <div className="flex justify-between mt-2 text-xs text-muted-foreground">
-                  <span>{user?.total_checkins} visitas</span>
+                  <span>{user?.cycle_info?.checkins_periodo ?? user?.checkins_periodo ?? 0} visitas del período</span>
                   <span>{nextLevel.min_checkins} visitas</span>
                 </div>
               </CardContent>
