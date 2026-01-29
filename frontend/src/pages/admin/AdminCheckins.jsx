@@ -21,13 +21,6 @@ import {
   DialogFooter,
   DialogDescription,
 } from "../../components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "../../components/ui/select";
 import { toast } from "sonner";
 import { Search, Plus, CheckCircle2, Clock, User, QrCode, UserCheck } from "lucide-react";
 
