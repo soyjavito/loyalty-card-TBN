@@ -66,8 +66,28 @@ export default function AdminQRCheckin() {
       // Prefer back camera on mobile
       const selectedDevice = videoInputDevices.find(device => 
         device.label.toLowerCase().includes("back") || 
-        device.label.toLowerCase().includes("trasera")
+        device.label.toLowerCase().includes("trasera") ||
+        device.label.toLowerCase().includes("rear")
       ) || videoInputDevices[0];
+      
+      // Get video stream with better constraints for QR scanning
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          deviceId: selectedDevice.deviceId,
+          facingMode: "environment",
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+          focusMode: "continuous",
+        }
+      });
+      
+      // Store stream reference for tap-to-focus
+      streamRef.current = stream;
+      
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play();
+      }
       
       const controls = await codeReaderRef.current.decodeFromVideoDevice(
         selectedDevice.deviceId,
@@ -101,9 +121,42 @@ export default function AdminQRCheckin() {
         tracks.forEach(track => track.stop());
         videoRef.current.srcObject = null;
       }
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach(track => track.stop());
+        streamRef.current = null;
+      }
       codeReaderRef.current = null;
     }
     setIsScanning(false);
+  };
+
+  // Tap to focus functionality
+  const handleTapToFocus = async () => {
+    try {
+      if (streamRef.current) {
+        const track = streamRef.current.getVideoTracks()[0];
+        if (track && track.getCapabilities) {
+          const capabilities = track.getCapabilities();
+          if (capabilities.focusMode && capabilities.focusMode.includes('manual')) {
+            await track.applyConstraints({
+              advanced: [{ focusMode: 'manual' }]
+            });
+            // Brief delay then switch back to continuous
+            setTimeout(async () => {
+              try {
+                await track.applyConstraints({
+                  advanced: [{ focusMode: 'continuous' }]
+                });
+              } catch (e) {
+                console.log('Could not refocus:', e);
+              }
+            }, 500);
+          }
+        }
+      }
+    } catch (error) {
+      console.log('Tap to focus not supported:', error);
+    }
   };
 
   const handleQRScan = async (qrData) => {
