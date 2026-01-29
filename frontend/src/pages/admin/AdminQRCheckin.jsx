@@ -25,6 +25,7 @@ export default function AdminQRCheckin() {
   const [successData, setSuccessData] = useState(null);
   const videoRef = useRef(null);
   const codeReaderRef = useRef(null);
+  const streamRef = useRef(null);
 
   useEffect(() => {
     fetchRecentCheckins();
