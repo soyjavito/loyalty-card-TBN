@@ -72,7 +72,6 @@ export default function LoyaltyCard({ user, levelInfo, cardDescription, cycleInf
 
               {/* Member info */}
               <div>
-                <p className="text-xs uppercase tracking-widest font-medium opacity-70 mb-1">Miembro</p>
                 <h2 className="text-2xl font-bold">
                   {user?.nombre || "Usuario"} {user?.apellido || ""}
                 </h2>
@@ -81,8 +80,7 @@ export default function LoyaltyCard({ user, levelInfo, cardDescription, cycleInf
               {/* Bottom info */}
               <div className="flex justify-between items-end">
                 <div>
-                  <p className="text-sm opacity-80 font-garet">{user?.numero_socio || "PIL-XXXXXX"}</p>
-                  <div className="flex items-center gap-1.5 mt-1 opacity-70">
+                  <div className="flex items-center gap-1.5 opacity-70">
                     <Calendar className="w-3.5 h-3.5" />
                     <span className="text-xs">
                       Días para el siguiente periodo: <strong>{daysRemaining}</strong>
