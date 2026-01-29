@@ -58,12 +58,8 @@ export default function CheckinSuccessOverlay({
   }, [isVisible, onClose]);
 
   return (
-    <>
-      {/* Hidden audio element */}
-      <audio ref={audioRef} src={SUCCESS_SOUND} preload="auto" />
-      
-      <AnimatePresence>
-        {isVisible && (
+    <AnimatePresence>
+      {isVisible && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
