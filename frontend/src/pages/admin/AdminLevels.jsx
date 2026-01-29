@@ -200,7 +200,7 @@ export default function AdminLevels() {
                 }}
               >
                 <span
-                  className="text-3xl font-bold "
+                  className="text-3xl font-bold font-garet"
                   style={{ color: level.color_text }}
                 >
                   {level.nombre}
