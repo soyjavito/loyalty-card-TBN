@@ -98,7 +98,7 @@ export default function AdminDegradation() {
       <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
           <div>
-            <h1 className="text-3xl font-bold font-['Syne']">Degradación de Niveles</h1>
+            <h1 className="text-3xl font-bold ">Degradación de Niveles</h1>
             <p className="text-muted-foreground">
               Verifica y aplica la degradación automática de niveles
             </p>
@@ -134,7 +134,7 @@ export default function AdminDegradation() {
                   <Users className="w-6 h-6" />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold font-['Syne']">{preview.total_alumnos}</p>
+                  <p className="text-2xl font-bold ">{preview.total_alumnos}</p>
                   <p className="text-sm text-muted-foreground">Total Alumnos</p>
                 </div>
               </CardContent>
@@ -147,7 +147,7 @@ export default function AdminDegradation() {
                   <AlertTriangle className={`w-6 h-6 ${preview.total_at_risk > 0 ? "text-orange-600" : ""}`} />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold font-['Syne']">{preview.total_at_risk}</p>
+                  <p className="text-2xl font-bold ">{preview.total_at_risk}</p>
                   <p className="text-sm text-muted-foreground">En Riesgo</p>
                 </div>
               </CardContent>
@@ -158,7 +158,7 @@ export default function AdminDegradation() {
                   <Calendar className="w-6 h-6" />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold font-['Syne']">{preview.retention_period_days}</p>
+                  <p className="text-2xl font-bold ">{preview.retention_period_days}</p>
                   <p className="text-sm text-muted-foreground">Días del Período</p>
                 </div>
               </CardContent>
@@ -169,7 +169,7 @@ export default function AdminDegradation() {
                   <CheckCircle2 className="w-6 h-6" />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold font-['Syne']">
+                  <p className="text-2xl font-bold ">
                     {preview.total_alumnos - preview.total_at_risk}
                   </p>
                   <p className="text-sm text-muted-foreground">Al Día</p>

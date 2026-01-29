@@ -103,7 +103,7 @@ export default function CheckinSuccessOverlay({
                 initial={{ y: 20, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
                 transition={{ delay: 0.4 }}
-                className="text-4xl md:text-5xl font-bold font-['Syne'] mb-4"
+                className="text-4xl md:text-5xl font-bold  mb-4"
               >
                 ¡Check-in Validado!
               </motion.h1>

@@ -195,7 +195,7 @@ export default function AdminUsers() {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
           <div>
-            <h1 className="text-3xl font-bold font-['Syne']">Alumnos</h1>
+            <h1 className="text-3xl font-bold ">Alumnos</h1>
             <p className="text-muted-foreground">{users.length} alumnos registrados</p>
           </div>
           <Button

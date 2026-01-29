@@ -143,7 +143,7 @@ export default function AdminBadgeValidation() {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
           <div>
-            <h1 className="text-3xl font-bold font-['Syne']">Validar Badges</h1>
+            <h1 className="text-3xl font-bold ">Validar Badges</h1>
             <p className="text-muted-foreground">Otorga badges manualmente a los alumnos</p>
           </div>
           <Button
@@ -164,7 +164,7 @@ export default function AdminBadgeValidation() {
                 <Award className="w-6 h-6" />
               </div>
               <div>
-                <p className="text-2xl font-bold font-['Syne']">{badges.length}</p>
+                <p className="text-2xl font-bold ">{badges.length}</p>
                 <p className="text-sm text-muted-foreground">Badges activos</p>
               </div>
             </CardContent>
@@ -175,7 +175,7 @@ export default function AdminBadgeValidation() {
                 <User className="w-6 h-6" />
               </div>
               <div>
-                <p className="text-2xl font-bold font-['Syne']">{users.length}</p>
+                <p className="text-2xl font-bold ">{users.length}</p>
                 <p className="text-sm text-muted-foreground">Alumnos</p>
               </div>
             </CardContent>
@@ -186,7 +186,7 @@ export default function AdminBadgeValidation() {
                 <CheckCircle2 className="w-6 h-6" />
               </div>
               <div>
-                <p className="text-2xl font-bold font-['Syne']">
+                <p className="text-2xl font-bold ">
                   {badges.filter(b => b.requisito_tipo === "custom").length}
                 </p>
                 <p className="text-sm text-muted-foreground">Retos personalizados</p>

@@ -163,7 +163,7 @@ export default function AdminCheckins() {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
           <div>
-            <h1 className="text-3xl font-bold font-['Syne']">Check-ins</h1>
+            <h1 className="text-3xl font-bold ">Check-ins</h1>
             <p className="text-muted-foreground">{todayCheckins.length} check-ins hoy</p>
           </div>
           <Button
@@ -184,7 +184,7 @@ export default function AdminCheckins() {
                 <CheckCircle2 className="w-6 h-6" />
               </div>
               <div>
-                <p className="text-2xl font-bold font-['Syne']">{todayCheckins.length}</p>
+                <p className="text-2xl font-bold ">{todayCheckins.length}</p>
                 <p className="text-sm text-muted-foreground">Check-ins hoy</p>
               </div>
             </CardContent>
@@ -195,7 +195,7 @@ export default function AdminCheckins() {
                 <Clock className="w-6 h-6" />
               </div>
               <div>
-                <p className="text-2xl font-bold font-['Syne']">{checkins.length}</p>
+                <p className="text-2xl font-bold ">{checkins.length}</p>
                 <p className="text-sm text-muted-foreground">Total check-ins</p>
               </div>
             </CardContent>
@@ -206,7 +206,7 @@ export default function AdminCheckins() {
                 <User className="w-6 h-6" />
               </div>
               <div>
-                <p className="text-2xl font-bold font-['Syne']">{alumnos.length}</p>
+                <p className="text-2xl font-bold ">{alumnos.length}</p>
                 <p className="text-sm text-muted-foreground">Alumnos activos</p>
               </div>
             </CardContent>

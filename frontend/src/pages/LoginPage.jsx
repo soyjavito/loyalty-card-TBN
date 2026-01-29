@@ -121,9 +121,9 @@ export default function LoginPage() {
             <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center">
               <Dumbbell className="w-6 h-6 text-black" />
             </div>
-            <span className="text-2xl font-bold font-['Syne']">THE BALANCE NATION</span>
+            <span className="text-2xl font-bold ">THE BALANCE NATION</span>
           </div>
-          <h1 className="text-5xl font-bold font-['Syne'] leading-tight mb-6">
+          <h1 className="text-5xl font-bold  leading-tight mb-6">
             Tu camino hacia<br />el bienestar
           </h1>
           <p className="text-lg text-gray-400 max-w-md">
@@ -157,7 +157,7 @@ export default function LoginPage() {
             <div className="w-10 h-10 bg-black rounded-full flex items-center justify-center">
               <Dumbbell className="w-5 h-5 text-white" />
             </div>
-            <span className="text-xl font-bold font-['Syne']">THE BALANCE NATION</span>
+            <span className="text-xl font-bold ">THE BALANCE NATION</span>
           </div>
 
           <Tabs defaultValue="login" className="w-full">
@@ -169,7 +169,7 @@ export default function LoginPage() {
             <TabsContent value="login">
               <Card className="border-0 shadow-none">
                 <CardHeader className="px-0">
-                  <CardTitle className="text-2xl font-['Syne']">Bienvenido de vuelta</CardTitle>
+                  <CardTitle className="text-2xl ">Bienvenido de vuelta</CardTitle>
                   <CardDescription>Ingresa a tu cuenta para continuar</CardDescription>
                 </CardHeader>
                 <CardContent className="px-0 space-y-6">
@@ -260,7 +260,7 @@ export default function LoginPage() {
             <TabsContent value="register">
               <Card className="border-0 shadow-none">
                 <CardHeader className="px-0">
-                  <CardTitle className="text-2xl font-['Syne']">Crear cuenta</CardTitle>
+                  <CardTitle className="text-2xl ">Crear cuenta</CardTitle>
                   <CardDescription>Únete a nuestra comunidad de bienestar</CardDescription>
                 </CardHeader>
                 <CardContent className="px-0 space-y-6">

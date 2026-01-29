@@ -122,7 +122,7 @@ export default function BadgesPage() {
       
       <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
         <div className="mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold font-['Syne']">Mis Logros</h1>
+          <h1 className="text-3xl md:text-4xl font-bold ">Mis Logros</h1>
           <p className="text-muted-foreground mt-2">
             {earnedCount} de {badges.length} badges completados
           </p>
@@ -136,21 +136,21 @@ export default function BadgesPage() {
                 <div className="w-16 h-16 rounded-full bg-yellow-400 text-black flex items-center justify-center mx-auto mb-2">
                   <Award className="w-8 h-8" />
                 </div>
-                <p className="text-2xl font-bold font-['Syne']">{earnedCount}</p>
+                <p className="text-2xl font-bold ">{earnedCount}</p>
                 <p className="text-xs text-muted-foreground uppercase tracking-wider">Completados</p>
               </div>
               <div className="text-center">
                 <div className="w-16 h-16 rounded-full bg-white border-2 border-gray-200 flex items-center justify-center mx-auto mb-2">
                   <Lock className="w-8 h-8 text-muted-foreground" />
                 </div>
-                <p className="text-2xl font-bold font-['Syne']">{pendingCount}</p>
+                <p className="text-2xl font-bold ">{pendingCount}</p>
                 <p className="text-xs text-muted-foreground uppercase tracking-wider">Pendientes</p>
               </div>
               <div className="text-center">
                 <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-2">
                   <CheckCircle2 className="w-8 h-8 text-muted-foreground" />
                 </div>
-                <p className="text-2xl font-bold font-['Syne']">{user?.total_checkins || 0}</p>
+                <p className="text-2xl font-bold ">{user?.total_checkins || 0}</p>
                 <p className="text-xs text-muted-foreground uppercase tracking-wider">Visitas</p>
               </div>
             </div>
@@ -233,7 +233,7 @@ export default function BadgesPage() {
                   )}
                 </div>
               </div>
-              <DialogTitle className="text-center text-xl font-['Syne']">
+              <DialogTitle className="text-center text-xl ">
                 {selectedBadge?.nombre}
               </DialogTitle>
               <DialogDescription className="text-center">

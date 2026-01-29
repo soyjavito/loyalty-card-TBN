@@ -175,7 +175,7 @@ export default function AdminLevels() {
       <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
           <div>
-            <h1 className="text-3xl font-bold font-['Syne']">Niveles de Membresía</h1>
+            <h1 className="text-3xl font-bold ">Niveles de Membresía</h1>
             <p className="text-muted-foreground">Configura los niveles de tarjetas</p>
           </div>
           <Button
@@ -200,7 +200,7 @@ export default function AdminLevels() {
                 }}
               >
                 <span
-                  className="text-3xl font-bold font-['Syne']"
+                  className="text-3xl font-bold "
                   style={{ color: level.color_text }}
                 >
                   {level.nombre}
@@ -400,7 +400,7 @@ export default function AdminLevels() {
                   }}
                 >
                   <span
-                    className="text-xl font-bold font-['Syne']"
+                    className="text-xl font-bold "
                     style={{ color: formData.color_text }}
                   >
                     {formData.nombre || "Nombre del Nivel"}
