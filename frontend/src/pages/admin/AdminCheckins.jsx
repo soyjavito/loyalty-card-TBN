@@ -117,7 +117,13 @@ export default function AdminCheckins() {
 
       if (response.ok) {
         const user = users.find((u) => u.user_id === selectedUserId);
-        toast.success(`Check-in registrado para ${user?.nombre} ${user?.apellido}`);
+        // Show success overlay
+        setSuccessData({
+          userName: `${user?.nombre} ${user?.apellido}`,
+          userLevel: user?.nivel_nombre || `Nivel ${user?.nivel_actual}`,
+          totalCheckins: (user?.total_checkins || 0) + 1
+        });
+        setShowSuccessOverlay(true);
         setShowCreateDialog(false);
         setSelectedUserId("");
         fetchData();
@@ -142,9 +148,23 @@ export default function AdminCheckins() {
   // users already filtered to alumnos from API
   const alumnos = users;
 
+  const handleCloseSuccessOverlay = () => {
+    setShowSuccessOverlay(false);
+    setSuccessData(null);
+  };
+
   return (
     <div className="min-h-screen bg-white" data-testid="admin-checkins-page">
       <Navbar />
+
+      {/* Success Overlay */}
+      <CheckinSuccessOverlay
+        isVisible={showSuccessOverlay}
+        userName={successData?.userName}
+        userLevel={successData?.userLevel}
+        totalCheckins={successData?.totalCheckins}
+        onClose={handleCloseSuccessOverlay}
+      />
       
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
