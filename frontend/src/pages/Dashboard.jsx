@@ -596,10 +596,68 @@ export default function Dashboard() {
   const [checkins, setCheckins] = useState([]);
   const [config, setConfig] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  
+  // State for real-time check-in notification (alumno)
+  const [showCheckinOverlay, setShowCheckinOverlay] = useState(false);
+  const [checkinNotificationData, setCheckinNotificationData] = useState(null);
+  const pollingIntervalRef = useRef(null);
 
   useEffect(() => {
     fetchData();
+    
+    return () => {
+      // Cleanup polling on unmount
+      if (pollingIntervalRef.current) {
+        clearInterval(pollingIntervalRef.current);
+      }
+    };
   }, []);
+
+  // Start polling for check-in notifications when user is alumno
+  useEffect(() => {
+    if (user && user.role === "alumno") {
+      startCheckinPolling();
+    }
+    
+    return () => {
+      if (pollingIntervalRef.current) {
+        clearInterval(pollingIntervalRef.current);
+      }
+    };
+  }, [user]);
+
+  const startCheckinPolling = () => {
+    // Poll every 3 seconds for new check-in notifications
+    pollingIntervalRef.current = setInterval(async () => {
+      const token = localStorage.getItem("session_token");
+      const headers = token ? { Authorization: `Bearer ${token}` } : {};
+      
+      try {
+        const response = await fetch(`${API}/notifications/last-checkin`, {
+          credentials: "include",
+          headers,
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          if (data.has_notification) {
+            // Show the success overlay
+            setCheckinNotificationData({
+              userName: `${data.user_data.nombre} ${data.user_data.apellido}`,
+              userLevel: data.user_data.nivel_nombre,
+              totalCheckins: data.user_data.total_checkins,
+            });
+            setShowCheckinOverlay(true);
+            
+            // Refresh data to update UI
+            fetchData();
+          }
+        }
+      } catch (error) {
+        console.error("Error polling for check-in notifications:", error);
+      }
+    }, 3000);
+  };
 
   const fetchData = async () => {
     const token = localStorage.getItem("session_token");
@@ -640,6 +698,11 @@ export default function Dashboard() {
     }
   };
 
+  const handleCloseCheckinOverlay = () => {
+    setShowCheckinOverlay(false);
+    setCheckinNotificationData(null);
+  };
+
   const isAdmin = user?.role && ["admin", "gerencia", "recepcion"].includes(user.role);
 
   if (isLoading) {
@@ -664,6 +727,15 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen bg-white" data-testid="dashboard-page">
       <Navbar />
+      
+      {/* Check-in Success Overlay for Alumno */}
+      <CheckinSuccessOverlay
+        isVisible={showCheckinOverlay}
+        userName={checkinNotificationData?.userName}
+        userLevel={checkinNotificationData?.userLevel}
+        totalCheckins={checkinNotificationData?.totalCheckins}
+        onClose={handleCloseCheckinOverlay}
+      />
       
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
         {isAdmin ? (
