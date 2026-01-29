@@ -37,8 +37,6 @@ export default function AdminCheckins() {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState("");
   const [userSearchQuery, setUserSearchQuery] = useState("");
-  const [showCreateDialog, setShowCreateDialog] = useState(false);
-  const [selectedUserId, setSelectedUserId] = useState("");
 
   useEffect(() => {
     fetchData();
