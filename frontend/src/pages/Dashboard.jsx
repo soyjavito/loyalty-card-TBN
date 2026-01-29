@@ -69,7 +69,11 @@ const AdminDashboard = ({ user }) => {
 
       {/* Quick Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card className="hover-lift">
+        <Card 
+          className="hover-lift cursor-pointer transition-all hover:shadow-md"
+          onClick={() => navigate("/admin/usuarios")}
+          data-testid="stat-alumnos"
+        >
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-full bg-black/5 flex items-center justify-center">
@@ -83,7 +87,11 @@ const AdminDashboard = ({ user }) => {
           </CardContent>
         </Card>
 
-        <Card className="hover-lift">
+        <Card 
+          className="hover-lift cursor-pointer transition-all hover:shadow-md"
+          onClick={() => navigate("/admin/checkins")}
+          data-testid="stat-checkins"
+        >
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-full bg-black/5 flex items-center justify-center">
@@ -97,7 +105,11 @@ const AdminDashboard = ({ user }) => {
           </CardContent>
         </Card>
 
-        <Card className="hover-lift">
+        <Card 
+          className="hover-lift cursor-pointer transition-all hover:shadow-md"
+          onClick={() => navigate("/admin/validar-badges")}
+          data-testid="stat-badges"
+        >
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-full bg-black/5 flex items-center justify-center">
