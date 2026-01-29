@@ -22,38 +22,46 @@ ALUMNO_PASSWORD = "test123"
 class TestCheckinNotifications:
     """Test check-in notification flow"""
     
-    @pytest.fixture(autouse=True)
-    def setup(self):
-        """Setup test session"""
-        self.session = requests.Session()
-        self.session.headers.update({"Content-Type": "application/json"})
-    
-    def get_admin_token(self):
-        """Login as admin and get token"""
-        response = self.session.post(f"{BASE_URL}/api/auth/login", json={
+    @classmethod
+    def setup_class(cls):
+        """Setup test session once for all tests"""
+        cls.session = requests.Session()
+        cls.session.headers.update({"Content-Type": "application/json"})
+        
+        # Get tokens once
+        admin_response = cls.session.post(f"{BASE_URL}/api/auth/login", json={
             "email": ADMIN_EMAIL,
             "password": ADMIN_PASSWORD
         })
-        assert response.status_code == 200, f"Admin login failed: {response.text}"
-        return response.json().get("token")
-    
-    def get_alumno_token(self):
-        """Login as alumno and get token"""
-        response = self.session.post(f"{BASE_URL}/api/auth/login", json={
+        assert admin_response.status_code == 200, f"Admin login failed: {admin_response.text}"
+        cls.admin_token = admin_response.json().get("token")
+        
+        alumno_response = cls.session.post(f"{BASE_URL}/api/auth/login", json={
             "email": ALUMNO_EMAIL,
             "password": ALUMNO_PASSWORD
         })
-        assert response.status_code == 200, f"Alumno login failed: {response.text}"
-        return response.json().get("token")
-    
-    def get_alumno_user_id(self, token):
-        """Get alumno user_id from /auth/me"""
-        response = self.session.get(
+        assert alumno_response.status_code == 200, f"Alumno login failed: {alumno_response.text}"
+        cls.alumno_token = alumno_response.json().get("token")
+        
+        # Get alumno user_id
+        me_response = cls.session.get(
             f"{BASE_URL}/api/auth/me",
-            headers={"Authorization": f"Bearer {token}"}
+            headers={"Authorization": f"Bearer {cls.alumno_token}"}
         )
-        assert response.status_code == 200
-        return response.json().get("user_id")
+        assert me_response.status_code == 200
+        cls.alumno_user_id = me_response.json().get("user_id")
+    
+    def get_admin_token(self):
+        """Get cached admin token"""
+        return self.admin_token
+    
+    def get_alumno_token(self):
+        """Get cached alumno token"""
+        return self.alumno_token
+    
+    def get_alumno_user_id(self, token=None):
+        """Get cached alumno user_id"""
+        return self.alumno_user_id
     
     # ==================== P0 TESTS ====================
     
