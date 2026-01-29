@@ -22,7 +22,7 @@ Cada alumno tiene su propio **ciclo de evaluación** que:
 - Se recalcula el nivel de TODOS los alumnos basándose en sus `checkins_periodo`
 - Los niveles restantes se reordenan consecutivamente
 
-## What's Been Implemented (Jan 28, 2026)
+## What's Been Implemented (Jan 29, 2026)
 
 ### Backend (FastAPI + MongoDB)
 - ✅ Auth con JWT + Google OAuth
@@ -31,14 +31,17 @@ Cada alumno tiene su propio **ciclo de evaluación** que:
 - ✅ Badges CRUD con validación manual
 - ✅ DELETE /api/levels/ recalcula niveles de todos los alumnos
 - ✅ Notificaciones automáticas
+- ✅ **NUEVO**: Endpoint `GET /api/notifications/last-checkin` para confirmación en tiempo real al alumno
+- ✅ **NUEVO**: Los check-ins crean notificación `checkin_validado` para display en tiempo real
 
 ### Frontend - Versión Admin
 - ✅ Dashboard con estadísticas
 - ✅ Gestión de Alumnos (con columna Badges y Nivel nombre)
 - ✅ Check-ins con estado "Validado Manual" / "Validado QR"
-- ✅ Escáner QR para check-ins
+- ✅ Escáner QR para check-ins (60% viewport, tap-to-focus)
 - ✅ Validación manual de Badges
 - ✅ Configuración de Niveles y Badges
+- ✅ Overlay de confirmación de check-in con sonido (Web Audio API)
 
 ### Frontend - Versión Alumno
 - ✅ **Tarjeta de fidelización**:
@@ -50,6 +53,8 @@ Cada alumno tiene su propio **ciclo de evaluación** que:
   - Estadísticas (visitas, nivel, logros)
   - Progreso al siguiente nivel
   - "Últimos Logros" - Muestra últimos 6 badges completados
+  - **NUEVO**: Polling cada 3s para notificaciones de check-in en tiempo real
+  - **NUEVO**: Overlay de confirmación cuando admin valida check-in (con sonido)
 - ✅ **Página Mis Logros**:
   - Todos los badges en grid
   - Fondo **amarillo** para completados
@@ -62,6 +67,7 @@ Cada alumno tiene su propio **ciclo de evaluación** que:
 - `/api/auth/me` - GET (incluye cycle_info y nivel_info para alumnos)
 - `/api/checkins/` - POST (method: "manual")
 - `/api/checkins/qr` - POST (method: "qr")
+- `/api/notifications/last-checkin` - GET (para polling de confirmación en tiempo real)
 - `/api/levels/{level_id}/` - DELETE (recalcula niveles)
 - `/api/badges/` - CRUD
 - `/api/badges/award` - POST (validación manual)
