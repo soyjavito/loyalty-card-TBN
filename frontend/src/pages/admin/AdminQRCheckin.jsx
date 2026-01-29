@@ -149,9 +149,23 @@ export default function AdminQRCheckin() {
     setError(null);
   };
 
+  const handleCloseSuccessOverlay = () => {
+    setShowSuccessOverlay(false);
+    setSuccessData(null);
+  };
+
   return (
     <div className="min-h-screen bg-white" data-testid="admin-qr-checkin-page">
       <Navbar />
+
+      {/* Success Overlay */}
+      <CheckinSuccessOverlay
+        isVisible={showSuccessOverlay}
+        userName={successData?.userName}
+        userLevel={successData?.userLevel}
+        totalCheckins={successData?.totalCheckins}
+        onClose={handleCloseSuccessOverlay}
+      />
 
       <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="text-center mb-8">
