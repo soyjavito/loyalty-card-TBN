@@ -247,20 +247,33 @@ export default function AdminQRCheckin() {
               </div>
             ) : (
               <div className="space-y-4">
-                <div className="relative aspect-video bg-black rounded-lg overflow-hidden">
+                {/* Video scanner - 60% of viewport height */}
+                <div 
+                  className="relative bg-black rounded-2xl overflow-hidden mx-auto"
+                  style={{ height: '60vh', maxWidth: '100%' }}
+                  onClick={handleTapToFocus}
+                >
                   <video
                     ref={videoRef}
                     className="w-full h-full object-cover"
                     playsInline
+                    autoPlay
+                    muted
                   />
                   {/* Scan overlay */}
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <div className="w-64 h-64 border-2 border-white/50 rounded-lg">
+                    <div className="w-64 h-64 border-2 border-white/50 rounded-lg relative">
                       <div className="absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 border-white rounded-tl-lg" />
                       <div className="absolute top-0 right-0 w-8 h-8 border-t-4 border-r-4 border-white rounded-tr-lg" />
                       <div className="absolute bottom-0 left-0 w-8 h-8 border-b-4 border-l-4 border-white rounded-bl-lg" />
                       <div className="absolute bottom-0 right-0 w-8 h-8 border-b-4 border-r-4 border-white rounded-br-lg" />
                     </div>
+                  </div>
+                  {/* Tap to focus hint */}
+                  <div className="absolute bottom-4 left-0 right-0 text-center">
+                    <span className="bg-black/50 text-white text-xs px-3 py-1 rounded-full">
+                      Toca para enfocar
+                    </span>
                   </div>
                 </div>
                 <div className="flex justify-center">
