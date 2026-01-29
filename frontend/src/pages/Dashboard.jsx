@@ -1,8 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import LoyaltyCard from "../components/LoyaltyCard";
 import BadgeCard from "../components/BadgeCard";
+import CheckinSuccessOverlay from "../components/CheckinSuccessOverlay";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Skeleton } from "../components/ui/skeleton";
