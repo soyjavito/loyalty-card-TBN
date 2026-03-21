@@ -86,7 +86,35 @@ export default function AdminBadgeValidation() {
     setSelectedUser(null);
     setBadgeSearch("");
     setUserSearch("");
+    setAccionesAmount(1);
+    setUserBadgeProgress({});
     setShowValidateDialog(true);
+  };
+
+  // When user is selected, fetch their badge progress
+  const handleSelectUser = async (user) => {
+    setSelectedUser(user);
+    
+    const token = localStorage.getItem("session_token");
+    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+    
+    try {
+      const response = await fetch(`${API}/badges/user/${user.user_id}/progress`, {
+        credentials: "include",
+        headers,
+      });
+      if (response.ok) {
+        const data = await response.json();
+        // Convert array to object for easy lookup
+        const progressMap = {};
+        data.forEach(p => {
+          progressMap[p.badge_id] = p;
+        });
+        setUserBadgeProgress(progressMap);
+      }
+    } catch (error) {
+      console.error("Error fetching badge progress:", error);
+    }
   };
 
   const handleValidateBadge = async () => {
@@ -96,32 +124,72 @@ export default function AdminBadgeValidation() {
     }
 
     const token = localStorage.getItem("session_token");
-    try {
-      const response = await fetch(`${API}/badges/award`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        credentials: "include",
-        body: JSON.stringify({
-          user_id: selectedUser.user_id,
-          badge_id: selectedBadge.badge_id,
-        }),
-      });
+    
+    // Check if it's "acciones_acumuladas" type
+    if (selectedBadge.requisito_tipo === "acciones_acumuladas") {
+      try {
+        const response = await fetch(`${API}/badges/add-progress`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          credentials: "include",
+          body: JSON.stringify({
+            user_id: selectedUser.user_id,
+            badge_id: selectedBadge.badge_id,
+            amount: accionesAmount,
+          }),
+        });
 
-      if (response.ok) {
-        toast.success(`Badge "${selectedBadge.nombre}" otorgado a ${selectedUser.nombre} ${selectedUser.apellido}`);
-        setShowValidateDialog(false);
-        setSelectedBadge(null);
-        setSelectedUser(null);
-        fetchData();
-      } else {
-        const data = await response.json();
-        toast.error(data.detail || "Error al otorgar badge");
+        if (response.ok) {
+          const data = await response.json();
+          if (data.badge_earned) {
+            toast.success(`¡Badge "${selectedBadge.nombre}" completado y otorgado a ${selectedUser.nombre}!`);
+          } else {
+            toast.success(`+${accionesAmount} acciones registradas. Progreso: ${data.current_progress}/${selectedBadge.requisito_valor}`);
+          }
+          setShowValidateDialog(false);
+          setSelectedBadge(null);
+          setSelectedUser(null);
+          setAccionesAmount(1);
+          fetchData();
+        } else {
+          const data = await response.json();
+          toast.error(data.detail || "Error al registrar acciones");
+        }
+      } catch (error) {
+        toast.error("Error de conexión");
       }
-    } catch (error) {
-      toast.error("Error de conexión");
+    } else {
+      // Normal badge award
+      try {
+        const response = await fetch(`${API}/badges/award`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          credentials: "include",
+          body: JSON.stringify({
+            user_id: selectedUser.user_id,
+            badge_id: selectedBadge.badge_id,
+          }),
+        });
+
+        if (response.ok) {
+          toast.success(`Badge "${selectedBadge.nombre}" otorgado a ${selectedUser.nombre} ${selectedUser.apellido}`);
+          setShowValidateDialog(false);
+          setSelectedBadge(null);
+          setSelectedUser(null);
+          fetchData();
+        } else {
+          const data = await response.json();
+          toast.error(data.detail || "Error al otorgar badge");
+        }
+      } catch (error) {
+        toast.error("Error de conexión");
+      }
     }
   };
 
