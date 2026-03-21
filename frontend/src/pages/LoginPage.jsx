@@ -114,7 +114,19 @@ export default function LoginPage() {
         body: JSON.stringify(registerData),
       });
 
-      const data = await response.json();
+      // Get response as text first to avoid "body already read" issues
+      let data;
+      try {
+        const text = await response.text();
+        data = text ? JSON.parse(text) : {};
+      } catch (parseError) {
+        console.error("Error parsing response:", parseError);
+        if (response.status === 400) {
+          data = { detail: "Error en los datos. Verifica la información e intenta de nuevo." };
+        } else {
+          data = { detail: "Error al procesar la respuesta del servidor." };
+        }
+      }
 
       if (response.ok) {
         localStorage.setItem("user", JSON.stringify(data.user));
@@ -122,9 +134,13 @@ export default function LoginPage() {
         toast.success("¡Cuenta creada exitosamente!");
         navigate("/dashboard", { replace: true });
       } else {
-        toast.error(data.detail || "Error al crear cuenta. Intenta de nuevo.");
+        const errorMessage = typeof data.detail === 'string' 
+          ? data.detail 
+          : "Error al crear cuenta. Intenta de nuevo.";
+        toast.error(errorMessage);
       }
     } catch (error) {
+      console.error("Register error:", error);
       if (!navigator.onLine) {
         toast.error("Sin conexión a internet. Verifica tu conexión e intenta de nuevo.");
       } else {
