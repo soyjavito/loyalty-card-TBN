@@ -63,6 +63,8 @@ export default function AdminUsers() {
 
   useEffect(() => {
     fetchUsers();
+    fetchConfig();
+    fetchAllBadges();
   }, []);
 
   useEffect(() => {
@@ -79,6 +81,38 @@ export default function AdminUsers() {
       setFilteredUsers(users);
     }
   }, [searchQuery, users]);
+
+  const fetchConfig = async () => {
+    const token = localStorage.getItem("session_token");
+    try {
+      const response = await fetch(`${API}/config/`, {
+        credentials: "include",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setConfig(data);
+      }
+    } catch (error) {
+      console.error("Error fetching config:", error);
+    }
+  };
+
+  const fetchAllBadges = async () => {
+    const token = localStorage.getItem("session_token");
+    try {
+      const response = await fetch(`${API}/badges/`, {
+        credentials: "include",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setAllBadges(data);
+      }
+    } catch (error) {
+      console.error("Error fetching badges:", error);
+    }
+  };
 
   const fetchUsers = async () => {
     const token = localStorage.getItem("session_token");
