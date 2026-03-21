@@ -89,6 +89,20 @@ export default function BadgesPage() {
     if (badge.requisito_tipo === "nivel") {
       return user.nivel_actual >= badge.requisito_valor ? 100 : (user.nivel_actual / badge.requisito_valor) * 100;
     }
+    if (badge.requisito_tipo === "acciones_acumuladas") {
+      const progress = badgeProgress[badge.badge_id] || 0;
+      return Math.min((progress / badge.requisito_valor) * 100, 100);
+    }
+    return 0;
+  };
+
+  const getBadgeCurrentProgress = (badge) => {
+    if (badge.requisito_tipo === "checkins") {
+      return user?.total_checkins || 0;
+    }
+    if (badge.requisito_tipo === "acciones_acumuladas") {
+      return badgeProgress[badge.badge_id] || 0;
+    }
     return 0;
   };
 
@@ -101,6 +115,9 @@ export default function BadgesPage() {
     }
     if (badge.requisito_tipo === "dias_consecutivos") {
       return `Asistir ${badge.requisito_valor} días consecutivos`;
+    }
+    if (badge.requisito_tipo === "acciones_acumuladas") {
+      return `Completar ${badge.requisito_valor} acciones`;
     }
     if (badge.requisito_tipo === "custom") {
       return "Logro especial - validado manualmente";
