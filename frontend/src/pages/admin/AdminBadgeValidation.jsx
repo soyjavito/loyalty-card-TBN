@@ -404,7 +404,7 @@ export default function AdminBadgeValidation() {
                           className={`w-full p-3 flex items-center gap-3 hover:bg-muted/50 transition-colors border-b last:border-b-0 text-left ${
                             isSelected ? "bg-black text-white hover:bg-black" : ""
                           }`}
-                          onClick={() => setSelectedUser(user)}
+                          onClick={() => handleSelectUser(user)}
                           data-testid={`select-user-${user.user_id}`}
                         >
                           <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
@@ -425,6 +425,54 @@ export default function AdminBadgeValidation() {
                 </div>
               </div>
             </div>
+
+            {/* Acciones Acumuladas Input */}
+            {selectedBadge?.requisito_tipo === "acciones_acumuladas" && selectedUser && (
+              <Card className="bg-blue-50 border-blue-200">
+                <CardContent className="p-4">
+                  <Label className="text-sm font-semibold mb-3 block flex items-center gap-2">
+                    <Plus className="w-4 h-4" />
+                    3. Registrar Acciones
+                  </Label>
+                  
+                  {/* Progress bar if user has progress */}
+                  {userBadgeProgress[selectedBadge.badge_id] && (
+                    <div className="mb-4">
+                      <div className="flex justify-between text-sm mb-1">
+                        <span>Progreso actual</span>
+                        <span className="font-medium">
+                          {userBadgeProgress[selectedBadge.badge_id].current_progress} / {selectedBadge.requisito_valor}
+                        </span>
+                      </div>
+                      <Progress 
+                        value={(userBadgeProgress[selectedBadge.badge_id].current_progress / selectedBadge.requisito_valor) * 100} 
+                        className="h-2"
+                      />
+                    </div>
+                  )}
+                  
+                  <div className="flex items-center gap-4">
+                    <div className="flex-1">
+                      <Label className="text-xs text-muted-foreground mb-1 block">Cantidad de acciones a registrar</Label>
+                      <Input
+                        type="number"
+                        min="1"
+                        value={accionesAmount}
+                        onChange={(e) => setAccionesAmount(Math.max(1, parseInt(e.target.value) || 1))}
+                        className="text-lg font-bold text-center"
+                        data-testid="acciones-amount-input"
+                      />
+                    </div>
+                    <div className="text-center">
+                      <p className="text-xs text-muted-foreground">Nuevo progreso</p>
+                      <p className="text-xl font-bold text-blue-600">
+                        {(userBadgeProgress[selectedBadge.badge_id]?.current_progress || 0) + accionesAmount} / {selectedBadge.requisito_valor}
+                      </p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
 
             {/* Selection Summary */}
             {(selectedBadge || selectedUser) && (
