@@ -1231,6 +1231,21 @@ async def get_user_badge_progress(user_id: str, request: Request):
     
     return progress_list
 
+@badges_router.get("/my-progress")
+async def get_my_badge_progress(request: Request):
+    """
+    Get badge progress for current user (for acciones_acumuladas type badges)
+    """
+    user = await get_current_user(request)
+    
+    # Get all progress records for this user
+    progress_list = await db.badge_progress.find(
+        {"user_id": user["user_id"]},
+        {"_id": 0}
+    ).to_list(1000)
+    
+    return progress_list
+
 @badges_router.post("/add-progress")
 async def add_badge_progress(data: dict, request: Request):
     """
