@@ -304,6 +304,7 @@ export default function AdminBadgeValidation() {
                           {badge.requisito_tipo === "checkins" ? "Check-ins" :
                            badge.requisito_tipo === "nivel" ? "Nivel" :
                            badge.requisito_tipo === "dias_consecutivos" ? "Días consecutivos" :
+                           badge.requisito_tipo === "acciones_acumuladas" ? "Acciones acumuladas" :
                            "Personalizado"}
                         </span>
                       </TableCell>
