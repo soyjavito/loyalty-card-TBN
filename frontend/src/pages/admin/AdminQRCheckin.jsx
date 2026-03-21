@@ -197,6 +197,7 @@ export default function AdminQRCheckin() {
         setShowErrorOverlay(true);
       }
     } catch (err) {
+      console.error("Network error:", err);
       setErrorMessage("Error de conexión con el servidor");
       setShowErrorOverlay(true);
     }
