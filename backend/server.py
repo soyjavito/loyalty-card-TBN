@@ -1216,6 +1216,110 @@ async def award_badge(data: dict, request: Request):
     
     return user_badge
 
+@badges_router.get("/user/{user_id}/progress")
+async def get_user_badge_progress(user_id: str, request: Request):
+    """
+    Get badge progress for a user (for acciones_acumuladas type badges)
+    """
+    await require_admin(request)
+    
+    # Get all progress records for this user
+    progress_list = await db.badge_progress.find(
+        {"user_id": user_id},
+        {"_id": 0}
+    ).to_list(1000)
+    
+    return progress_list
+
+@badges_router.post("/add-progress")
+async def add_badge_progress(data: dict, request: Request):
+    """
+    Add progress to a badge (for acciones_acumuladas type badges)
+    """
+    admin = await require_admin(request)
+    
+    user_id = data.get("user_id")
+    badge_id = data.get("badge_id")
+    amount = data.get("amount", 1)
+    
+    if not user_id or not badge_id:
+        raise HTTPException(status_code=400, detail="user_id y badge_id requeridos")
+    
+    if amount < 1:
+        raise HTTPException(status_code=400, detail="La cantidad debe ser al menos 1")
+    
+    # Check if badge exists and is acciones_acumuladas type
+    badge = await db.badges.find_one({"badge_id": badge_id}, {"_id": 0})
+    if not badge:
+        raise HTTPException(status_code=404, detail="Badge no encontrado")
+    
+    if badge.get("requisito_tipo") != "acciones_acumuladas":
+        raise HTTPException(status_code=400, detail="Este badge no es de tipo 'acciones acumuladas'")
+    
+    # Check if already earned
+    existing_badge = await db.user_badges.find_one({"user_id": user_id, "badge_id": badge_id}, {"_id": 0})
+    if existing_badge:
+        raise HTTPException(status_code=400, detail="El usuario ya tiene este badge")
+    
+    # Get or create progress record
+    progress = await db.badge_progress.find_one(
+        {"user_id": user_id, "badge_id": badge_id},
+        {"_id": 0}
+    )
+    
+    if progress:
+        new_progress = progress["current_progress"] + amount
+        await db.badge_progress.update_one(
+            {"user_id": user_id, "badge_id": badge_id},
+            {"$set": {
+                "current_progress": new_progress,
+                "updated_at": datetime.now(timezone.utc).isoformat()
+            }}
+        )
+    else:
+        new_progress = amount
+        await db.badge_progress.insert_one({
+            "progress_id": f"prog_{uuid.uuid4().hex[:12]}",
+            "user_id": user_id,
+            "badge_id": badge_id,
+            "current_progress": new_progress,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        })
+    
+    # Check if badge is now complete
+    badge_earned = False
+    if new_progress >= badge.get("requisito_valor", 1):
+        # Award the badge
+        user_badge = {
+            "user_badge_id": f"ub_{uuid.uuid4().hex[:12]}",
+            "user_id": user_id,
+            "badge_id": badge_id,
+            "earned_at": datetime.now(timezone.utc).isoformat(),
+            "validated_by": admin["user_id"]
+        }
+        await db.user_badges.insert_one(user_badge)
+        
+        # Create notification
+        notification = {
+            "notification_id": f"notif_{uuid.uuid4().hex[:12]}",
+            "user_id": user_id,
+            "tipo": "badge",
+            "mensaje": f"¡Has completado el badge '{badge['nombre']}'!",
+            "leido": False,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.notifications.insert_one(notification)
+        badge_earned = True
+    
+    return {
+        "user_id": user_id,
+        "badge_id": badge_id,
+        "current_progress": new_progress,
+        "required": badge.get("requisito_valor", 1),
+        "badge_earned": badge_earned
+    }
+
 # ==================== CONFIG ROUTES ====================
 
 @config_router.get("/", response_model=ConfigResponse)
