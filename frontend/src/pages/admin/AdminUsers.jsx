@@ -545,6 +545,164 @@ export default function AdminUsers() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+
+        {/* User Details Dialog */}
+        <Dialog open={showDetailsDialog} onOpenChange={setShowDetailsDialog}>
+          <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Detalles del Alumno</DialogTitle>
+              <DialogDescription>
+                Información completa del alumno
+              </DialogDescription>
+            </DialogHeader>
+            
+            {selectedUserDetails && (
+              <div className="space-y-6">
+                {/* User Info */}
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <div>
+                    <p className="text-xs text-muted-foreground uppercase">Nombre</p>
+                    <p className="font-medium">{selectedUserDetails.nombre} {selectedUserDetails.apellido}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground uppercase">No. Socio</p>
+                    <p className="font-mono">{selectedUserDetails.numero_socio}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground uppercase">Email</p>
+                    <p className="text-sm">{selectedUserDetails.email}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground uppercase">Teléfono</p>
+                    <p className="text-sm">{selectedUserDetails.telefono || "-"}</p>
+                  </div>
+                </div>
+
+                {/* Stats */}
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <Card>
+                    <CardContent className="p-4 text-center">
+                      <p className="text-2xl font-bold">{selectedUserDetails.nivel_nombre || `Nivel ${selectedUserDetails.nivel_actual}`}</p>
+                      <p className="text-xs text-muted-foreground">Nivel Actual</p>
+                    </CardContent>
+                  </Card>
+                  <Card>
+                    <CardContent className="p-4 text-center">
+                      <p className="text-2xl font-bold">{selectedUserDetails.total_checkins || 0}</p>
+                      <p className="text-xs text-muted-foreground">Visitas Totales</p>
+                    </CardContent>
+                  </Card>
+                  <Card>
+                    <CardContent className="p-4 text-center">
+                      <p className="text-2xl font-bold">{selectedUserDetails.checkins_periodo || 0}</p>
+                      <p className="text-xs text-muted-foreground">Visitas Período</p>
+                    </CardContent>
+                  </Card>
+                  <Card>
+                    <CardContent className="p-4 text-center">
+                      <p className="text-2xl font-bold">{userBadges.length || 0}</p>
+                      <p className="text-xs text-muted-foreground">Badges</p>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Dates */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="p-4 bg-muted rounded-lg">
+                    <div className="flex items-center gap-2 mb-1">
+                      <Calendar className="w-4 h-4" />
+                      <p className="text-sm font-medium">Fecha de Alta</p>
+                    </div>
+                    <p className="text-lg">{formatDate(selectedUserDetails.created_at)}</p>
+                  </div>
+                  <div className="p-4 bg-muted rounded-lg">
+                    <div className="flex items-center gap-2 mb-1">
+                      <Calendar className="w-4 h-4" />
+                      <p className="text-sm font-medium">Próximo Corte</p>
+                    </div>
+                    <p className="text-lg">{getNextCutDate(selectedUserDetails)}</p>
+                  </div>
+                </div>
+
+                {/* Badges */}
+                <div>
+                  <h3 className="font-semibold mb-3 flex items-center gap-2">
+                    <Award className="w-5 h-5" />
+                    Badges Obtenidos ({userBadges.length})
+                  </h3>
+                  {userBadges.length === 0 ? (
+                    <p className="text-muted-foreground text-sm">Sin badges obtenidos aún</p>
+                  ) : (
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                      {userBadges.map((ub) => {
+                        const badge = allBadges.find(b => b.badge_id === ub.badge_id) || {};
+                        const IconComponent = Icons[badge.icono] || Icons.Award;
+                        const isCustomIcon = badge.icono_tipo === "custom";
+                        return (
+                          <div key={ub.badge_id} className="p-3 bg-yellow-50 border border-yellow-200 rounded-lg flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-full bg-yellow-400 text-white flex items-center justify-center overflow-hidden">
+                              {isCustomIcon ? (
+                                <img src={badge.icono} alt={badge.nombre} className="w-6 h-6 object-contain" />
+                              ) : (
+                                <IconComponent className="w-5 h-5" />
+                              )}
+                            </div>
+                            <div>
+                              <p className="font-medium text-sm">{badge.nombre || "Badge"}</p>
+                              <p className="text-xs text-muted-foreground">{formatDate(ub.earned_at)}</p>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {/* Check-ins History */}
+                <div>
+                  <h3 className="font-semibold mb-3 flex items-center gap-2">
+                    <CheckCircle2 className="w-5 h-5" />
+                    Historial de Check-ins (Últimos 20)
+                  </h3>
+                  {userCheckins.length === 0 ? (
+                    <p className="text-muted-foreground text-sm">Sin check-ins registrados</p>
+                  ) : (
+                    <div className="border rounded-lg max-h-60 overflow-y-auto">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Fecha</TableHead>
+                            <TableHead>Método</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {userCheckins.map((checkin) => (
+                            <TableRow key={checkin.checkin_id}>
+                              <TableCell>{formatDateTime(checkin.created_at)}</TableCell>
+                              <TableCell>
+                                <span className={`px-2 py-1 rounded-full text-xs ${
+                                  checkin.method === "qr" ? "bg-blue-100 text-blue-800" : "bg-green-100 text-green-800"
+                                }`}>
+                                  {checkin.method === "qr" ? "QR" : "Manual"}
+                                </span>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            <DialogFooter>
+              <Button onClick={() => setShowDetailsDialog(false)}>
+                Cerrar
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </main>
     </div>
   );
