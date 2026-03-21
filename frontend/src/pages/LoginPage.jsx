@@ -60,13 +60,21 @@ export default function LoginPage() {
         body: JSON.stringify({ email: loginEmail, password: loginPassword }),
       });
 
+      // Clone response to avoid "body already read" issues
+      const responseClone = response.clone();
+      
       let data;
       try {
-        data = await response.json();
+        data = await responseClone.json();
       } catch (jsonError) {
         console.error("Error parsing JSON:", jsonError);
-        toast.error("Error al procesar la respuesta del servidor.");
-        return;
+        // Try with original response as fallback
+        try {
+          data = await response.json();
+        } catch {
+          toast.error("Error al procesar la respuesta del servidor.");
+          return;
+        }
       }
 
       if (response.ok) {
