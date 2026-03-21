@@ -126,10 +126,16 @@ export default function AdminCheckins() {
         fetchData();
       } else {
         const data = await response.json();
-        toast.error(data.detail || "Error al registrar check-in");
+        // Show error overlay with the specific error message
+        setErrorMessage(data.detail || "Error al registrar check-in");
+        setShowErrorOverlay(true);
+        setShowCreateDialog(false);
+        setSelectedUserId("");
       }
     } catch (error) {
-      toast.error("Error de conexión");
+      setErrorMessage("Error de conexión con el servidor");
+      setShowErrorOverlay(true);
+      setShowCreateDialog(false);
     }
   };
 
