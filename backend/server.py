@@ -54,7 +54,7 @@ class UserCreate(BaseModel):
     nombre: str
     apellido: str
     email: EmailStr
-    telefono: str
+    telefono: Optional[str] = None
     password: Optional[str] = None
 
 class UserLogin(BaseModel):
