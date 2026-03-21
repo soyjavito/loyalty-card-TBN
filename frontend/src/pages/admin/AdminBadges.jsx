@@ -164,6 +164,7 @@ export default function AdminBadges() {
       case "checkins": return "Check-ins";
       case "nivel": return "Nivel";
       case "dias_consecutivos": return "Días consecutivos";
+      case "acciones_acumuladas": return "Acciones acumuladas";
       case "custom": return "Personalizado";
       default: return tipo;
     }
