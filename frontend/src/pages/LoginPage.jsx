@@ -68,10 +68,18 @@ export default function LoginPage() {
         toast.success("¡Bienvenido!");
         navigate("/dashboard", { replace: true });
       } else {
-        toast.error(data.detail || "Credenciales inválidas");
+        // Show specific error message from backend
+        toast.error(data.detail || "Error al iniciar sesión. Intenta de nuevo.");
       }
     } catch (error) {
-      toast.error("Error de conexión");
+      // Check if it's a network error
+      if (!navigator.onLine) {
+        toast.error("Sin conexión a internet. Verifica tu conexión e intenta de nuevo.");
+      } else if (error.name === "TypeError" && error.message.includes("fetch")) {
+        toast.error("No se puede conectar con el servidor. Intenta más tarde.");
+      } else {
+        toast.error("Error de conexión. Verifica tu internet e intenta de nuevo.");
+      }
     } finally {
       setIsLoading(false);
     }
