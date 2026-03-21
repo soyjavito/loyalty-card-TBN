@@ -192,12 +192,13 @@ export default function AdminQRCheckin() {
         setLastCheckin(data);
         fetchRecentCheckins();
       } else {
-        setError(data.detail || "Error al registrar check-in");
-        toast.error(data.detail || "Error al registrar check-in");
+        // Show error overlay with specific message
+        setErrorMessage(data.detail || "Error al registrar check-in");
+        setShowErrorOverlay(true);
       }
     } catch (err) {
-      setError("Error de conexión");
-      toast.error("Error de conexión");
+      setErrorMessage("Error de conexión con el servidor");
+      setShowErrorOverlay(true);
     }
   };
 
