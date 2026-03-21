@@ -768,6 +768,24 @@ async def create_checkin(checkin: CheckInCreate, request: Request):
     if not user:
         raise HTTPException(status_code=404, detail="Usuario no encontrado")
     
+    # Check if user already has a check-in today (limit 1 per day)
+    today_start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    today_end = today_start + timedelta(days=1)
+    
+    existing_checkin_today = await db.checkins.find_one({
+        "user_id": checkin.user_id,
+        "created_at": {
+            "$gte": today_start.isoformat(),
+            "$lt": today_end.isoformat()
+        }
+    })
+    
+    if existing_checkin_today:
+        raise HTTPException(
+            status_code=400, 
+            detail="Este usuario ya tiene un check-in registrado hoy. Solo se permite 1 check-in por día."
+        )
+    
     # First check if user's cycle needs to be evaluated/reset
     cycle_check = await check_user_cycle_and_level(user)
     if cycle_check["changed"]:
