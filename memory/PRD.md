@@ -41,10 +41,14 @@ Cada alumno tiene su propio **ciclo de evaluación** que:
 
 ### Frontend - Versión Admin
 - ✅ Dashboard con estadísticas
-- ✅ Gestión de Alumnos (con columna Badges y Nivel nombre)
+- ✅ Gestión de Alumnos:
+  - **Fecha de Alta** y **Próximo Corte** en tabla
+  - **Botón "Detalles"** para ver info completa del alumno (check-ins, badges)
 - ✅ Check-ins con estado "Validado Manual" / "Validado QR"
+- ✅ **Límite de 1 check-in por día** con overlay de error en rojo
 - ✅ Escáner QR para check-ins (60% viewport, tap-to-focus)
 - ✅ Validación manual de Badges
+- ✅ **Tipo de badge "Acciones acumuladas"** con registro manual de progreso
 - ✅ Configuración de Niveles y Badges
 - ✅ Overlay de confirmación de check-in con sonido (Web Audio API)
 
@@ -57,7 +61,7 @@ Cada alumno tiene su propio **ciclo de evaluación** que:
   - Descripción configurable en el reverso
 - ✅ **Dashboard**:
   - **"Visitas del Período"** grande + "Total histórico" pequeño abajo
-  - Progreso al siguiente nivel
+  - Progreso al siguiente nivel (basado en visitas del período)
   - "Últimos Logros" - Muestra últimos 6 badges completados
   - **Polling cada 3s para notificaciones de check-in en tiempo real**
   - **Overlay verde de confirmación cuando admin valida check-in (con sonido)**
@@ -67,7 +71,7 @@ Cada alumno tiene su propio **ciclo de evaluación** que:
   - Fondo **blanco** para pendientes
   - Popup con requisitos del logro
   - Fecha de obtención para completados
-  - Barra de progreso para pendientes
+  - Barra de progreso para pendientes (incluye tipo "acciones acumuladas")
 
 ### Tipografías
 - ✅ **Kinetika Bold**: Títulos (h1, h2, h3, etc.)
@@ -76,13 +80,17 @@ Cada alumno tiene su propio **ciclo de evaluación** que:
 
 ## API Endpoints
 - `/api/auth/me` - GET (incluye cycle_info y nivel_info para alumnos)
-- `/api/checkins/` - POST (method: "manual")
-- `/api/checkins/qr` - POST (method: "qr")
+- `/api/checkins/` - POST (method: "manual", límite 1/día)
+- `/api/checkins/qr` - POST (method: "qr", límite 1/día)
 - `/api/notifications/last-checkin` - GET (para polling de confirmación en tiempo real)
 - `/api/levels/{level_id}/` - DELETE (recalcula niveles)
 - `/api/badges/` - CRUD
 - `/api/badges/award` - POST (validación manual)
+- `/api/badges/add-progress` - POST (para badges tipo "acciones_acumuladas")
 - `/api/badges/user/{user_id}` - GET
+- `/api/badges/user/{user_id}/progress` - GET (progreso de acciones)
+- `/api/badges/my-progress` - GET (progreso del alumno actual)
+- `/api/stats/recalculate-levels` - POST (recalcular niveles de todos los alumnos)
 
 ## Credenciales de Prueba
 - **Admin**: admin@pilates.studio / admin123
