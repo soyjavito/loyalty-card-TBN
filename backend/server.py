@@ -478,10 +478,19 @@ async def check_and_award_badges(user_id: str):
 async def register(user: UserCreate, response: Response):
     existing = await db.users.find_one({"email": user.email}, {"_id": 0})
     if existing:
-        raise HTTPException(status_code=400, detail="El email ya está registrado")
+        raise HTTPException(
+            status_code=400, 
+            detail="Este correo ya está registrado. ¿Quizás quieres iniciar sesión?"
+        )
     
     if not user.password:
-        raise HTTPException(status_code=400, detail="Se requiere contraseña")
+        raise HTTPException(status_code=400, detail="La contraseña es requerida.")
+    
+    if len(user.password) < 6:
+        raise HTTPException(
+            status_code=400, 
+            detail="La contraseña debe tener al menos 6 caracteres."
+        )
     
     user_id = f"user_{uuid.uuid4().hex[:12]}"
     numero_socio = generate_socio_number()
