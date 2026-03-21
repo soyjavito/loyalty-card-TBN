@@ -343,13 +343,14 @@ export default function AdminUsers() {
 
         {/* Users table */}
         <Card>
-          <CardContent className="p-0">
+          <CardContent className="p-0 overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Alumno</TableHead>
                   <TableHead>No. Socio</TableHead>
-                  <TableHead>Teléfono</TableHead>
+                  <TableHead>Fecha Alta</TableHead>
+                  <TableHead>Próximo Corte</TableHead>
                   <TableHead>Nivel</TableHead>
                   <TableHead>Visitas</TableHead>
                   <TableHead>Badges</TableHead>
@@ -360,13 +361,17 @@ export default function AdminUsers() {
                 {filteredUsers.map((user) => (
                   <TableRow key={user.user_id} data-testid={`user-row-${user.user_id}`}>
                     <TableCell>
-                      <div>
+                      <button 
+                        className="text-left hover:underline"
+                        onClick={() => handleViewDetails(user)}
+                      >
                         <p className="font-medium">{user.nombre} {user.apellido}</p>
                         <p className="text-sm text-muted-foreground">{user.email}</p>
-                      </div>
+                      </button>
                     </TableCell>
                     <TableCell className="font-mono text-sm">{user.numero_socio}</TableCell>
-                    <TableCell className="text-sm">{user.telefono || "-"}</TableCell>
+                    <TableCell className="text-sm">{formatDate(user.created_at)}</TableCell>
+                    <TableCell className="text-sm">{getNextCutDate(user)}</TableCell>
                     <TableCell>
                       <span className="px-2 py-1 rounded-full bg-muted text-sm">
                         {user.nivel_nombre || `Nivel ${user.nivel_actual}`}
@@ -387,6 +392,10 @@ export default function AdminUsers() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => handleViewDetails(user)}>
+                            <Info className="w-4 h-4 mr-2" />
+                            Detalles
+                          </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => setEditingUser(user)}>
                             <Edit className="w-4 h-4 mr-2" />
                             Editar
