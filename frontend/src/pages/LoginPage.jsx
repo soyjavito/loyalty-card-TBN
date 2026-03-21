@@ -60,7 +60,14 @@ export default function LoginPage() {
         body: JSON.stringify({ email: loginEmail, password: loginPassword }),
       });
 
-      const data = await response.json();
+      let data;
+      try {
+        data = await response.json();
+      } catch (jsonError) {
+        console.error("Error parsing JSON:", jsonError);
+        toast.error("Error al procesar la respuesta del servidor.");
+        return;
+      }
 
       if (response.ok) {
         localStorage.setItem("user", JSON.stringify(data.user));
@@ -69,9 +76,13 @@ export default function LoginPage() {
         navigate("/dashboard", { replace: true });
       } else {
         // Show specific error message from backend
-        toast.error(data.detail || "Error al iniciar sesión. Intenta de nuevo.");
+        const errorMessage = typeof data.detail === 'string' 
+          ? data.detail 
+          : "Error al iniciar sesión. Intenta de nuevo.";
+        toast.error(errorMessage);
       }
     } catch (error) {
+      console.error("Login error:", error);
       // Check if it's a network error
       if (!navigator.onLine) {
         toast.error("Sin conexión a internet. Verifica tu conexión e intenta de nuevo.");
