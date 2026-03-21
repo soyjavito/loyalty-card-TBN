@@ -4,6 +4,7 @@ import { Card, CardContent } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
+import { Progress } from "../../components/ui/progress";
 import {
   Table,
   TableBody,
@@ -21,7 +22,7 @@ import {
   DialogDescription,
 } from "../../components/ui/dialog";
 import { toast } from "sonner";
-import { Search, Award, CheckCircle2, User } from "lucide-react";
+import { Search, Award, CheckCircle2, User, Plus } from "lucide-react";
 import * as Icons from "lucide-react";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -30,6 +31,7 @@ export default function AdminBadgeValidation() {
   const [badges, setBadges] = useState([]);
   const [users, setUsers] = useState([]);
   const [userBadges, setUserBadges] = useState([]);
+  const [userBadgeProgress, setUserBadgeProgress] = useState({});
   const [isLoading, setIsLoading] = useState(true);
   const [showValidateDialog, setShowValidateDialog] = useState(false);
   
@@ -38,6 +40,7 @@ export default function AdminBadgeValidation() {
   const [selectedUser, setSelectedUser] = useState(null);
   const [badgeSearch, setBadgeSearch] = useState("");
   const [userSearch, setUserSearch] = useState("");
+  const [accionesAmount, setAccionesAmount] = useState(1);
 
   useEffect(() => {
     fetchData();
