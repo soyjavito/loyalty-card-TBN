@@ -125,14 +125,22 @@ export default function AdminCheckins() {
         setSelectedUserId("");
         fetchData();
       } else {
-        const data = await response.json();
+        // Try to parse error response
+        let errorMsg = "Error al registrar check-in";
+        try {
+          const data = await response.json();
+          errorMsg = data.detail || errorMsg;
+        } catch (parseError) {
+          console.error("Error parsing response:", parseError);
+        }
         // Show error overlay with the specific error message
-        setErrorMessage(data.detail || "Error al registrar check-in");
+        setErrorMessage(errorMsg);
         setShowErrorOverlay(true);
         setShowCreateDialog(false);
         setSelectedUserId("");
       }
     } catch (error) {
+      console.error("Network error:", error);
       setErrorMessage("Error de conexión con el servidor");
       setShowErrorOverlay(true);
       setShowCreateDialog(false);
