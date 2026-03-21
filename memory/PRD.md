@@ -18,16 +18,21 @@ Cada alumno tiene su propio **ciclo de evaluación** que:
 2. **Mantener nivel**: Si al finalizar período cumple `checkins_requeridos`
 3. **Degradar (automático)**: Si no cumple al finalizar período
 
+### Restricción de Check-ins
+- **Máximo 1 check-in por día** por usuario (manual o QR)
+
 ### Al Eliminar un Nivel
 - Se recalcula el nivel de TODOS los alumnos basándose en sus `checkins_periodo`
 - Los niveles restantes se reordenan consecutivamente
 
-## What's Been Implemented (Jan 29, 2026)
+## What's Been Implemented (Mar 21, 2026)
 
 ### Backend (FastAPI + MongoDB)
 - ✅ Auth con JWT + Google OAuth
 - ✅ Sistema automático de ciclos y niveles
 - ✅ Check-ins manuales y por QR (con etiqueta "Validado Manual" / "Validado QR")
+- ✅ **Límite de 1 check-in por día por usuario**
+- ✅ **Endpoint POST /api/stats/recalculate-levels** para recalcular niveles de todos los alumnos
 - ✅ Badges CRUD con validación manual
 - ✅ DELETE /api/levels/ recalcula niveles de todos los alumnos
 - ✅ Notificaciones automáticas
