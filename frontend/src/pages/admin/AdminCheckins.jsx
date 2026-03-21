@@ -156,6 +156,11 @@ export default function AdminCheckins() {
     setSuccessData(null);
   };
 
+  const handleCloseErrorOverlay = () => {
+    setShowErrorOverlay(false);
+    setErrorMessage("");
+  };
+
   return (
     <div className="min-h-screen bg-white" data-testid="admin-checkins-page">
       <Navbar />
@@ -167,6 +172,13 @@ export default function AdminCheckins() {
         userLevel={successData?.userLevel}
         totalCheckins={successData?.totalCheckins}
         onClose={handleCloseSuccessOverlay}
+      />
+
+      {/* Error Overlay */}
+      <CheckinErrorOverlay
+        isVisible={showErrorOverlay}
+        errorMessage={errorMessage}
+        onClose={handleCloseErrorOverlay}
       />
       
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
