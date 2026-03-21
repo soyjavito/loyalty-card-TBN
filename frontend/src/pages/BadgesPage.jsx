@@ -14,6 +14,7 @@ export default function BadgesPage() {
   const [user, setUser] = useState(null);
   const [badges, setBadges] = useState([]);
   const [userBadges, setUserBadges] = useState([]);
+  const [badgeProgress, setBadgeProgress] = useState({});
   const [isLoading, setIsLoading] = useState(true);
   const [selectedBadge, setSelectedBadge] = useState(null);
 
@@ -43,6 +44,20 @@ export default function BadgesPage() {
         if (userBadgesResponse.ok) {
           const userBadgesData = await userBadgesResponse.json();
           setUserBadges(userBadgesData);
+        }
+        
+        // Fetch badge progress for acciones_acumuladas type badges
+        const progressResponse = await fetch(`${API}/badges/my-progress`, {
+          credentials: "include",
+          headers,
+        });
+        if (progressResponse.ok) {
+          const progressData = await progressResponse.json();
+          const progressMap = {};
+          progressData.forEach(p => {
+            progressMap[p.badge_id] = p.current_progress;
+          });
+          setBadgeProgress(progressMap);
         }
       }
 
