@@ -60,20 +60,18 @@ export default function LoginPage() {
         body: JSON.stringify({ email: loginEmail, password: loginPassword }),
       });
 
-      // Clone response to avoid "body already read" issues
-      const responseClone = response.clone();
-      
+      // Get response as text first to avoid "body already read" issues
       let data;
       try {
-        data = await responseClone.json();
-      } catch (jsonError) {
-        console.error("Error parsing JSON:", jsonError);
-        // Try with original response as fallback
-        try {
-          data = await response.json();
-        } catch {
-          toast.error("Error al procesar la respuesta del servidor.");
-          return;
+        const text = await response.text();
+        data = text ? JSON.parse(text) : {};
+      } catch (parseError) {
+        console.error("Error parsing response:", parseError);
+        // If parsing fails, create a generic error based on status
+        if (response.status === 401) {
+          data = { detail: "Credenciales inválidas. Verifica tu email y contraseña." };
+        } else {
+          data = { detail: "Error al procesar la respuesta del servidor." };
         }
       }
 
@@ -94,7 +92,7 @@ export default function LoginPage() {
       // Check if it's a network error
       if (!navigator.onLine) {
         toast.error("Sin conexión a internet. Verifica tu conexión e intenta de nuevo.");
-      } else if (error.name === "TypeError" && error.message.includes("fetch")) {
+      } else if (error.message && error.message.includes("Failed to fetch")) {
         toast.error("No se puede conectar con el servidor. Intenta más tarde.");
       } else {
         toast.error("Error de conexión. Verifica tu internet e intenta de nuevo.");
