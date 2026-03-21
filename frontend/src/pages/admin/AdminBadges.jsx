@@ -359,9 +359,15 @@ export default function AdminBadges() {
                       <SelectItem value="checkins">Check-ins</SelectItem>
                       <SelectItem value="nivel">Nivel</SelectItem>
                       <SelectItem value="dias_consecutivos">Días consecutivos</SelectItem>
+                      <SelectItem value="acciones_acumuladas">Acciones acumuladas</SelectItem>
                       <SelectItem value="custom">Personalizado</SelectItem>
                     </SelectContent>
                   </Select>
+                  {formData.requisito_tipo === "acciones_acumuladas" && (
+                    <p className="text-xs text-muted-foreground">
+                      Las acciones se registrarán manualmente desde "Validar Badges"
+                    </p>
+                  )}
                 </div>
                 <div className="space-y-2">
                   <Label>Valor Requisito</Label>
