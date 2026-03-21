@@ -525,12 +525,27 @@ async def register(user: UserCreate, response: Response):
 
 @auth_router.post("/login")
 async def login(credentials: UserLogin, response: Response):
+    # Check if user exists
     user = await db.users.find_one({"email": credentials.email}, {"_id": 0})
     if not user:
-        raise HTTPException(status_code=401, detail="Credenciales inválidas")
+        raise HTTPException(
+            status_code=401, 
+            detail="Usuario no registrado. Verifica que el correo sea correcto."
+        )
     
-    if not user.get("password_hash") or not verify_password(credentials.password, user["password_hash"]):
-        raise HTTPException(status_code=401, detail="Credenciales inválidas")
+    # Check if user has password (might be Google OAuth user)
+    if not user.get("password_hash"):
+        raise HTTPException(
+            status_code=401, 
+            detail="Esta cuenta fue creada con Google. Usa 'Iniciar con Google' para acceder."
+        )
+    
+    # Verify password
+    if not verify_password(credentials.password, user["password_hash"]):
+        raise HTTPException(
+            status_code=401, 
+            detail="Contraseña incorrecta. Verifica e intenta de nuevo."
+        )
     
     token = create_jwt_token(user["user_id"], user["email"], user["role"])
     response.set_cookie(
