@@ -105,10 +105,14 @@ export default function LoginPage() {
         toast.success("¡Cuenta creada exitosamente!");
         navigate("/dashboard", { replace: true });
       } else {
-        toast.error(data.detail || "Error al crear cuenta");
+        toast.error(data.detail || "Error al crear cuenta. Intenta de nuevo.");
       }
     } catch (error) {
-      toast.error("Error de conexión");
+      if (!navigator.onLine) {
+        toast.error("Sin conexión a internet. Verifica tu conexión e intenta de nuevo.");
+      } else {
+        toast.error("Error de conexión. Verifica tu internet e intenta de nuevo.");
+      }
     } finally {
       setIsLoading(false);
     }
