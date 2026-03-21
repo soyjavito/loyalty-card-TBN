@@ -18,6 +18,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  DialogDescription,
 } from "../../components/ui/dialog";
 import {
   Select,
@@ -33,7 +34,8 @@ import {
   DropdownMenuTrigger,
 } from "../../components/ui/dropdown-menu";
 import { toast } from "sonner";
-import { Search, MoreHorizontal, UserPlus, Trash2, Edit, Eye, EyeOff, Award } from "lucide-react";
+import { Search, MoreHorizontal, UserPlus, Trash2, Edit, Eye, EyeOff, Award, Calendar, Info, CheckCircle2 } from "lucide-react";
+import * as Icons from "lucide-react";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -45,6 +47,12 @@ export default function AdminUsers() {
   const [editingUser, setEditingUser] = useState(null);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [showDetailsDialog, setShowDetailsDialog] = useState(false);
+  const [selectedUserDetails, setSelectedUserDetails] = useState(null);
+  const [userCheckins, setUserCheckins] = useState([]);
+  const [userBadges, setUserBadges] = useState([]);
+  const [allBadges, setAllBadges] = useState([]);
+  const [config, setConfig] = useState(null);
   const [newUser, setNewUser] = useState({
     nombre: "",
     apellido: "",
