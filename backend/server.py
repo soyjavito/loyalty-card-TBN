@@ -1772,6 +1772,103 @@ async def get_admin_dashboard_stats(request: Request):
         }
     }
 
+@stats_router.post("/recalculate-levels")
+async def recalculate_all_user_levels(request: Request):
+    """
+    Recalculate checkins_periodo and nivel_actual for all alumnos based on their actual check-ins
+    within their current evaluation period.
+    """
+    await require_admin(request)
+    
+    config = await db.app_config.find_one({}, {"_id": 0})
+    retention_days = config.get("retention_period_days", 30) if config else 30
+    
+    levels = await db.levels.find({}, {"_id": 0}).sort("orden", 1).to_list(100)
+    if not levels:
+        return {"message": "No hay niveles configurados", "updated": 0}
+    
+    level_by_orden = {l["orden"]: l for l in levels}
+    min_orden = min(l["orden"] for l in levels)
+    
+    alumnos = await db.users.find({"role": "alumno"}, {"_id": 0}).to_list(10000)
+    
+    now = datetime.now(timezone.utc)
+    updated_count = 0
+    results = []
+    
+    for alumno in alumnos:
+        user_id = alumno["user_id"]
+        
+        # Parse periodo_inicio
+        periodo_inicio_str = alumno.get("periodo_inicio")
+        if periodo_inicio_str:
+            try:
+                periodo_inicio = datetime.fromisoformat(periodo_inicio_str.replace('Z', '+00:00'))
+                if periodo_inicio.tzinfo is None:
+                    periodo_inicio = periodo_inicio.replace(tzinfo=timezone.utc)
+            except:
+                periodo_inicio = datetime.now(timezone.utc)
+        else:
+            created_at_str = alumno.get("created_at", datetime.now(timezone.utc).isoformat())
+            try:
+                periodo_inicio = datetime.fromisoformat(created_at_str.replace('Z', '+00:00'))
+                if periodo_inicio.tzinfo is None:
+                    periodo_inicio = periodo_inicio.replace(tzinfo=timezone.utc)
+            except:
+                periodo_inicio = datetime.now(timezone.utc)
+        
+        days_in_cycle = (now - periodo_inicio).days
+        
+        # If cycle has ended, reset it
+        if days_in_cycle >= retention_days:
+            periodo_inicio = now
+            days_in_cycle = 0
+        
+        # Count actual check-ins in the current period
+        actual_checkins_periodo = await db.checkins.count_documents({
+            "user_id": user_id,
+            "created_at": {"$gte": periodo_inicio.isoformat()}
+        })
+        
+        # Determine correct level based on actual check-ins
+        new_nivel = min_orden
+        for level in sorted(levels, key=lambda x: x["orden"], reverse=True):
+            if actual_checkins_periodo >= level.get("min_checkins", 0):
+                new_nivel = level["orden"]
+                break
+        
+        old_nivel = alumno.get("nivel_actual", 1)
+        old_checkins_periodo = alumno.get("checkins_periodo", 0)
+        
+        # Update user
+        await db.users.update_one(
+            {"user_id": user_id},
+            {"$set": {
+                "checkins_periodo": actual_checkins_periodo,
+                "periodo_inicio": periodo_inicio.isoformat(),
+                "nivel_actual": new_nivel
+            }}
+        )
+        
+        if old_nivel != new_nivel or old_checkins_periodo != actual_checkins_periodo:
+            updated_count += 1
+            results.append({
+                "user_id": user_id,
+                "nombre": f"{alumno.get('nombre', '')} {alumno.get('apellido', '')}",
+                "old_nivel": old_nivel,
+                "new_nivel": new_nivel,
+                "old_checkins_periodo": old_checkins_periodo,
+                "new_checkins_periodo": actual_checkins_periodo
+            })
+    
+    return {
+        "message": f"Recalculación completada. {updated_count} usuarios actualizados.",
+        "retention_days": retention_days,
+        "total_alumnos": len(alumnos),
+        "updated": updated_count,
+        "changes": results[:50]  # Limit response
+    }
+
 # ==================== SUCURSALES ROUTES ====================
 
 @sucursales_router.get("/")
