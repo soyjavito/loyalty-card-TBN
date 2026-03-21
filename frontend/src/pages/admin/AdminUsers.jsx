@@ -230,6 +230,81 @@ export default function AdminUsers() {
     }
   };
 
+  const handleViewDetails = async (user) => {
+    setSelectedUserDetails(user);
+    setShowDetailsDialog(true);
+    
+    const token = localStorage.getItem("session_token");
+    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+    
+    try {
+      // Fetch user's checkins
+      const checkinsResponse = await fetch(`${API}/checkins/?user_id=${user.user_id}`, {
+        credentials: "include",
+        headers,
+      });
+      if (checkinsResponse.ok) {
+        const data = await checkinsResponse.json();
+        // Filter checkins for this user only
+        const userCheckins = data.filter(c => c.user_id === user.user_id);
+        setUserCheckins(userCheckins.slice(0, 20)); // Last 20
+      }
+      
+      // Fetch user's badges
+      const badgesResponse = await fetch(`${API}/badges/user/${user.user_id}`, {
+        credentials: "include",
+        headers,
+      });
+      if (badgesResponse.ok) {
+        const data = await badgesResponse.json();
+        setUserBadges(data);
+      }
+    } catch (error) {
+      console.error("Error fetching user details:", error);
+    }
+  };
+
+  const formatDate = (dateString) => {
+    if (!dateString) return "-";
+    try {
+      return new Date(dateString).toLocaleDateString("es-MX", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric"
+      });
+    } catch {
+      return "-";
+    }
+  };
+
+  const formatDateTime = (dateString) => {
+    if (!dateString) return "-";
+    try {
+      return new Date(dateString).toLocaleString("es-MX", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    } catch {
+      return "-";
+    }
+  };
+
+  const getNextCutDate = (user) => {
+    if (!user.periodo_inicio || !config) return "-";
+    try {
+      const periodoInicio = new Date(user.periodo_inicio);
+      const retentionDays = config.retention_period_days || 30;
+      const nextCut = new Date(periodoInicio);
+      nextCut.setDate(nextCut.getDate() + retentionDays);
+      return formatDate(nextCut.toISOString());
+    } catch {
+      return "-";
+    }
+  };
+
   return (
     <div className="min-h-screen bg-white" data-testid="admin-users-page">
       <Navbar />
