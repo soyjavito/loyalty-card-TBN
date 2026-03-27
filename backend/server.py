@@ -254,33 +254,39 @@ def send_brevo_email(to_email: str, to_name: str, subject: str, html_content: st
 # ==================== GOOGLE WALLET SERVICE ====================
 
 def ensure_wallet_class():
-    """Create the loyalty pass class if it doesn't exist."""
+    """Create or update the loyalty pass class."""
     if not google_wallet_client or not GOOGLE_WALLET_ISSUER_ID:
         return None
     class_id = f"{GOOGLE_WALLET_ISSUER_ID}.{GOOGLE_WALLET_CLASS_SUFFIX}"
-    try:
-        existing = google_wallet_client.loyaltyclass().get(resourceId=class_id).execute()
-        return existing
-    except GoogleHttpError as e:
-        if e.resp.status != 404:
-            logger.error(f"Wallet class check error: {e}")
-            return None
-    # Create the class
-    pass_class = {
+    
+    new_class_data = {
         'id': class_id,
         'issuerName': 'The Balance Nation',
         'programName': 'TBN Rewards',
         'reviewStatus': 'UNDER_REVIEW',
         'hexBackgroundColor': '#1a1a2e',
         'programLogo': {
-            'sourceUri': {'uri': 'https://images.pexels.com/photos/5473896/pexels-photo-5473896.jpeg?auto=compress&cs=tinysrgb&w=660&h=660'},
-            'contentDescription': {'defaultValue': {'language': 'es', 'value': 'TBN Logo'}}
+            'sourceUri': {'uri': 'https://customer-assets.emergentagent.com/job_70acfec1-837c-406b-bc22-f1c9335896b0/artifacts/0fm40gxy_Variacio%CC%81n_Negro.png'},
+            'contentDescription': {'defaultValue': {'language': 'es', 'value': 'The Balance Nation Logo'}}
         },
         'localizedIssuerName': {'defaultValue': {'language': 'es', 'value': 'The Balance Nation'}},
         'localizedProgramName': {'defaultValue': {'language': 'es', 'value': 'Programa de Fidelizacion'}},
     }
+    
     try:
-        result = google_wallet_client.loyaltyclass().insert(body=pass_class).execute()
+        existing = google_wallet_client.loyaltyclass().get(resourceId=class_id).execute()
+        # Update existing class with latest data
+        existing.update(new_class_data)
+        result = google_wallet_client.loyaltyclass().update(resourceId=class_id, body=existing).execute()
+        logger.info(f"Updated wallet class: {class_id}")
+        return result
+    except GoogleHttpError as e:
+        if e.resp.status != 404:
+            logger.error(f"Wallet class check error: {e}")
+            return None
+    # Create new class
+    try:
+        result = google_wallet_client.loyaltyclass().insert(body=new_class_data).execute()
         logger.info(f"Created wallet class: {class_id}")
         return result
     except GoogleHttpError as e:
