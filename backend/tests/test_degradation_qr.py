@@ -7,7 +7,7 @@ import pytest
 import requests
 import os
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://loyalty-badges.preview.emergentagent.com')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://badge-tracker-12.preview.emergentagent.com')
 
 class TestDegradationFeature:
     """Tests for level degradation functionality"""

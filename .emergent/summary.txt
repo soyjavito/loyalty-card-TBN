@@ -1,192 +1,142 @@
 <analysis>**original_problem_statement:**
 El usuario quiere construir una aplicación de fidelización para un estudio de pilates y fitness con dos módulos principales:
-1.  **Tarjeta de Fidelización:**
-    *   Los administradores validan las visitas (check-ins).
-    *   Los usuarios (alumnos) ven el estado de su tarjeta.
-    *   Existen múltiples niveles de tarjeta (ej. Bronce, Plata, Oro) basados en el número de check-ins.
-    *   El número de niveles, sus colores, y la cantidad de check-ins necesarios son configurables por el administrador.
-    *   La tarjeta se puede descargar en un monedero digital.
-    *   Se requiere un número de check-ins en un tiempo configurable para mantener el nivel; si no, se baja de nivel.
-    *   La tarjeta es animada y al voltearla muestra una descripción configurable.
-    *   Datos de registro de alumnos: Nombre, apellido, número de socio, correo, teléfono.
-
-2.  **Badges de Logros:**
-    *   Sistema de logros (similar a Duolingo) para incentivar las visitas.
-    *   Los administradores pueden crear retos con nombre, requisitos de completado, ícono y un apartado de validación.
+1.  **Tarjeta de Fidelización:** Los administradores validan las visitas, los alumnos ven su estado, existen múltiples niveles configurables, y el nivel se degrada o incrementa automáticamente basado en ciclos de evaluación individuales para cada alumno.
+2.  **Badges de Logros:** Sistema de logros con retos configurables por los administradores.
 
 **PRODUCT REQUIREMENTS:**
-*   Autenticación de usuarios con dos roles:  y .
+*   Autenticación de usuarios con roles  y .
 *   Dashboard de administrador con estadísticas y herramientas de gestión.
-*   Dashboard de alumno con visualización de la tarjeta de fidelización y logros.
-*   Notificaciones dentro de la app y por correo electrónico (Sendinblue sugerido).
-*   Soporte multi-idioma (inicialmente solo español).
-*   Permitir carga de íconos personalizados para los badges.
-*   Permitir el escaneo de un código QR para validar check-ins.
+*   Dashboard de alumno con visualización de la tarjeta de fidelización (visitas del ciclo actual vs totales) y logros.
+*   Confirmación de validación de check-in en tiempo real para admin y alumno (con sonido).
+*   Escaneo de código QR para validar check-ins.
+*   Notificaciones por correo usando Brevo.
+*   Soporte para descargar tarjetas en Wallet (Google/Apple).
 
-**User's preferred language**: Español
+**User's preferred language**: Español (You MUST respond to the user in Spanish).
 
 **what currently exists?**
-Una aplicación full-stack (React/FastAPI) que implementa la lógica principal de la app de fidelización.
-- **Backend:** Endpoints para autenticación, gestión de usuarios (alumnos), niveles, badges, check-ins y estadísticas. Persistencia en MongoDB.
-- **Frontend:** Implementadas las vistas para login, dashboard de administrador (con estadísticas), dashboard de alumno (con tarjeta de fidelización animada), y páginas de administración para gestionar alumnos, check-ins, niveles y badges. Se utiliza Shadcn UI para los componentes.
+Una aplicación full-stack (React/FastAPI/MongoDB) de fidelización funcional. Cuenta con un sistema automático de ciclos de evaluación que actualiza niveles. El alumno tiene un dashboard con fuentes personalizadas (Kinetika, Garet) que muestra sus visitas del periodo actual, progreso al siguiente nivel y notificaciones en tiempo real al registrar check-ins (con overlay animado y sonido). Existe un escáner QR mejorado, restricción estricta de 1 check-in al día, modalidades avanzadas de badges (acciones acumuladas) y paneles de administración detallados con historial por alumno.
 
 **Last working item**:
--   **Last item agent was working:** Corregir una serie de errores de Error de conexión reportados por el usuario, que ocurren al intentar guardar cambios en niveles, eliminar niveles y crear badges. Adicionalmente, se solicitó agregar una barra de scroll al popup de edición de niveles.
--   **Status:** IN PROGRESS
--   **Agent Testing Done:** N
--   **Which testing method agent to use?** both
--   **User Testing Done:** N
+- **Last item agent was working:** Integración de notificaciones por correo electrónico utilizando Brevo (Sendinblue). El agente obtuvo el API Key del usuario, descargó el playbook de integración y estaba a punto de comenzar la implementación.
+- **Status:** IN PROGRESS
+- **Agent Testing Done:** N
+- **Which testing method agent to use?** backend testing agent / manual testing by curl
+- **User Testing Done:** N
 
 **All Pending/In progress Issue list**:
--   **Issue 1:** Error de conexión en varias acciones de administrador (P0)
--   **Issue 2:** El popup de editar nivel no tiene scroll (P1)
-
-**Issues Detail:**
--   **Issue 1:**
-    -   **Attempted fixes:** El agente ha identificado correctamente que la causa raíz es la falta de una barra inclinada () al final de las URL de los endpoints en las llamadas  desde el frontend. Ya ha solucionado este problema en otras partes de la aplicación (creación de usuarios, registro de check-ins).
-    -   **Next debug checklist:**
-        1.  Abrir .
-        2.  Localizar la función  y añadir una  al final de la URL del  (ej. ).
-        3.  Localizar la función  y añadir una  al final de la URL del  (ej. ).
-        4.  Abrir .
-        5.  Localizar la función  y añadir una  al final de la URL del  (ej. ).
-    -   **Why fix this issue and what will be achieved with the fix?** Corregir esto permitirá que las funcionalidades críticas de administración (gestión de niveles y badges) funcionen correctamente, desbloqueando la configuración de la aplicación.
-    -   **Status:** IN PROGRESS
-    -   **Is recurring issue?** Y
-    -   **Should Test frontend/backend/both after fix?** both
-    -   **Blocked on other issue:** None
-
--   **Issue 2:**
-    -   **Attempted fixes:** Ninguno. El agente necesita implementar la solución.
-    -   **Next debug checklist:**
-        1.  En , localizar el componente  para la edición de niveles.
-        2.  Aplicar clases de Tailwind CSS para establecer una altura máxima y habilitar el scroll vertical (ej. ).
-    -   **Why fix this issue and what will be achieved with the fix?** Mejorará la usabilidad del formulario en pantallas pequeñas, asegurando que todos los campos sean accesibles.
-    -   **Status:** NOT STARTED
-    -   **Is recurring issue?** N
-    -   **Should Test frontend/backend/both after fix?** frontend
-    -   **Blocked on other issue:** None
+- **Issue 1: Implementar Notificaciones por Correo con Brevo (P0)**
+    - **Attempted fixes:** El playbook de integración fue consultado, pero aún no se escribe el código.
+    - **Next debug checklist:** 
+        1. Implementar la API de Brevo en  utilizando el API Key proporcionado por el usuario ().
+        2. Crear plantillas/funciones de envío para 4 eventos específicos solicitados: Bienvenida al registrarse, Subida de nivel, Degradación de nivel (solo al finalizar el ciclo) y Resumen semanal los lunes.
+        3. Configurar un Cron Job (ej. usando APScheduler o similar en FastAPI) para compilar y enviar el Resumen semanal los lunes con visitas y estado de badges de los alumnos.
+    - **Why fix this issue and what will be achieved with the fix?** Requisito prioritario del usuario para mantener el engagement de los alumnos.
+    - **Status:** IN PROGRESS
+    - **Is recurring issue?** N
+    - **Should Test frontend/backend/both after fix?** backend
+    - **Blocked on other issue:** None
 
 **In progress Task List**:
-No hay tareas de desarrollo en progreso; el trabajo actual se centra en la corrección de errores.
+- **Task 1: Preparación para Integración con Google Wallet (P1)**
+    - **Where to resume:** El usuario fue a crear una cuenta de Google Wallet y regresará con credenciales. Mientras tanto, se puede ir preparando la estructura del backend (endpoints, lógica de actualización del pass) para generar y actualizar el wallet pass ante cada nuevo check-in o cambio de nivel.
+    - **What will be achieved with this?** Permitir a los alumnos descargar su tarjeta al Wallet de su celular y que esta se actualice en tiempo real.
+    - **Status:** BLOCKED (Waiting for user credentials for Google Wallet)
+    - **Should Test frontend/backend/both after fix?** backend
 
 **Upcoming and Future Tasks**
-*   **Upcoming Tasks:**
-    *   **P0: Implementar la validación manual de Badges:**
-        *   Crear una nueva sección o popup en el panel de administración.
-        *   Debe permitir a un administrador seleccionar un reto (badge) y un alumno.
-        *   Al confirmar, se debe asignar el badge al alumno.
-        *   Esto requiere un nuevo endpoint en el backend (ej. ) y su correspondiente UI en el frontend.
-
-*   **Future Tasks:**
-    *   **P1: Implementar lógica de degradación de nivel:** Crear un proceso (posiblemente un endpoint que se ejecute periódicamente) que verifique si los alumnos han cumplido los requisitos de check-ins para mantener su nivel y los degrade si no lo han hecho.
-    *   **P2: Implementar roles de Superadmin/Staff:** Refactorizar la autenticación para permitir a un superadmin crear otros usuarios admin (staff) y gestionar sus permisos, como la gestión de sucursales.
-    *   **P3: Habilitar check-in por escaneo de QR:** Integrar una librería en el frontend para usar la cámara del dispositivo, escanear el QR de la tarjeta del alumno y llamar a un endpoint de check-in.
-    *   **P3: Integración con Wallet (Apple/Google):** Implementar la funcionalidad del endpoint  para crear y descargar los pases de la tarjeta de fidelización.
-    *   **P3: Integración de Sendinblue:** Implementar el envío de correos para notificaciones, utilizando el playbook de integración ya obtenido.
+- **P2: Roles Superadmin/Staff:** Refactorizar la autenticación para permitir que un superadmin cree usuarios staff y asigne permisos.
+- **P2: PWA para instalación móvil:** Añadir  y service workers para que la web app se pueda instalar en dispositivos móviles.
+- **P2: Dashboard analytics avanzado:** Vistas más detalladas de métricas de uso y fidelización para el panel de administración.
 
 **Completed work in this session**
--   Estructura completa de la aplicación full-stack con React, FastAPI y MongoDB.
--   Sistema de autenticación JWT para roles  y .
--   Dashboard de administrador condicional que muestra estadísticas (alumnos, check-ins, badges, inactividad) en lugar de una tarjeta de fidelización.
--   Dashboard de alumno con tarjeta de fidelización animada (flip 3D) que muestra el nivel y la información del usuario.
--   Sección de Alumnos en el panel de admin para gestionar los usuarios-alumnos.
--   Sistema de registro y validación de check-ins.
--   Configuración de niveles de membresía, permitiendo personalizar nombre, colores (predefinidos y personalizados), check-ins para mantener el nivel y descripción de la tarjeta.
--   Configuración de badges, con opción para subir un ícono personalizado.
--   Cambio de nombre de la marca a The Balance Nation en toda la UI.
--   Ocultado del menú Mis Logros para usuarios administradores.
--   Añadido de un botón de visibilidad de contraseña en el formulario de creación de alumnos.
+- Lógica de polling para  y creación de endpoint  para mostrar confirmación al alumno (DONE).
+- Fuentes tipográficas personalizadas (Kinetika y Garet) alojadas de forma local para evitar CORS (DONE).
+- Corrección de métricas de visitas del periodo vs visitas históricas y progreso del próximo nivel en el dashboard del alumno (DONE).
+- Limpieza UI en la tarjeta de lealtad (se removieron Miembro y número de socio PIL-XXXX) (DONE).
+- Lógica y validación de máximo 1 check-in por día por usuario (DONE).
+- Endpoint manual  para recalcular historial desincronizado (DONE).
+- Nuevo overlay de error rojo () para rechazos de check-in (DONE).
+- Tabla  mejorada con columnas Fecha de Alta, Próximo Corte y un modal detallado de Detalles de alumno (historial y badges) (DONE).
+- Nuevo requisito de badge Acciones acumuladas manejado desde  y validación manual con input numérico (DONE).
+- Mensajes de error específicos en login/registro (contraseña incorrecta, correo no existe, etc.) (DONE).
 
 **Earlier issues found/mentioned but not fixed**
--   **Issue 1: Error de Mixed Content en el entorno de preview.**
-    -   **Debug checklist:** El agente investigó a fondo y concluyó que el problema se debe a que un script del entorno () intercepta las peticiones  y las reenvía usando  en lugar de . Esto está fuera del control del código de la aplicación.
-    -   **Why to solve this issue and what will be achieved with this?** Este error es crítico porque impide que el frontend cargue datos del backend, mostrando Error al cargar datos y dejando las tablas y estadísticas vacías. Aunque el backend funciona (probado con ), la aplicación es inutilizable para el usuario final en el entorno de preview.
-    -   **Should Test frontend/backend/both after fix:** frontend
-    -   **Is recurring issue?** Y
+- None.
 
 **Known issue recurrence from previous fork**
-N/A
+- **Issue recurrence in previous fork:** Intercepción de respuestas HTTP por  en el entorno de previsualización. Al intentar hacer  en el frontend después de un status de error (400/401/etc.), la consola arrojaba body stream already read porque el interceptor interno ya había leído el stream de la respuesta.
+- **Recurrence count:** Múltiples veces durante el manejo de errores del login y check-in.
+- **Status:** RESOLVED (mitigado usando fallback messages o intentando leer  donde es estrictamente necesario, pero ten cuidado al extraer errores de respuestas HTTP desde el frontend).
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
--   **Backend:** FastAPI
--   **Frontend:** React, React Router
--   **Database:** MongoDB
--   **Styling:** Tailwind CSS, Shadcn UI
--   **Authentication:** JWT (JSON Web Tokens)
--   **Animations:** Framer Motion
+- **Backend:** FastAPI, JWT
+- **Frontend:** React, React Router, Polling mechanism (setInterval)
+- **Database:** MongoDB
+- **Styling:** Tailwind CSS, Shadcn UI, Framer Motion
+- **Third Party:** Brevo (Email), @zxing/browser (QR scanner), Web Audio API
 
 **key DB schema**
--   **users:** 
--   **levels:** 
--   **checkins:** 
--   **badges:** 
--   **user_badges:** 
+- : 
+- : 
+- : 
 
 **changes in tech stack**
-N/A
+- N/A
 
 **All files of reference**
-*   : Contiene toda la lógica del servidor, modelos de datos Pydantic, y endpoints de la API.
-*   : Contiene la lógica para crear, editar y eliminar niveles, y es donde se deben aplicar las correcciones de trailing slash y scroll.
-*   : Gestiona la lista de alumnos. Contiene un ejemplo de la corrección del trailing slash.
-*   : Gestiona el registro y visualización de check-ins.
-*   : Gestiona la creación de badges y es donde se debe corregir el trailing slash.
-*   : Muestra la vista condicional para administradores y alumnos.
+- : Dónde se integrará la lógica de Brevo y Cron Jobs.
+- : Overlay creado recientemente para rechazos de check-ins.
+- : Modificado para incluir fechas de corte e historial detallado.
+- : Lógica de validación de progresos de acciones acumuladas.
 
 **Areas that need refactoring**:
-- La gestión de las llamadas a la API en el frontend podría centralizarse en un hook o servicio para manejar la adición del trailing slash y la autenticación de forma consistente, en lugar de repetirlo en cada componente.
+-  tiene más de 2000 líneas. Necesita dividirse en directorios (, , ) urgentemente cuando haya oportunidad o requerimiento de deuda técnica.
 
 **key api endpoints**
--   
--   
--    (GET, POST)
--    (GET, POST)
--    (GET, POST)
--    (PUT, DELETE)
--    (GET, POST)
--    (GET)
+- : Usado por el frontend del alumno para polling de nuevos checkins.
+- : Modificado para restringir 1 check-in al día.
+- : Calcula niveles correctos retroactivamente basados en el ciclo en caso de discrepancias.
 
 **Critical Info for New Agent**
-1.  **Trailing Slash:** ¡CRÍTICO! FastAPI está configurado para requerir una barra inclinada () al final de las rutas de la API. Todas las llamadas  desde el frontend deben incluirla (ej.  en lugar de ). Muchos errores de Error de conexión se deben a esto.
-2.  **Mixed Content Error:** El frontend sufre un error persistente de Mixed Content en el entorno de preview que impide que se carguen los datos. El agente anterior concluyó que es un problema del entorno y no del código. Esto hace que la UI parezca rota (tablas vacías, errores de toast) aunque el backend funcione. Para probar la funcionalidad del backend, se debe usar .
+- El usuario **ya proporcionó el API Key de Brevo**: 
+- Los emails de Brevo deben abarcar 4 disparadores: Bienvenida, Subida de nivel, Degradación de nivel (que ocurre SOLO durante los cortes de finalización de ciclo de evaluación), y un Resumen semanal automático todos los Lunes.
+- Cuando trabajes en el backend, ten cuidado de no eliminar variables de entorno de  y siempre retorna modelos Pydantic o serializa los ObjectIds de Mongo.
 
 **documents and test reports created in this job**
--   
--   
--   
+- 
+- 
 
 **Last 10 User Messages and any pending HUMAN messages**
-1.  **User (pending):** Reporta errores de Error de conexión al editar/eliminar niveles y crear badges. Pide una barra de scroll en el popup de edición de niveles y solicita una nueva función para validar badges manualmente.
-2.  **Agent:** Acaba de terminar de implementar cambios previos y reconoce el nuevo feedback, preparándose para arreglar los problemas de trailing slash y UI.
-3.  **User:** Aclara que el menú Mis Logros no debe aparecer para administradores.
-4.  **Agent:** Implementa el cambio para ocultar Mis Logros para el rol de admin.
-5.  **User:** Reporta que la lista de alumnos está vacía.
-6.  **Agent:** Investiga, descubre el problema del trailing slash en la API y lo corrige para la lista de alumnos, que ahora se muestra correctamente.
-7.  **User:** Aclara la jerarquía de roles (superadmin, admin, alumno) y reporta que el buscador de alumnos para check-in no funciona.
-8.  **Agent:** Corrige la lógica de roles en el backend y la UI, separando la gestión de alumnos de la de administradores y arreglando el buscador.
-9.  **User:** Proporciona una lista larga de feedback: el dashboard de admin debe tener estadísticas, permitir subir íconos de badges, la gestión de permisos, check-in por QR, y cambiar el nombre de la marca.
-10. **Agent:** Implementa todas las solicitudes de la lista anterior, incluyendo el nuevo dashboard de admin y el cambio de marca a The Balance Nation.
+1. **User (pending):** Pasa la API Key de Brevo ().
+2. **User:** Responde dudas: Confirma usar Brevo con su cuenta actual. Especifica las 4 notificaciones de email requeridas. Confirma que abrirá la cuenta de Google Wallet y volverá para implementarlo.
+3. **User:** Prioriza las tareas pendientes: primero notificaciones por email, seguido de la descarga de tarjeta en Wallet (que se actualice con cada check-in o cambio de nivel).
+4. **User:** Pregunta sobre las tareas pendientes en general.
+5. **User:** Solicita mensajes de error descriptivos y específicos al intentar iniciar sesión (ej. contraseña incorrecta, correo no existe). (Completado).
+6. **User:** Solicita mostrar Fecha de alta y Vencimiento de próximo corte en la tabla de alumnos. Agregar botón de Detalles que abra modal de su historial y badges. Agregar tipo de requisito de badge Acciones acumuladas con validación manual. (Completado).
+7. **User:** Pide un overlay de error rojo (Solo se permite 1 check-in por día) al tratar de ingresar múltiples asistencias en lugar de un mensaje genérico. (Completado).
+8. **User:** Reporta que no se respetaban los periodos de evaluación (ej. alumna no degradaba de nivel porque no se hacía validación) y solicita limitar a 1 check-in por día. (Completado).
+9. **User:** Consulta por tareas pendientes, subdominios personalizados y cómo convertir la app a nativa (iOS/Android).
 
 **Project Health Check:**
--   **Broken:** La aplicación no es funcional desde la perspectiva del usuario final en el entorno de preview debido al problema de Mixed Content que impide la carga de datos en la UI. Adicionalmente, varias acciones de administrador están rotas por el problema del trailing slash.
+- Funcional y pasando las verificaciones del deployer agent.
 
 **3rd Party Integrations**
--   **Sendinblue:** Planeado, no implementado.
--   **Google Auth:** Planeado, no implementado.
+- Brevo (Sendinblue) para Emails — requiere User API Key (Suministrada en contexto).
+-  — Escáner QR.
 
 **Testing status**
--   **Testing agent used after significant changes:** YES
--   **Troubleshoot agent used after agent stuck in loop:** NO
--   **Test files created:** []
--   **Known regressions:** La carga de datos en el frontend está rota en el entorno de preview debido al error de Mixed Content.
+- Testing agent used after significant changes: YES
+- Troubleshoot agent used after agent stuck in loop: NO
+- Test files created: N/A
+- Known regressions: None
 
 **Credentials to test flow:**
--   **Admin:**  / 
+- Admin:  / 
+- Alumno:  / 
 
 **What agent forgot to execute**
--   El agente no realizó una revisión global para corregir el problema del trailing slash en todos los endpoints del frontend a la vez, optando por solucionarlo a medida que el usuario reportaba los errores.
--   La nueva funcionalidad solicitada para validar badges aún no se ha planificado ni iniciado.</analysis>
+- El agente anterior extrajo el Playbook de Integración de Brevo tras recibir el API Key, pero no comenzó a escribir la implementación de los envíos de correo en el backend ni a programar la tarea programada (cron job) de los resúmenes de los días lunes. Eso es tu primera tarea prioritaria.</analysis>
