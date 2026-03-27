@@ -13,6 +13,13 @@ import uuid
 from datetime import datetime, timezone, timedelta
 import bcrypt
 import jwt
+import sib_api_v3_sdk
+from sib_api_v3_sdk.rest import ApiException as BrevoApiException
+from apscheduler.schedulers.asyncio import AsyncIOScheduler
+import json
+from google.oauth2.service_account import Credentials as GoogleCredentials
+from googleapiclient.discovery import build as google_build
+from googleapiclient.errors import HttpError as GoogleHttpError
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -29,6 +36,39 @@ if not JWT_SECRET:
 JWT_ALGORITHM = "HS256"
 JWT_EXPIRATION_HOURS = 168  # 7 days
 
+# Brevo (Email) Config
+BREVO_API_KEY = os.environ.get('BREVO_API_KEY')
+BREVO_SENDER_EMAIL = os.environ.get('BREVO_SENDER_EMAIL', 'noreply@thebalancenation.mx')
+BREVO_SENDER_NAME = os.environ.get('BREVO_SENDER_NAME', 'The Balance Nation')
+
+brevo_configuration = sib_api_v3_sdk.Configuration()
+if BREVO_API_KEY:
+    brevo_configuration.api_key['api-key'] = BREVO_API_KEY
+brevo_api_client = sib_api_v3_sdk.ApiClient(brevo_configuration)
+brevo_email_api = sib_api_v3_sdk.TransactionalEmailsApi(brevo_api_client)
+
+# Google Wallet Config
+GOOGLE_WALLET_ISSUER_ID = os.environ.get('GOOGLE_WALLET_ISSUER_ID')
+GOOGLE_WALLET_KEY_PATH = os.environ.get('GOOGLE_WALLET_KEY_PATH')
+GOOGLE_WALLET_CLASS_SUFFIX = "tbn_loyalty"
+
+google_wallet_client = None
+google_wallet_credentials = None
+google_wallet_sa_info = None
+
+if GOOGLE_WALLET_KEY_PATH and os.path.exists(GOOGLE_WALLET_KEY_PATH):
+    try:
+        with open(GOOGLE_WALLET_KEY_PATH, 'r') as f:
+            google_wallet_sa_info = json.load(f)
+        google_wallet_credentials = GoogleCredentials.from_service_account_info(
+            google_wallet_sa_info,
+            scopes=['https://www.googleapis.com/auth/wallet_object.issuer']
+        )
+        google_wallet_client = google_build('walletobjects', 'v1', credentials=google_wallet_credentials, cache_discovery=False)
+        logging.getLogger(__name__).info("Google Wallet API client initialized")
+    except Exception as e:
+        logging.getLogger(__name__).error(f"Failed to init Google Wallet client: {e}")
+
 # Create the main app
 app = FastAPI(title="The Balance Nation Loyalty App")
 
@@ -43,10 +83,312 @@ config_router = APIRouter(prefix="/config", tags=["config"])
 notifications_router = APIRouter(prefix="/notifications", tags=["notifications"])
 stats_router = APIRouter(prefix="/stats", tags=["stats"])
 sucursales_router = APIRouter(prefix="/sucursales", tags=["sucursales"])
+wallet_router = APIRouter(prefix="/wallet", tags=["wallet"])
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
+
+# ==================== EMAIL SERVICE (BREVO) ====================
+
+def _email_base_style():
+    return """
+    <style>
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; margin: 0; padding: 0; background: #f4f4f4; }
+        .container { max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; }
+        .header { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); padding: 32px 24px; text-align: center; }
+        .header h1 { color: #ffffff; margin: 0; font-size: 24px; letter-spacing: 1px; }
+        .header p { color: #a0a0c0; margin: 8px 0 0; font-size: 14px; }
+        .body { padding: 32px 24px; }
+        .body h2 { color: #1a1a2e; font-size: 20px; margin: 0 0 16px; }
+        .body p { color: #444; font-size: 15px; line-height: 1.6; margin: 0 0 12px; }
+        .highlight-box { background: #f0f4ff; border-left: 4px solid #4a6cf7; padding: 16px; border-radius: 0 8px 8px 0; margin: 20px 0; }
+        .highlight-box p { margin: 0; color: #333; }
+        .level-badge { display: inline-block; padding: 8px 20px; border-radius: 20px; font-weight: bold; font-size: 16px; margin: 8px 0; }
+        .stat-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #eee; }
+        .stat-label { color: #888; font-size: 14px; }
+        .stat-value { color: #1a1a2e; font-weight: bold; font-size: 14px; }
+        .footer { background: #f8f8f8; padding: 20px 24px; text-align: center; border-top: 1px solid #eee; }
+        .footer p { color: #999; font-size: 12px; margin: 0; }
+        .btn { display: inline-block; padding: 12px 32px; background: #4a6cf7; color: #ffffff; text-decoration: none; border-radius: 8px; font-weight: bold; margin: 16px 0; }
+    </style>
+    """
+
+def build_welcome_email(nombre: str) -> tuple:
+    subject = "Bienvenido/a a The Balance Nation"
+    html = f"""<!DOCTYPE html><html><head>{_email_base_style()}</head><body>
+    <div class="container">
+        <div class="header">
+            <h1>THE BALANCE NATION</h1>
+            <p>Tu programa de fidelizacion</p>
+        </div>
+        <div class="body">
+            <h2>Hola {nombre},</h2>
+            <p>Te damos la bienvenida a <strong>The Balance Nation</strong>. Tu cuenta ha sido creada exitosamente.</p>
+            <div class="highlight-box">
+                <p>Cada vez que asistas a una clase, el equipo validara tu visita. Acumula visitas para subir de nivel y desbloquear logros exclusivos.</p>
+            </div>
+            <p>Nos vemos pronto en el estudio.</p>
+        </div>
+        <div class="footer"><p>The Balance Nation - Pilates &amp; Fitness</p></div>
+    </div>
+    </body></html>"""
+    return subject, html
+
+def build_level_up_email(nombre: str, new_level_name: str, checkins_periodo: int) -> tuple:
+    subject = f"Subiste de nivel: {new_level_name}"
+    html = f"""<!DOCTYPE html><html><head>{_email_base_style()}</head><body>
+    <div class="container">
+        <div class="header">
+            <h1>THE BALANCE NATION</h1>
+            <p>Actualizacion de nivel</p>
+        </div>
+        <div class="body">
+            <h2>Felicidades {nombre},</h2>
+            <p>Tu dedicacion tiene recompensa. Has subido de nivel.</p>
+            <div class="highlight-box">
+                <p><strong>Nuevo nivel:</strong> {new_level_name}</p>
+                <p><strong>Visitas en este periodo:</strong> {checkins_periodo}</p>
+            </div>
+            <p>Sigue asi y alcanza el siguiente nivel.</p>
+        </div>
+        <div class="footer"><p>The Balance Nation - Pilates &amp; Fitness</p></div>
+    </div>
+    </body></html>"""
+    return subject, html
+
+def build_level_down_email(nombre: str, new_level_name: str, checkins_periodo: int, checkins_required: int) -> tuple:
+    subject = f"Tu nivel ha cambiado a {new_level_name}"
+    html = f"""<!DOCTYPE html><html><head>{_email_base_style()}</head><body>
+    <div class="container">
+        <div class="header">
+            <h1>THE BALANCE NATION</h1>
+            <p>Actualizacion de nivel</p>
+        </div>
+        <div class="body">
+            <h2>Hola {nombre},</h2>
+            <p>Tu periodo de evaluacion ha finalizado y tu nivel ha sido ajustado.</p>
+            <div class="highlight-box">
+                <p><strong>Nivel actual:</strong> {new_level_name}</p>
+                <p><strong>Visitas registradas:</strong> {checkins_periodo} de {checkins_required} necesarias</p>
+            </div>
+            <p>Un nuevo ciclo comienza hoy. Es un buen momento para retomar tu ritmo de clases y recuperar tu nivel.</p>
+        </div>
+        <div class="footer"><p>The Balance Nation - Pilates &amp; Fitness</p></div>
+    </div>
+    </body></html>"""
+    return subject, html
+
+def build_weekly_summary_email(nombre: str, checkins_semana: int, checkins_periodo: int, nivel_nombre: str, dias_restantes: int, badges_recientes: list) -> tuple:
+    subject = "Tu resumen semanal - The Balance Nation"
+    badges_html = ""
+    if badges_recientes:
+        badges_items = "".join(f"<li>{b}</li>" for b in badges_recientes)
+        badges_html = f"""<div class="highlight-box"><p><strong>Logros recientes:</strong></p><ul style="margin:8px 0 0;padding-left:20px;color:#333;">{badges_items}</ul></div>"""
+    else:
+        badges_html = '<p style="color:#888;font-style:italic;">Sin logros nuevos esta semana. Sigue acumulando visitas.</p>'
+
+    html = f"""<!DOCTYPE html><html><head>{_email_base_style()}</head><body>
+    <div class="container">
+        <div class="header">
+            <h1>THE BALANCE NATION</h1>
+            <p>Resumen semanal</p>
+        </div>
+        <div class="body">
+            <h2>Hola {nombre},</h2>
+            <p>Aqui tienes tu resumen de la semana:</p>
+            <table style="width:100%;border-collapse:collapse;margin:16px 0;">
+                <tr style="border-bottom:1px solid #eee;">
+                    <td style="padding:10px 0;color:#888;font-size:14px;">Nivel actual</td>
+                    <td style="padding:10px 0;text-align:right;font-weight:bold;color:#1a1a2e;">{nivel_nombre}</td>
+                </tr>
+                <tr style="border-bottom:1px solid #eee;">
+                    <td style="padding:10px 0;color:#888;font-size:14px;">Visitas esta semana</td>
+                    <td style="padding:10px 0;text-align:right;font-weight:bold;color:#1a1a2e;">{checkins_semana}</td>
+                </tr>
+                <tr style="border-bottom:1px solid #eee;">
+                    <td style="padding:10px 0;color:#888;font-size:14px;">Visitas del periodo</td>
+                    <td style="padding:10px 0;text-align:right;font-weight:bold;color:#1a1a2e;">{checkins_periodo}</td>
+                </tr>
+                <tr>
+                    <td style="padding:10px 0;color:#888;font-size:14px;">Dias restantes del ciclo</td>
+                    <td style="padding:10px 0;text-align:right;font-weight:bold;color:#1a1a2e;">{dias_restantes}</td>
+                </tr>
+            </table>
+            {badges_html}
+            <p>Nos vemos en el estudio.</p>
+        </div>
+        <div class="footer"><p>The Balance Nation - Pilates &amp; Fitness</p></div>
+    </div>
+    </body></html>"""
+    return subject, html
+
+def send_brevo_email(to_email: str, to_name: str, subject: str, html_content: str):
+    """Send a transactional email via Brevo. Fire-and-forget, logs errors."""
+    if not BREVO_API_KEY:
+        logger.warning("BREVO_API_KEY not set, skipping email send")
+        return None
+    try:
+        email = sib_api_v3_sdk.SendSmtpEmail(
+            sender={"email": BREVO_SENDER_EMAIL, "name": BREVO_SENDER_NAME},
+            to=[{"email": to_email, "name": to_name}],
+            subject=subject,
+            html_content=html_content
+        )
+        response = brevo_email_api.send_transac_email(email)
+        logger.info(f"Brevo email sent to {to_email}: {subject} (id={response.message_id})")
+        return response
+    except BrevoApiException as e:
+        logger.error(f"Brevo API error sending to {to_email}: {e.status} {e.body}")
+        return None
+    except Exception as e:
+        logger.error(f"Error sending Brevo email to {to_email}: {e}")
+        return None
+
+# ==================== GOOGLE WALLET SERVICE ====================
+
+def ensure_wallet_class():
+    """Create the loyalty pass class if it doesn't exist."""
+    if not google_wallet_client or not GOOGLE_WALLET_ISSUER_ID:
+        return None
+    class_id = f"{GOOGLE_WALLET_ISSUER_ID}.{GOOGLE_WALLET_CLASS_SUFFIX}"
+    try:
+        existing = google_wallet_client.loyaltyclass().get(resourceId=class_id).execute()
+        return existing
+    except GoogleHttpError as e:
+        if e.resp.status != 404:
+            logger.error(f"Wallet class check error: {e}")
+            return None
+    # Create the class
+    pass_class = {
+        'id': class_id,
+        'issuerName': 'The Balance Nation',
+        'programName': 'TBN Rewards',
+        'reviewStatus': 'UNDER_REVIEW',
+        'hexBackgroundColor': '#1a1a2e',
+        'programLogo': {
+            'sourceUri': {'uri': 'https://i.imgur.com/placeholder.png'},
+            'contentDescription': {'defaultValue': {'language': 'es', 'value': 'TBN Logo'}}
+        },
+        'localizedIssuerName': {'defaultValue': {'language': 'es', 'value': 'The Balance Nation'}},
+        'localizedProgramName': {'defaultValue': {'language': 'es', 'value': 'Programa de Fidelizacion'}},
+    }
+    try:
+        result = google_wallet_client.loyaltyclass().insert(body=pass_class).execute()
+        logger.info(f"Created wallet class: {class_id}")
+        return result
+    except GoogleHttpError as e:
+        logger.error(f"Failed to create wallet class: {e}")
+        return None
+
+def create_or_update_wallet_object(user: dict, nivel_nombre: str, checkins_periodo: int, total_checkins: int):
+    """Create or update a wallet pass object for a user."""
+    if not google_wallet_client or not GOOGLE_WALLET_ISSUER_ID:
+        return None
+    class_id = f"{GOOGLE_WALLET_ISSUER_ID}.{GOOGLE_WALLET_CLASS_SUFFIX}"
+    user_id = user["user_id"]
+    object_id = f"{GOOGLE_WALLET_ISSUER_ID}.{user_id.replace('-', '_')}_pass"
+    nombre = f"{user.get('nombre', '')} {user.get('apellido', '')}".strip()
+
+    pass_object = {
+        'id': object_id,
+        'classId': class_id,
+        'state': 'ACTIVE',
+        'accountId': user_id,
+        'accountName': nombre,
+        'loyaltyPoints': {
+            'label': 'Visitas Periodo',
+            'balance': {'int': checkins_periodo}
+        },
+        'secondaryLoyaltyPoints': {
+            'label': 'Total Historico',
+            'balance': {'int': total_checkins}
+        },
+        'textModulesData': [
+            {'header': 'Nivel', 'body': nivel_nombre, 'id': 'nivel'},
+            {'header': 'Visitas del Periodo', 'body': str(checkins_periodo), 'id': 'visitas_periodo'},
+        ],
+        'barcode': {
+            'type': 'QR_CODE',
+            'value': user_id,
+            'alternateText': user.get('numero_socio', '')
+        }
+    }
+
+    # Try update first, then create
+    try:
+        existing = google_wallet_client.loyaltyobject().get(resourceId=object_id).execute()
+        # Update existing
+        existing['accountName'] = nombre
+        existing['loyaltyPoints'] = pass_object['loyaltyPoints']
+        existing['secondaryLoyaltyPoints'] = pass_object['secondaryLoyaltyPoints']
+        existing['textModulesData'] = pass_object['textModulesData']
+        result = google_wallet_client.loyaltyobject().update(resourceId=object_id, body=existing).execute()
+        logger.info(f"Updated wallet object: {object_id}")
+        return result
+    except GoogleHttpError as e:
+        if e.resp.status != 404:
+            logger.error(f"Wallet object update error: {e}")
+            return None
+    # Create new
+    try:
+        result = google_wallet_client.loyaltyobject().insert(body=pass_object).execute()
+        logger.info(f"Created wallet object: {object_id}")
+        return result
+    except GoogleHttpError as e:
+        logger.error(f"Failed to create wallet object: {e}")
+        return None
+
+def generate_wallet_link(user: dict, nivel_nombre: str, checkins_periodo: int, total_checkins: int) -> str:
+    """Generate an 'Add to Google Wallet' JWT link for a user."""
+    if not google_wallet_sa_info or not GOOGLE_WALLET_ISSUER_ID:
+        return None
+    class_id = f"{GOOGLE_WALLET_ISSUER_ID}.{GOOGLE_WALLET_CLASS_SUFFIX}"
+    user_id = user["user_id"]
+    object_id = f"{GOOGLE_WALLET_ISSUER_ID}.{user_id.replace('-', '_')}_pass"
+    nombre = f"{user.get('nombre', '')} {user.get('apellido', '')}".strip()
+
+    payload = {
+        'loyaltyObjects': [{
+            'id': object_id,
+            'classId': class_id,
+            'state': 'ACTIVE',
+            'accountId': user_id,
+            'accountName': nombre,
+            'loyaltyPoints': {
+                'label': 'Visitas Periodo',
+                'balance': {'int': checkins_periodo}
+            },
+            'secondaryLoyaltyPoints': {
+                'label': 'Total Historico',
+                'balance': {'int': total_checkins}
+            },
+            'textModulesData': [
+                {'header': 'Nivel', 'body': nivel_nombre, 'id': 'nivel'},
+                {'header': 'Visitas del Periodo', 'body': str(checkins_periodo), 'id': 'visitas_periodo'},
+            ],
+            'barcode': {
+                'type': 'QR_CODE',
+                'value': user_id,
+                'alternateText': user.get('numero_socio', '')
+            }
+        }]
+    }
+
+    claims = {
+        'iss': google_wallet_sa_info['client_email'],
+        'aud': 'google',
+        'typ': 'savetowallet',
+        'iat': int(datetime.now(timezone.utc).timestamp()),
+        'payload': payload
+    }
+
+    try:
+        token = jwt.encode(claims, google_wallet_sa_info['private_key'], algorithm='RS256')
+        return f"https://pay.google.com/gp/v/save/{token}"
+    except Exception as e:
+        logger.error(f"Failed to generate wallet link: {e}")
+        return None
 
 # ==================== MODELS ====================
 
@@ -335,6 +677,16 @@ async def check_user_cycle_and_level(user: dict) -> dict:
                     "leido": False,
                     "created_at": now.isoformat()
                 })
+                
+                # Send level down email
+                try:
+                    user_email = user.get("email", "")
+                    user_name = user.get("nombre", "")
+                    if user_email:
+                        subj, html = build_level_down_email(user_name, new_level_name, checkins_periodo, checkins_required)
+                        send_brevo_email(user_email, user_name, subj, html)
+                except Exception as e:
+                    logger.error(f"Failed to send level down email: {e}")
         
         # Reset cycle
         new_checkins_periodo = 0
@@ -419,6 +771,16 @@ async def process_checkin_level_update(user: dict, new_checkins_periodo: int) ->
             "created_at": datetime.now(timezone.utc).isoformat()
         }
         await db.notifications.insert_one(notification)
+        
+        # Send level up email
+        try:
+            user_email = user.get("email", "")
+            user_name = user.get("nombre", "")
+            if user_email:
+                subj, html = build_level_up_email(user_name, next_level['nombre'], new_checkins_periodo)
+                send_brevo_email(user_email, user_name, subj, html)
+        except Exception as e:
+            logger.error(f"Failed to send level up email: {e}")
         
         return {
             "level_up": True,
@@ -530,6 +892,14 @@ async def register(user: UserCreate, response: Response):
     )
     
     del user_doc["password_hash"]
+    
+    # Send welcome email (fire-and-forget)
+    try:
+        subj, html = build_welcome_email(user.nombre)
+        send_brevo_email(user.email, user.nombre, subj, html)
+    except Exception as e:
+        logger.error(f"Failed to send welcome email: {e}")
+    
     return {"user": user_doc, "token": token}
 
 @auth_router.post("/login")
@@ -620,6 +990,13 @@ async def get_session(request: Request):
             "created_at": datetime.now(timezone.utc).isoformat()
         }
         await db.users.insert_one(user)
+        
+        # Send welcome email for new OAuth user
+        try:
+            subj, html = build_welcome_email(nombre)
+            send_brevo_email(oauth_data["email"], nombre, subj, html)
+        except Exception as e:
+            logger.error(f"Failed to send welcome email (OAuth): {e}")
     else:
         user_id = user["user_id"]
         # Update picture if changed
@@ -870,6 +1247,13 @@ async def create_checkin(checkin: CheckInCreate, request: Request):
     }
     await db.notifications.insert_one(checkin_notification)
     
+    # Update Google Wallet pass in background
+    try:
+        if google_wallet_client:
+            create_or_update_wallet_object(user, nivel_nombre, new_checkins_periodo, new_total)
+    except Exception as e:
+        logger.error(f"Failed to update wallet on checkin: {e}")
+    
     if "_id" in checkin_doc:
         del checkin_doc["_id"]
     
@@ -1008,6 +1392,13 @@ async def checkin_by_qr(data: dict, request: Request):
         }
     }
     await db.notifications.insert_one(checkin_notification)
+    
+    # Update Google Wallet pass in background
+    try:
+        if google_wallet_client:
+            create_or_update_wallet_object(user, nivel_nombre, new_checkins_periodo, new_total)
+    except Exception as e:
+        logger.error(f"Failed to update wallet on QR checkin: {e}")
     
     return {
         **checkin_doc,
@@ -2012,6 +2403,79 @@ async def recalculate_all_user_levels(request: Request):
         "changes": results[:50]  # Limit response
     }
 
+@stats_router.post("/send-weekly-summary")
+async def trigger_weekly_summary(request: Request):
+    """Manually trigger the weekly summary email (admin only)."""
+    await require_admin(request)
+    await send_weekly_summary()
+    return {"message": "Resumen semanal enviado"}
+
+@stats_router.post("/test-email")
+async def test_email_send(request: Request):
+    """Send a test email to the requesting admin (admin only)."""
+    admin = await require_admin(request)
+    admin_email = admin.get("email", "")
+    admin_name = admin.get("nombre", "Admin")
+    if not admin_email:
+        raise HTTPException(status_code=400, detail="No se encontró email del admin")
+    subj, html = build_welcome_email(admin_name)
+    result = send_brevo_email(admin_email, admin_name, f"[TEST] {subj}", html)
+    if result:
+        return {"message": f"Email de prueba enviado a {admin_email}"}
+    raise HTTPException(status_code=500, detail="Error al enviar email de prueba. Revisa los logs del servidor.")
+
+# ==================== WALLET ROUTES ====================
+
+@wallet_router.get("/google/link")
+async def get_google_wallet_link(request: Request):
+    """Generate an Add to Google Wallet link for the current user."""
+    user = await get_current_user(request)
+    if user.get("role") != "alumno":
+        raise HTTPException(status_code=403, detail="Solo alumnos pueden obtener tarjeta de Wallet")
+
+    if not google_wallet_client:
+        raise HTTPException(status_code=503, detail="Google Wallet no está configurado")
+
+    # Ensure class exists
+    ensure_wallet_class()
+
+    # Get level name
+    levels = await db.levels.find({}, {"_id": 0}).sort("orden", 1).to_list(100)
+    level_by_orden = {l["orden"]: l for l in levels}
+    nivel_nombre = level_by_orden.get(user.get("nivel_actual", 1), {}).get("nombre", "Sin nivel")
+
+    link = generate_wallet_link(
+        user, nivel_nombre,
+        user.get("checkins_periodo", 0),
+        user.get("total_checkins", 0)
+    )
+    if link:
+        return {"wallet_link": link}
+    raise HTTPException(status_code=500, detail="Error generando enlace de Google Wallet")
+
+@wallet_router.post("/google/update")
+async def update_google_wallet_pass(request: Request):
+    """Force-update the wallet pass for the current user."""
+    user = await get_current_user(request)
+    if user.get("role") != "alumno":
+        raise HTTPException(status_code=403, detail="Solo alumnos")
+
+    if not google_wallet_client:
+        raise HTTPException(status_code=503, detail="Google Wallet no está configurado")
+
+    levels = await db.levels.find({}, {"_id": 0}).sort("orden", 1).to_list(100)
+    level_by_orden = {l["orden"]: l for l in levels}
+    nivel_nombre = level_by_orden.get(user.get("nivel_actual", 1), {}).get("nombre", "Sin nivel")
+
+    result = create_or_update_wallet_object(
+        user, nivel_nombre,
+        user.get("checkins_periodo", 0),
+        user.get("total_checkins", 0)
+    )
+    if result:
+        return {"message": "Tarjeta actualizada en Google Wallet"}
+    raise HTTPException(status_code=500, detail="Error actualizando Google Wallet")
+
 # ==================== SUCURSALES ROUTES ====================
 
 @sucursales_router.get("/")
@@ -2217,6 +2681,7 @@ api_router.include_router(config_router)
 api_router.include_router(notifications_router)
 api_router.include_router(stats_router)
 api_router.include_router(sucursales_router)
+api_router.include_router(wallet_router)
 
 app.include_router(api_router)
 
@@ -2238,3 +2703,89 @@ app.add_middleware(
 @app.on_event("shutdown")
 async def shutdown_db_client():
     client.close()
+
+# ==================== WEEKLY SUMMARY CRON JOB ====================
+
+async def send_weekly_summary():
+    """Send weekly summary email to all alumnos every Monday."""
+    logger.info("Starting weekly summary email job...")
+    try:
+        alumnos = await db.users.find({"role": "alumno"}, {"_id": 0}).to_list(10000)
+        if not alumnos:
+            logger.info("No alumnos found for weekly summary")
+            return
+
+        config = await db.app_config.find_one({}, {"_id": 0})
+        retention_days = config.get("retention_period_days", 30) if config else 30
+
+        levels = await db.levels.find({}, {"_id": 0}).sort("orden", 1).to_list(100)
+        level_by_orden = {l["orden"]: l for l in levels}
+
+        now = datetime.now(timezone.utc)
+        week_ago = (now - timedelta(days=7)).isoformat()
+
+        sent = 0
+        for alumno in alumnos:
+            user_id = alumno["user_id"]
+            email = alumno.get("email", "")
+            nombre = alumno.get("nombre", "")
+            if not email:
+                continue
+
+            # Check-ins this week
+            checkins_semana = await db.checkins.count_documents({
+                "user_id": user_id,
+                "created_at": {"$gte": week_ago}
+            })
+
+            checkins_periodo = alumno.get("checkins_periodo", 0)
+            nivel_nombre = level_by_orden.get(alumno.get("nivel_actual", 1), {}).get("nombre", "Sin nivel")
+
+            # Days remaining in cycle
+            periodo_inicio_str = alumno.get("periodo_inicio")
+            if periodo_inicio_str:
+                try:
+                    periodo_inicio = datetime.fromisoformat(periodo_inicio_str.replace('Z', '+00:00'))
+                    if periodo_inicio.tzinfo is None:
+                        periodo_inicio = periodo_inicio.replace(tzinfo=timezone.utc)
+                except Exception:
+                    periodo_inicio = now
+            else:
+                periodo_inicio = now
+            days_in_cycle = (now - periodo_inicio).days
+            dias_restantes = max(0, retention_days - days_in_cycle)
+
+            # Recent badges (last 7 days)
+            recent_badges = await db.user_badges.find({
+                "user_id": user_id,
+                "earned_at": {"$gte": week_ago}
+            }, {"_id": 0}).to_list(100)
+            badges_recientes = []
+            for ub in recent_badges:
+                badge = await db.badges.find_one({"badge_id": ub["badge_id"]}, {"_id": 0})
+                if badge:
+                    badges_recientes.append(badge["nombre"])
+
+            try:
+                subj, html = build_weekly_summary_email(
+                    nombre, checkins_semana, checkins_periodo,
+                    nivel_nombre, dias_restantes, badges_recientes
+                )
+                send_brevo_email(email, nombre, subj, html)
+                sent += 1
+            except Exception as e:
+                logger.error(f"Failed to send weekly summary to {email}: {e}")
+
+        logger.info(f"Weekly summary sent to {sent}/{len(alumnos)} alumnos")
+    except Exception as e:
+        logger.error(f"Weekly summary job error: {e}")
+
+# APScheduler setup
+scheduler = AsyncIOScheduler()
+scheduler.add_job(send_weekly_summary, 'cron', day_of_week='mon', hour=9, minute=0, timezone='America/Mexico_City')
+
+@app.on_event("startup")
+async def start_scheduler():
+    scheduler.start()
+    logger.info("APScheduler started - weekly summary every Monday at 9:00 AM (Mexico City)")
+

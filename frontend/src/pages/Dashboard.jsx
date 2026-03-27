@@ -295,9 +295,30 @@ const AdminDashboard = ({ user }) => {
 // Alumno Dashboard Component
 const AlumnoDashboard = ({ user, levels, badges, userBadges, checkins, config }) => {
   const navigate = useNavigate();
+  const [walletLoading, setWalletLoading] = useState(false);
 
   const handleDownloadWallet = async () => {
-    toast.info("Función de wallet próximamente disponible");
+    setWalletLoading(true);
+    const token = localStorage.getItem("session_token");
+    try {
+      const response = await fetch(`${API}/wallet/google/link`, {
+        credentials: "include",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (response.ok) {
+        const data = await response.json();
+        if (data.wallet_link) {
+          window.open(data.wallet_link, "_blank");
+        }
+      } else {
+        toast.error("No se pudo generar el enlace de Google Wallet");
+      }
+    } catch (error) {
+      console.error("Error getting wallet link:", error);
+      toast.error("Error al obtener enlace de Wallet");
+    } finally {
+      setWalletLoading(false);
+    }
   };
 
   const getCurrentLevel = () => {
@@ -362,6 +383,7 @@ const AlumnoDashboard = ({ user, levels, badges, userBadges, checkins, config })
             cardDescription={config?.card_description}
             cycleInfo={user?.cycle_info}
             onDownloadWallet={handleDownloadWallet}
+            walletLoading={walletLoading}
           />
         </div>
 

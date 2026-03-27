@@ -4,7 +4,7 @@ import { QrCode, Download, CreditCard, Sparkles, Calendar } from "lucide-react";
 import { Button } from "./ui/button";
 import { QRCodeSVG } from "qrcode.react";
 
-export default function LoyaltyCard({ user, levelInfo, cardDescription, cycleInfo, onDownloadWallet }) {
+export default function LoyaltyCard({ user, levelInfo, cardDescription, cycleInfo, onDownloadWallet, walletLoading }) {
   const [isFlipped, setIsFlipped] = useState(false);
   
   const customStyle = levelInfo ? {
@@ -138,6 +138,7 @@ export default function LoyaltyCard({ user, levelInfo, cardDescription, cycleInf
         <Button
           variant="outline"
           className="rounded-full"
+          disabled={walletLoading}
           onClick={(e) => {
             e.stopPropagation();
             onDownloadWallet?.();
@@ -145,7 +146,7 @@ export default function LoyaltyCard({ user, levelInfo, cardDescription, cycleInf
           data-testid="download-wallet-btn"
         >
           <Download className="w-4 h-4 mr-2" />
-          Agregar a Wallet
+          {walletLoading ? "Generando..." : "Agregar a Google Wallet"}
         </Button>
       </div>
     </div>
