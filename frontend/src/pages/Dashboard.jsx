@@ -283,10 +283,18 @@ const AdminDashboard = ({ user }) => {
           <Users className="w-4 h-4 mr-2" />
           Ver Alumnos
         </Button>
-        <Button onClick={() => navigate("/admin/badges")} variant="outline" className="rounded-full">
-          <Award className="w-4 h-4 mr-2" />
-          Gestionar Badges
-        </Button>
+        {user?.role === "superadmin" && (
+          <>
+            <Button onClick={() => navigate("/admin/analytics")} variant="outline" className="rounded-full">
+              <BarChart3 className="w-4 h-4 mr-2" />
+              Analytics
+            </Button>
+            <Button onClick={() => navigate("/admin/badges")} variant="outline" className="rounded-full">
+              <Award className="w-4 h-4 mr-2" />
+              Gestionar Badges
+            </Button>
+          </>
+        )}
       </div>
     </div>
   );
@@ -725,7 +733,7 @@ export default function Dashboard() {
     setCheckinNotificationData(null);
   };
 
-  const isAdmin = user?.role && ["admin", "gerencia", "recepcion"].includes(user.role);
+  const isAdmin = user?.role && ["superadmin", "staff"].includes(user.role);
 
   if (isLoading) {
     return (

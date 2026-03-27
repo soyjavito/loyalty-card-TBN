@@ -97,7 +97,8 @@ export default function Navbar() {
     }
   };
 
-  const isAdmin = user?.role && ["admin", "gerencia", "recepcion"].includes(user.role);
+  const isAdmin = user?.role && ["superadmin", "staff"].includes(user.role);
+  const isSuperadmin = user?.role === "superadmin";
 
   const getInitials = (nombre, apellido) => {
     return `${nombre?.[0] || ""}${apellido?.[0] || ""}`.toUpperCase() || "U";
@@ -169,7 +170,7 @@ export default function Navbar() {
                     );
                   })}
                   
-                  {isAdmin && ["admin", "gerencia"].includes(user?.role) && (
+                  {isAdmin && isSuperadmin && (
                     <>
                       <div className="my-2 border-t" />
                       {adminConfigItems.map((item) => {
@@ -278,7 +279,7 @@ export default function Navbar() {
                     Validar Badges
                   </Button>
                 </Link>
-                {["admin", "gerencia"].includes(user?.role) && (
+                {isSuperadmin && (
                   <Link to="/admin/config">
                     <Button
                       variant={location.pathname.startsWith("/admin/config") || location.pathname.startsWith("/admin/niveles") || location.pathname.startsWith("/admin/badges") ? "secondary" : "ghost"}
@@ -358,9 +359,8 @@ export default function Navbar() {
                   <p className="font-medium">{user?.nombre} {user?.apellido}</p>
                   <p className="text-xs text-muted-foreground">{user?.email}</p>
                   <p className="text-xs text-muted-foreground mt-1">
-                    {user?.role === "admin" ? "Administrador" : 
-                     user?.role === "gerencia" ? "Gerencia" :
-                     user?.role === "recepcion" ? "Recepción" : "Alumno"}
+                    {user?.role === "superadmin" ? "Super Admin" : 
+                     user?.role === "staff" ? "Staff" : "Alumno"}
                   </p>
                 </div>
                 <DropdownMenuSeparator />
@@ -368,7 +368,7 @@ export default function Navbar() {
                   <User className="w-4 h-4 mr-2" />
                   Mi Perfil
                 </DropdownMenuItem>
-                {isAdmin && ["admin", "gerencia"].includes(user?.role) && (
+                {isAdmin && isSuperadmin && (
                   <DropdownMenuItem onClick={() => navigate("/admin/config")} data-testid="menu-admin-config">
                     <Settings className="w-4 h-4 mr-2" />
                     Configuración

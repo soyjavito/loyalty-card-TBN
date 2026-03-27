@@ -16,6 +16,8 @@ import AdminConfig from "./pages/admin/AdminConfig";
 import AdminBadgeValidation from "./pages/admin/AdminBadgeValidation";
 import AdminQRCheckin from "./pages/admin/AdminQRCheckin";
 import AdminDegradation from "./pages/admin/AdminDegradation";
+import AdminAnalytics from "./pages/admin/AdminAnalytics";
+import AdminStaff from "./pages/admin/AdminStaff";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -186,7 +188,7 @@ function AppRouter() {
       <Route
         path="/admin/usuarios"
         element={
-          <ProtectedRoute requiredRoles={["admin", "gerencia", "recepcion"]}>
+          <ProtectedRoute requiredRoles={["superadmin", "staff"]}>
             <AdminUsers />
           </ProtectedRoute>
         }
@@ -194,7 +196,7 @@ function AppRouter() {
       <Route
         path="/admin/checkins"
         element={
-          <ProtectedRoute requiredRoles={["admin", "gerencia", "recepcion"]}>
+          <ProtectedRoute requiredRoles={["superadmin", "staff"]}>
             <AdminCheckins />
           </ProtectedRoute>
         }
@@ -202,7 +204,7 @@ function AppRouter() {
       <Route
         path="/admin/niveles"
         element={
-          <ProtectedRoute requiredRoles={["admin", "gerencia"]}>
+          <ProtectedRoute requiredRoles={["superadmin"]}>
             <AdminLevels />
           </ProtectedRoute>
         }
@@ -210,7 +212,7 @@ function AppRouter() {
       <Route
         path="/admin/badges"
         element={
-          <ProtectedRoute requiredRoles={["admin", "gerencia"]}>
+          <ProtectedRoute requiredRoles={["superadmin"]}>
             <AdminBadges />
           </ProtectedRoute>
         }
@@ -218,7 +220,7 @@ function AppRouter() {
       <Route
         path="/admin/validar-badges"
         element={
-          <ProtectedRoute requiredRoles={["admin", "gerencia", "recepcion"]}>
+          <ProtectedRoute requiredRoles={["superadmin", "staff"]}>
             <AdminBadgeValidation />
           </ProtectedRoute>
         }
@@ -226,7 +228,7 @@ function AppRouter() {
       <Route
         path="/admin/qr-checkin"
         element={
-          <ProtectedRoute requiredRoles={["admin", "gerencia", "recepcion"]}>
+          <ProtectedRoute requiredRoles={["superadmin", "staff"]}>
             <AdminQRCheckin />
           </ProtectedRoute>
         }
@@ -234,7 +236,7 @@ function AppRouter() {
       <Route
         path="/admin/degradation"
         element={
-          <ProtectedRoute requiredRoles={["admin", "gerencia"]}>
+          <ProtectedRoute requiredRoles={["superadmin"]}>
             <AdminDegradation />
           </ProtectedRoute>
         }
@@ -242,8 +244,24 @@ function AppRouter() {
       <Route
         path="/admin/config"
         element={
-          <ProtectedRoute requiredRoles={["admin", "gerencia"]}>
+          <ProtectedRoute requiredRoles={["superadmin"]}>
             <AdminConfig />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/analytics"
+        element={
+          <ProtectedRoute requiredRoles={["superadmin"]}>
+            <AdminAnalytics />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/staff"
+        element={
+          <ProtectedRoute requiredRoles={["superadmin"]}>
+            <AdminStaff />
           </ProtectedRoute>
         }
       />

@@ -499,7 +499,7 @@ class StaffCreate(BaseModel):
     email: EmailStr
     telefono: str
     password: str
-    role: str  # "recepcion", "gerencia"
+    role: str = "staff"  # "staff"
     sucursal_id: Optional[str] = None
     permisos: List[str] = []  # ["checkins", "usuarios", "badges", "niveles", "config"]
 
@@ -593,9 +593,17 @@ async def get_current_user(request: Request) -> dict:
         raise HTTPException(status_code=401, detail="Token inválido")
 
 async def require_admin(request: Request) -> dict:
+    """Require superadmin or staff role."""
     user = await get_current_user(request)
-    if user.get("role") not in ["admin", "recepcion", "gerencia"]:
+    if user.get("role") not in ["superadmin", "staff"]:
         raise HTTPException(status_code=403, detail="Acceso denegado")
+    return user
+
+async def require_superadmin(request: Request) -> dict:
+    """Require superadmin role only."""
+    user = await get_current_user(request)
+    if user.get("role") != "superadmin":
+        raise HTTPException(status_code=403, detail="Solo superadmin puede realizar esta acción")
     return user
 
 async def get_user_level(total_checkins: int) -> dict:
@@ -1096,6 +1104,72 @@ async def logout(request: Request, response: Response):
 
 # ==================== USERS ROUTES ====================
 
+# Staff routes must be defined BEFORE /{user_id} routes to avoid route conflicts
+@users_router.post("/staff")
+async def create_staff(staff: StaffCreate, request: Request):
+    """Create a staff member (superadmin only)"""
+    current_user = await get_current_user(request)
+    if current_user["role"] != "superadmin":
+        raise HTTPException(status_code=403, detail="Solo superadmin puede crear staff")
+    
+    existing = await db.users.find_one({"email": staff.email}, {"_id": 0})
+    if existing:
+        raise HTTPException(status_code=400, detail="El email ya está registrado")
+    
+    user_id = f"user_{uuid.uuid4().hex[:12]}"
+    
+    staff_doc = {
+        "user_id": user_id,
+        "nombre": staff.nombre,
+        "apellido": staff.apellido,
+        "numero_socio": f"STAFF-{uuid.uuid4().hex[:6].upper()}",
+        "email": staff.email,
+        "telefono": staff.telefono,
+        "password_hash": hash_password(staff.password),
+        "role": "staff",
+        "sucursal_id": staff.sucursal_id,
+        "permisos": staff.permisos if staff.permisos else ["checkins"],
+        "nivel_actual": 0,
+        "total_checkins": 0,
+        "checkins_periodo": 0,
+        "periodo_inicio": datetime.now(timezone.utc).isoformat(),
+        "picture": None,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.users.insert_one(staff_doc)
+    if "_id" in staff_doc:
+        del staff_doc["_id"]
+    del staff_doc["password_hash"]
+    
+    return staff_doc
+
+@users_router.get("/staff")
+async def list_staff(request: Request):
+    """List all staff members (superadmin only)"""
+    current_user = await get_current_user(request)
+    if current_user["role"] != "superadmin":
+        raise HTTPException(status_code=403, detail="Solo superadmin puede ver staff")
+    
+    staff = await db.users.find({"role": "staff"}, {"_id": 0, "password_hash": 0}).to_list(1000)
+    return staff
+
+@users_router.delete("/staff/{user_id}")
+async def delete_staff(user_id: str, request: Request):
+    """Delete a staff member (superadmin only)"""
+    current_user = await get_current_user(request)
+    if current_user["role"] != "superadmin":
+        raise HTTPException(status_code=403, detail="Solo superadmin puede eliminar staff")
+    
+    user = await db.users.find_one({"user_id": user_id}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
+    if user["role"] != "staff":
+        raise HTTPException(status_code=400, detail="Solo se pueden eliminar usuarios staff")
+    
+    await db.users.delete_one({"user_id": user_id})
+    return {"message": "Staff eliminado"}
+
 @users_router.get("/")
 async def get_users(request: Request, tipo: str = "alumnos", include_badges: bool = False):
     """Get users - defaults to alumnos only for admin view"""
@@ -1106,7 +1180,7 @@ async def get_users(request: Request, tipo: str = "alumnos", include_badges: boo
         users = await db.users.find({"role": "alumno"}, {"_id": 0, "password_hash": 0}).to_list(1000)
     elif tipo == "staff":
         # Return admin/staff users (for config section)
-        users = await db.users.find({"role": {"$in": ["admin", "gerencia", "recepcion"]}}, {"_id": 0, "password_hash": 0}).to_list(1000)
+        users = await db.users.find({"role": {"$in": ["superadmin", "staff"]}}, {"_id": 0, "password_hash": 0}).to_list(1000)
     else:
         # Return all
         users = await db.users.find({}, {"_id": 0, "password_hash": 0}).to_list(1000)
@@ -1149,7 +1223,7 @@ async def update_user(user_id: str, updates: dict, request: Request):
     # Prevent changing sensitive fields
     safe_updates = {k: v for k, v in updates.items() if k not in ["user_id", "password_hash", "role", "numero_socio"]}
     
-    if current_user["role"] in ["admin", "gerencia"] and "role" in updates:
+    if current_user["role"] in ["superadmin"] and "role" in updates:
         safe_updates["role"] = updates["role"]
     
     await db.users.update_one({"user_id": user_id}, {"$set": safe_updates})
@@ -1159,7 +1233,7 @@ async def update_user(user_id: str, updates: dict, request: Request):
 
 @users_router.delete("/{user_id}")
 async def delete_user(user_id: str, request: Request):
-    await require_admin(request)
+    await require_superadmin(request)
     result = await db.users.delete_one({"user_id": user_id})
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Usuario no encontrado")
@@ -1462,7 +1536,7 @@ async def get_levels():
 
 @levels_router.post("/", response_model=LevelResponse)
 async def create_level(level: LevelCreate, request: Request):
-    await require_admin(request)
+    await require_superadmin(request)
     
     level_doc = {
         "level_id": f"lvl_{uuid.uuid4().hex[:12]}",
@@ -1476,7 +1550,7 @@ async def create_level(level: LevelCreate, request: Request):
 
 @levels_router.put("/{level_id}/", response_model=LevelResponse)
 async def update_level(level_id: str, updates: LevelCreate, request: Request):
-    await require_admin(request)
+    await require_superadmin(request)
     
     await db.levels.update_one({"level_id": level_id}, {"$set": updates.model_dump()})
     level = await db.levels.find_one({"level_id": level_id}, {"_id": 0})
@@ -1486,7 +1560,7 @@ async def update_level(level_id: str, updates: LevelCreate, request: Request):
 
 @levels_router.delete("/{level_id}/")
 async def delete_level(level_id: str, request: Request):
-    await require_admin(request)
+    await require_superadmin(request)
     
     # Get the level to be deleted
     level_to_delete = await db.levels.find_one({"level_id": level_id}, {"_id": 0})
@@ -1548,7 +1622,7 @@ async def get_badges():
 
 @badges_router.post("/", response_model=BadgeResponse)
 async def create_badge(badge: BadgeCreate, request: Request):
-    await require_admin(request)
+    await require_superadmin(request)
     
     badge_doc = {
         "badge_id": f"badge_{uuid.uuid4().hex[:12]}",
@@ -1563,7 +1637,7 @@ async def create_badge(badge: BadgeCreate, request: Request):
 
 @badges_router.put("/{badge_id}/", response_model=BadgeResponse)
 async def update_badge(badge_id: str, updates: BadgeCreate, request: Request):
-    await require_admin(request)
+    await require_superadmin(request)
     
     update_dict = updates.model_dump()
     await db.badges.update_one({"badge_id": badge_id}, {"$set": update_dict})
@@ -1574,7 +1648,7 @@ async def update_badge(badge_id: str, updates: BadgeCreate, request: Request):
 
 @badges_router.delete("/{badge_id}/")
 async def delete_badge(badge_id: str, request: Request):
-    await require_admin(request)
+    await require_superadmin(request)
     result = await db.badges.delete_one({"badge_id": badge_id})
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Badge no encontrado")
@@ -1780,7 +1854,7 @@ async def get_config():
 
 @config_router.put("/")
 async def update_config(updates: ConfigUpdate, request: Request):
-    await require_admin(request)
+    await require_superadmin(request)
     
     update_dict = {k: v for k, v in updates.model_dump().items() if v is not None}
     
@@ -1808,7 +1882,7 @@ async def check_and_apply_degradation(request: Request):
     Check all users and degrade their level if they haven't met the required check-ins
     in the retention period. This endpoint should be called periodically (e.g., daily cron).
     """
-    await require_admin(request)
+    await require_superadmin(request)
     
     # Get config
     config = await db.app_config.find_one({}, {"_id": 0})
@@ -1902,7 +1976,7 @@ async def preview_degradation(request: Request):
     """
     Preview which users would be degraded without actually applying the changes.
     """
-    await require_admin(request)
+    await require_superadmin(request)
     
     # Get config
     config = await db.app_config.find_one({}, {"_id": 0})
@@ -2172,8 +2246,12 @@ async def startup_event():
         await db.badges.insert_many(default_badges)
         logger.info("Default badges created")
     
-    # Create admin user if none exists
-    admin_count = await db.users.count_documents({"role": {"$in": ["admin", "gerencia"]}})
+    # Migrate old roles to new role system
+    await db.users.update_many({"role": "admin"}, {"$set": {"role": "superadmin"}})
+    await db.users.update_many({"role": {"$in": ["gerencia", "recepcion"]}}, {"$set": {"role": "staff"}})
+    
+    # Create superadmin user if none exists
+    admin_count = await db.users.count_documents({"role": "superadmin"})
     if admin_count == 0:
         admin_user = {
             "user_id": f"user_{uuid.uuid4().hex[:12]}",
@@ -2183,7 +2261,7 @@ async def startup_event():
             "email": "admin@pilates.studio",
             "telefono": "",
             "password_hash": hash_password("admin123"),
-            "role": "admin",
+            "role": "superadmin",
             "nivel_actual": 3,
             "total_checkins": 0,
             "checkins_periodo": 0,
@@ -2213,7 +2291,7 @@ async def get_admin_dashboard_stats(request: Request):
     
     # Total users by role
     total_alumnos = await db.users.count_documents({"role": "alumno"})
-    total_staff = await db.users.count_documents({"role": {"$in": ["recepcion", "gerencia", "admin"]}})
+    total_staff = await db.users.count_documents({"role": {"$in": ["staff", "superadmin"]}})
     
     # Users by level
     levels = await db.levels.find({}, {"_id": 0}).sort("orden", 1).to_list(100)
@@ -2318,13 +2396,114 @@ async def get_admin_dashboard_stats(request: Request):
         }
     }
 
+@stats_router.get("/analytics")
+async def get_analytics(request: Request):
+    """Advanced analytics dashboard data (superadmin only)."""
+    await require_superadmin(request)
+    
+    now = datetime.now(timezone.utc)
+    
+    # ---- Check-ins trend (last 30 days) ----
+    checkins_by_day = []
+    for i in range(29, -1, -1):
+        day = now - timedelta(days=i)
+        day_start = day.replace(hour=0, minute=0, second=0, microsecond=0).isoformat()
+        day_end = (day.replace(hour=23, minute=59, second=59, microsecond=999999)).isoformat()
+        count = await db.checkins.count_documents({
+            "created_at": {"$gte": day_start, "$lte": day_end}
+        })
+        checkins_by_day.append({
+            "date": day.strftime("%d/%m"),
+            "count": count
+        })
+    
+    # ---- Level distribution ----
+    levels = await db.levels.find({}, {"_id": 0}).sort("orden", 1).to_list(100)
+    level_distribution = []
+    for level in levels:
+        count = await db.users.count_documents({"role": "alumno", "nivel_actual": level["orden"]})
+        level_distribution.append({
+            "name": level["nombre"],
+            "value": count,
+            "color": level.get("color_bg", "#333")
+        })
+    
+    # ---- Retention rate ----
+    total_alumnos = await db.users.count_documents({"role": "alumno"})
+    thirty_days_ago = (now - timedelta(days=30)).isoformat()
+    active_alumnos = len(await db.checkins.distinct("user_id", {"created_at": {"$gte": thirty_days_ago}}))
+    retention_rate = round((active_alumnos / total_alumnos * 100), 1) if total_alumnos > 0 else 0
+    
+    seven_days_ago = (now - timedelta(days=7)).isoformat()
+    active_week = len(await db.checkins.distinct("user_id", {"created_at": {"$gte": seven_days_ago}}))
+    weekly_rate = round((active_week / total_alumnos * 100), 1) if total_alumnos > 0 else 0
+    
+    # ---- Top alumnos ----
+    top_alumnos = await db.users.find(
+        {"role": "alumno"}, 
+        {"_id": 0, "user_id": 1, "nombre": 1, "apellido": 1, "total_checkins": 1, "nivel_actual": 1, "checkins_periodo": 1}
+    ).sort("total_checkins", -1).to_list(10)
+    for a in top_alumnos:
+        level = next((l for l in levels if l["orden"] == a.get("nivel_actual", 1)), None)
+        a["nivel_nombre"] = level["nombre"] if level else "Sin nivel"
+    
+    # ---- Badge stats ----
+    badges = await db.badges.find({"activo": True}, {"_id": 0}).to_list(100)
+    badge_stats = []
+    for badge in badges:
+        earned = await db.user_badges.count_documents({"badge_id": badge["badge_id"]})
+        badge_stats.append({
+            "name": badge["nombre"],
+            "badge_id": badge["badge_id"],
+            "earned_count": earned,
+            "total_alumnos": total_alumnos,
+            "percentage": round((earned / total_alumnos * 100), 1) if total_alumnos > 0 else 0
+        })
+    badge_stats.sort(key=lambda x: x["earned_count"], reverse=True)
+    
+    # ---- Check-ins by day of week ----
+    checkins_by_weekday = [0] * 7
+    dias_names = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]
+    all_recent_checkins = await db.checkins.find(
+        {"created_at": {"$gte": thirty_days_ago}}, {"_id": 0, "created_at": 1}
+    ).to_list(100000)
+    for c in all_recent_checkins:
+        try:
+            dt = datetime.fromisoformat(c["created_at"].replace('Z', '+00:00'))
+            checkins_by_weekday[dt.weekday()] += 1
+        except:
+            pass
+    weekday_data = [{"day": dias_names[i], "count": checkins_by_weekday[i]} for i in range(7)]
+    
+    # ---- New signups (last 30 days) ----
+    new_signups = await db.users.count_documents({
+        "role": "alumno",
+        "created_at": {"$gte": thirty_days_ago}
+    })
+    
+    return {
+        "checkins_trend": checkins_by_day,
+        "level_distribution": level_distribution,
+        "retention": {
+            "monthly_rate": retention_rate,
+            "weekly_rate": weekly_rate,
+            "active_monthly": active_alumnos,
+            "active_weekly": active_week,
+            "total_alumnos": total_alumnos
+        },
+        "top_alumnos": top_alumnos,
+        "badge_stats": badge_stats,
+        "checkins_by_weekday": weekday_data,
+        "new_signups_30d": new_signups
+    }
+
 @stats_router.post("/recalculate-levels")
 async def recalculate_all_user_levels(request: Request):
     """
     Recalculate checkins_periodo and nivel_actual for all alumnos based on their actual check-ins
     within their current evaluation period.
     """
-    await require_admin(request)
+    await require_superadmin(request)
     
     config = await db.app_config.find_one({}, {"_id": 0})
     retention_days = config.get("retention_period_days", 30) if config else 30
@@ -2418,14 +2597,14 @@ async def recalculate_all_user_levels(request: Request):
 @stats_router.post("/send-weekly-summary")
 async def trigger_weekly_summary(request: Request):
     """Manually trigger the weekly summary email (admin only)."""
-    await require_admin(request)
+    await require_superadmin(request)
     await send_weekly_summary()
     return {"message": "Resumen semanal enviado"}
 
 @stats_router.post("/test-email")
 async def test_email_send(request: Request):
     """Send a test email to the requesting admin (admin only)."""
-    admin = await require_admin(request)
+    admin = await require_superadmin(request)
     admin_email = admin.get("email", "")
     admin_name = admin.get("nombre", "Admin")
     if not admin_email:
@@ -2537,67 +2716,6 @@ async def delete_sucursal(sucursal_id: str, request: Request):
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Sucursal no encontrada")
     return {"message": "Sucursal eliminada"}
-
-# ==================== STAFF MANAGEMENT ROUTES ====================
-
-@users_router.post("/staff")
-async def create_staff(staff: StaffCreate, request: Request):
-    """Create a staff member (recepcion/gerencia) with specific permissions"""
-    current_user = await get_current_user(request)
-    if current_user["role"] != "admin":
-        raise HTTPException(status_code=403, detail="Solo admin puede crear staff")
-    
-    existing = await db.users.find_one({"email": staff.email}, {"_id": 0})
-    if existing:
-        raise HTTPException(status_code=400, detail="El email ya está registrado")
-    
-    if staff.role not in ["recepcion", "gerencia"]:
-        raise HTTPException(status_code=400, detail="Rol debe ser 'recepcion' o 'gerencia'")
-    
-    user_id = f"user_{uuid.uuid4().hex[:12]}"
-    
-    staff_doc = {
-        "user_id": user_id,
-        "nombre": staff.nombre,
-        "apellido": staff.apellido,
-        "numero_socio": f"STAFF-{uuid.uuid4().hex[:6].upper()}",
-        "email": staff.email,
-        "telefono": staff.telefono,
-        "password_hash": hash_password(staff.password),
-        "role": staff.role,
-        "sucursal_id": staff.sucursal_id,
-        "permisos": staff.permisos if staff.permisos else ["checkins"],
-        "nivel_actual": 0,
-        "total_checkins": 0,
-        "checkins_periodo": 0,
-        "periodo_inicio": datetime.now(timezone.utc).isoformat(),
-        "picture": None,
-        "created_at": datetime.now(timezone.utc).isoformat()
-    }
-    
-    await db.users.insert_one(staff_doc)
-    if "_id" in staff_doc:
-        del staff_doc["_id"]
-    del staff_doc["password_hash"]
-    
-    return staff_doc
-
-@users_router.put("/{user_id}/permisos")
-async def update_staff_permissions(user_id: str, permisos: List[str], request: Request):
-    """Update staff permissions"""
-    current_user = await get_current_user(request)
-    if current_user["role"] != "admin":
-        raise HTTPException(status_code=403, detail="Solo admin puede modificar permisos")
-    
-    user = await db.users.find_one({"user_id": user_id}, {"_id": 0})
-    if not user:
-        raise HTTPException(status_code=404, detail="Usuario no encontrado")
-    
-    if user["role"] not in ["recepcion", "gerencia"]:
-        raise HTTPException(status_code=400, detail="Solo se pueden modificar permisos de staff")
-    
-    await db.users.update_one({"user_id": user_id}, {"$set": {"permisos": permisos}})
-    return {"message": "Permisos actualizados", "permisos": permisos}
 
 # ==================== QR CHECK-IN ROUTE ====================
 
