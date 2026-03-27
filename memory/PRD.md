@@ -25,84 +25,89 @@ Cada alumno tiene su propio **ciclo de evaluación** que:
 - Se recalcula el nivel de TODOS los alumnos basándose en sus `checkins_periodo`
 - Los niveles restantes se reordenan consecutivamente
 
-## What's Been Implemented (Mar 21, 2026)
+## What's Been Implemented
 
 ### Backend (FastAPI + MongoDB)
-- ✅ Auth con JWT + Google OAuth
-- ✅ Sistema automático de ciclos y niveles
-- ✅ Check-ins manuales y por QR (con etiqueta "Validado Manual" / "Validado QR")
-- ✅ **Límite de 1 check-in por día por usuario**
-- ✅ **Endpoint POST /api/stats/recalculate-levels** para recalcular niveles de todos los alumnos
-- ✅ Badges CRUD con validación manual
-- ✅ DELETE /api/levels/ recalcula niveles de todos los alumnos
-- ✅ Notificaciones automáticas
-- ✅ Endpoint `GET /api/notifications/last-checkin` para confirmación en tiempo real al alumno
-- ✅ Los check-ins crean notificación `checkin_validado` para display en tiempo real
+- Auth con JWT + Google OAuth
+- Sistema automático de ciclos y niveles
+- Check-ins manuales y por QR (con etiqueta "Validado Manual" / "Validado QR")
+- Límite de 1 check-in por día por usuario
+- Endpoint POST /api/stats/recalculate-levels para recalcular niveles
+- Badges CRUD con validación manual
+- DELETE /api/levels/ recalcula niveles de todos los alumnos
+- Notificaciones automáticas en-app
+- Endpoint GET /api/notifications/last-checkin para confirmación en tiempo real
+- **Notificaciones por email con Brevo** (4 disparadores):
+  - Bienvenida al registrarse
+  - Subida de nivel
+  - Degradación de nivel (al finalizar ciclo)
+  - Resumen semanal automático cada lunes 9:00 AM (México) via APScheduler
+- **Endpoints admin para emails:**
+  - POST /api/stats/test-email (enviar email de prueba)
+  - POST /api/stats/send-weekly-summary (disparar resumen semanal manualmente)
+- **Google Wallet Integration:**
+  - GET /api/wallet/google/link (generar enlace JWT para agregar tarjeta)
+  - POST /api/wallet/google/update (actualizar tarjeta en wallet)
+  - Actualización automática del wallet pass en cada check-in
 
 ### Frontend - Versión Admin
-- ✅ Dashboard con estadísticas
-- ✅ Gestión de Alumnos:
-  - **Fecha de Alta** y **Próximo Corte** en tabla
-  - **Botón "Detalles"** para ver info completa del alumno (check-ins, badges)
-- ✅ Check-ins con estado "Validado Manual" / "Validado QR"
-- ✅ **Límite de 1 check-in por día** con overlay de error en rojo
-- ✅ Escáner QR para check-ins (60% viewport, tap-to-focus)
-- ✅ Validación manual de Badges
-- ✅ **Tipo de badge "Acciones acumuladas"** con registro manual de progreso
-- ✅ Configuración de Niveles y Badges
-- ✅ Overlay de confirmación de check-in con sonido (Web Audio API)
+- Dashboard con estadísticas
+- Gestión de Alumnos con Fecha de Alta, Próximo Corte y botón Detalles
+- Check-ins con estado "Validado Manual" / "Validado QR"
+- Límite de 1 check-in por día con overlay de error en rojo
+- Escáner QR para check-ins (60% viewport, tap-to-focus)
+- Validación manual de Badges
+- Tipo de badge "Acciones acumuladas" con registro manual de progreso
+- Overlay de confirmación de check-in con sonido (Web Audio API)
 
 ### Frontend - Versión Alumno
-- ✅ **Tarjeta de fidelización**:
-  - Colores dinámicos según nivel configurado
-  - **Muestra visitas del período actual** (no total histórico)
-  - "Días para el siguiente periodo: X" visible
-  - QR real (usando qrcode.react)
-  - Descripción configurable en el reverso
-- ✅ **Dashboard**:
-  - **"Visitas del Período"** grande + "Total histórico" pequeño abajo
-  - Progreso al siguiente nivel (basado en visitas del período)
-  - "Últimos Logros" - Muestra últimos 6 badges completados
-  - **Polling cada 3s para notificaciones de check-in en tiempo real**
-  - **Overlay verde de confirmación cuando admin valida check-in (con sonido)**
-- ✅ **Página Mis Logros**:
-  - Todos los badges en grid
-  - Fondo **amarillo** para completados
-  - Fondo **blanco** para pendientes
-  - Popup con requisitos del logro
-  - Fecha de obtención para completados
-  - Barra de progreso para pendientes (incluye tipo "acciones acumuladas")
+- Tarjeta de fidelización con colores dinámicos, QR, visitas del período
+- Dashboard con polling cada 3s para notificaciones en tiempo real
+- Overlay verde de confirmación con sonido
+- Página Mis Logros con grid de badges
+- **Botón "Agregar a Google Wallet"** en tarjeta de fidelización
 
 ### Tipografías
-- ✅ **Kinetika Bold**: Títulos (h1, h2, h3, etc.)
-- ✅ **Kinetika Book**: Textos generales
-- ✅ **Garet**: Textos especiales (clase `.font-garet`)
+- Kinetika Bold: Títulos
+- Kinetika Book: Textos generales
+- Garet: Textos especiales
 
 ## API Endpoints
-- `/api/auth/me` - GET (incluye cycle_info y nivel_info para alumnos)
-- `/api/checkins/` - POST (method: "manual", límite 1/día)
-- `/api/checkins/qr` - POST (method: "qr", límite 1/día)
-- `/api/notifications/last-checkin` - GET (para polling de confirmación en tiempo real)
-- `/api/levels/{level_id}/` - DELETE (recalcula niveles)
+- `/api/auth/me` - GET
+- `/api/auth/register` - POST (envía email de bienvenida)
+- `/api/checkins/` - POST (method: "manual", límite 1/día, actualiza wallet)
+- `/api/checkins/qr` - POST (method: "qr", límite 1/día, actualiza wallet)
+- `/api/notifications/last-checkin` - GET
+- `/api/levels/{level_id}/` - DELETE
 - `/api/badges/` - CRUD
-- `/api/badges/award` - POST (validación manual)
-- `/api/badges/add-progress` - POST (para badges tipo "acciones_acumuladas")
+- `/api/badges/award` - POST
+- `/api/badges/add-progress` - POST
 - `/api/badges/user/{user_id}` - GET
-- `/api/badges/user/{user_id}/progress` - GET (progreso de acciones)
-- `/api/badges/my-progress` - GET (progreso del alumno actual)
-- `/api/stats/recalculate-levels` - POST (recalcular niveles de todos los alumnos)
+- `/api/badges/my-progress` - GET
+- `/api/stats/recalculate-levels` - POST
+- `/api/stats/test-email` - POST (admin)
+- `/api/stats/send-weekly-summary` - POST (admin)
+- `/api/wallet/google/link` - GET (alumno)
+- `/api/wallet/google/update` - POST (alumno)
 
 ## Credenciales de Prueba
 - **Admin**: admin@pilates.studio / admin123
 - **Alumno**: testalumno@test.com / test123
 
+## 3rd Party Integrations
+- **Brevo (Sendinblue)**: Email transaccional (API Key configurado)
+- **Google Wallet API**: Tarjeta de fidelización digital (Service Account configurado)
+- **@zxing/browser**: Escáner QR
+- **APScheduler**: Cron job para resumen semanal
+
 ## Backlog
 
 ### P1 (Pendientes)
-- [ ] Email notifications (Sendinblue/Resend)
-- [ ] Descarga de tarjeta a Apple/Google Wallet
+- [ ] Habilitar Google Wallet Objects API en GCP para actualizaciones directas del pass
+- [ ] Configurar logo correcto en Google Wallet pass class
 
 ### P2
 - [ ] Roles Superadmin/Staff con permisos
 - [ ] PWA para instalación en móvil
 - [ ] Dashboard analytics avanzado
+- [ ] Refactoring backend (server.py tiene +2700 líneas)
