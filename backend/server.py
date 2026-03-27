@@ -1,5 +1,6 @@
 from fastapi import FastAPI, APIRouter, HTTPException, Depends, Request, Response
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -71,6 +72,11 @@ if GOOGLE_WALLET_KEY_PATH and os.path.exists(GOOGLE_WALLET_KEY_PATH):
 
 # Create the main app
 app = FastAPI(title="The Balance Nation Loyalty App")
+
+# Mount static files
+static_dir = ROOT_DIR / 'static'
+if static_dir.exists():
+    app.mount("/api/static", StaticFiles(directory=str(static_dir)), name="static")
 
 # Create routers
 api_router = APIRouter(prefix="/api")
@@ -267,7 +273,7 @@ def ensure_wallet_class():
         'reviewStatus': 'UNDER_REVIEW',
         'hexBackgroundColor': '#1a1a2e',
         'programLogo': {
-            'sourceUri': {'uri': 'https://i.imgur.com/placeholder.png'},
+            'sourceUri': {'uri': 'https://images.pexels.com/photos/5473896/pexels-photo-5473896.jpeg?auto=compress&cs=tinysrgb&w=660&h=660'},
             'contentDescription': {'defaultValue': {'language': 'es', 'value': 'TBN Logo'}}
         },
         'localizedIssuerName': {'defaultValue': {'language': 'es', 'value': 'The Balance Nation'}},
@@ -2462,6 +2468,9 @@ async def update_google_wallet_pass(request: Request):
 
     if not google_wallet_client:
         raise HTTPException(status_code=503, detail="Google Wallet no está configurado")
+
+    # Ensure class exists first
+    ensure_wallet_class()
 
     levels = await db.levels.find({}, {"_id": 0}).sort("orden", 1).to_list(100)
     level_by_orden = {l["orden"]: l for l in levels}
