@@ -2,82 +2,80 @@
 
 ## Problem Statement
 App de fidelización para estudio de pilates y fitness con 2 módulos:
-- Tarjeta de fidelización con niveles
-- Sistema de badges/logros tipo Duolingo
-
-## Sistema de Ciclos y Niveles (Automático)
-
-### Lógica de Ciclos Individuales
-Cada alumno tiene su propio **ciclo de evaluación** que:
-- **Inicia**: En la fecha de alta del usuario
-- **Duración**: Configurable (por defecto 30 días)
-- **Reinicio**: Automático al finalizar el período
-
-### Comportamiento de Niveles
-1. **Subir de nivel (inmediato)**: Si `checkins_periodo >= min_checkins` del siguiente nivel
-2. **Mantener nivel**: Si al finalizar período cumple `checkins_requeridos`
-3. **Degradar (automático)**: Si no cumple al finalizar período
-
-### Restricción de Check-ins
-- **Máximo 1 check-in por día** por usuario (manual o QR)
+- Tarjeta de fidelización con niveles automáticos
+- Sistema de badges/logros configurables
 
 ## What's Been Implemented
 
+### Autenticación y Roles
+- JWT + Google OAuth
+- **Superadmin**: Acceso total (config, niveles, badges, staff, analytics, check-ins)
+- **Staff**: Check-ins, validar badges, dar de alta alumnos
+- Staff creado exclusivamente por superadmin
+- Migración automática de roles legacy (admin→superadmin, gerencia/recepcion→staff)
+
+### Sistema de Ciclos y Niveles (Automático)
+- Ciclo de evaluación individual por alumno (configurable, default 30 días)
+- Subida de nivel inmediata al alcanzar check-ins requeridos
+- Degradación automática al finalizar ciclo sin check-ins suficientes
+- Máximo 1 check-in por día por usuario (manual o QR)
+
 ### Backend (FastAPI + MongoDB)
-- Auth con JWT + Google OAuth
-- Sistema automático de ciclos y niveles
-- Check-ins manuales y por QR
-- Límite de 1 check-in por día por usuario
-- Badges CRUD con validación manual (tipo "acciones acumuladas")
-- Notificaciones automáticas en-app
-- Endpoint GET /api/notifications/last-checkin para confirmación en tiempo real
-- **Notificaciones por email con Brevo** (4 disparadores):
-  - Bienvenida al registrarse
-  - Subida de nivel
-  - Degradación de nivel (al finalizar ciclo)
-  - Resumen semanal automático cada lunes 9:00 AM (México) via APScheduler
-- **Endpoints admin para emails:**
-  - POST /api/stats/test-email
-  - POST /api/stats/send-weekly-summary
-- **Google Wallet Integration:**
-  - GET /api/wallet/google/link (generar enlace JWT para agregar tarjeta)
-  - POST /api/wallet/google/update (actualizar tarjeta en wallet)
-  - Actualización automática del wallet pass en cada check-in y cambio de nivel
-  - Logo oficial de The Balance Nation configurado
-  - Clase Loyalty creada con Issuer ID: 3388000000023091849
+- Auth JWT + Google OAuth con roles superadmin/staff/alumno
+- Staff CRUD (POST/GET/DELETE /api/users/staff) - superadmin only
+- Check-ins manuales y QR con límite diario
+- Badges CRUD con tipo "acciones acumuladas" + validación manual
+- Notificaciones en-app + polling
+- **Brevo Email**: Bienvenida, Subida nivel, Degradación, Resumen semanal (lunes 9AM CDMX)
+- **Google Wallet**: Crear/actualizar tarjeta loyalty, auto-update en check-ins
+- **Analytics**: Tendencia check-ins, distribución niveles, retención, top alumnos, badge stats
+- APScheduler para cron job semanal
 
-### Frontend - Versión Admin
-- Dashboard con estadísticas
-- Gestión de Alumnos con Fecha de Alta, Próximo Corte y botón Detalles
-- Check-ins con estado "Validado Manual" / "Validado QR"
-- Escáner QR para check-ins
-- Validación manual de Badges
-- Overlay de confirmación de check-in con sonido (Web Audio API)
-- Overlay de error rojo para check-in duplicado
+### Frontend
+- **PWA** instalable con manifest.json + service worker
+- Dashboard Admin con KPIs, gráficas, accesos rápidos
+- Dashboard Alumno con tarjeta loyalty, QR, progreso, notificaciones real-time
+- **Analytics** (superadmin): Gráficas recharts (tendencia, día semana, pie chart niveles, top 10)
+- **Gestión Staff** (superadmin): Crear, listar, eliminar staff
+- Config page con enlaces a Staff, Analytics, Badges, Niveles, Alumnos
+- Escáner QR con @zxing/browser
+- Overlays de confirmación/error con sonido
+- Tipografías Kinetika Bold/Book, Garet
 
-### Frontend - Versión Alumno
-- Tarjeta de fidelización con colores dinámicos, QR, visitas del período
-- Dashboard con polling cada 3s para notificaciones en tiempo real
-- Overlay verde de confirmación con sonido
-- Página Mis Logros con grid de badges
-- **Botón "Agregar a Google Wallet"** funcional en tarjeta de fidelización
+## API Endpoints
+- `/api/auth/register` - POST (envía email bienvenida)
+- `/api/auth/login` - POST
+- `/api/auth/me` - GET
+- `/api/users/staff` - POST/GET (superadmin)
+- `/api/users/staff/{user_id}` - DELETE (superadmin)
+- `/api/checkins/` - POST (1/día, actualiza wallet)
+- `/api/checkins/qr` - POST (QR, 1/día, actualiza wallet)
+- `/api/levels/` - CRUD (superadmin)
+- `/api/badges/` - CRUD (superadmin)
+- `/api/badges/award` - POST (superadmin + staff)
+- `/api/badges/add-progress` - POST (superadmin + staff)
+- `/api/stats/analytics` - GET (superadmin)
+- `/api/stats/recalculate-levels` - POST (superadmin)
+- `/api/stats/test-email` - POST (superadmin)
+- `/api/stats/send-weekly-summary` - POST (superadmin)
+- `/api/wallet/google/link` - GET (alumno)
+- `/api/wallet/google/update` - POST (alumno)
+- `/api/config/` - GET/PUT (superadmin)
 
-## Credenciales de Prueba
-- **Admin**: admin@pilates.studio / admin123
+## Credenciales
+- **Superadmin**: admin@pilates.studio / admin123
+- **Staff**: staff@test.com / staff123
 - **Alumno**: testalumno@test.com / test123
 
 ## 3rd Party Integrations
-- **Brevo (Sendinblue)**: Email transaccional (API Key configurado)
-- **Google Wallet API**: Tarjeta de fidelización digital (Service Account + Issuer ID configurados)
+- **Brevo**: Email transaccional
+- **Google Wallet API**: Tarjeta digital loyalty
 - **@zxing/browser**: Escáner QR
-- **APScheduler**: Cron job para resumen semanal
+- **APScheduler**: Cron jobs
+- **Recharts**: Gráficas analytics
 
 ## Backlog
-
-### P2
-- [ ] Roles Superadmin/Staff con permisos
-- [ ] PWA para instalación en móvil (manifest.json + service workers)
-- [ ] Dashboard analytics avanzado
 - [ ] Mejorar diseño de emails de Brevo
-- [ ] Sistema de referidos (alumnos invitan amigos)
-- [ ] Refactoring backend (server.py tiene +2800 líneas → dividir en routers/models/services)
+- [ ] Estructura multi-vendor para vender a otros estudios
+- [ ] Sistema de referidos
+- [ ] Refactoring backend (server.py +2800 líneas → dividir en routers/models/services)
