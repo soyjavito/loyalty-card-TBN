@@ -100,131 +100,223 @@ logger = logging.getLogger(__name__)
 def _email_base_style():
     return """
     <style>
-        body { font-family: 'Helvetica Neue', Arial, sans-serif; margin: 0; padding: 0; background: #f4f4f4; }
-        .container { max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; }
-        .header { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); padding: 32px 24px; text-align: center; }
-        .header h1 { color: #ffffff; margin: 0; font-size: 24px; letter-spacing: 1px; }
-        .header p { color: #a0a0c0; margin: 8px 0 0; font-size: 14px; }
-        .body { padding: 32px 24px; }
-        .body h2 { color: #1a1a2e; font-size: 20px; margin: 0 0 16px; }
-        .body p { color: #444; font-size: 15px; line-height: 1.6; margin: 0 0 12px; }
-        .highlight-box { background: #f0f4ff; border-left: 4px solid #4a6cf7; padding: 16px; border-radius: 0 8px 8px 0; margin: 20px 0; }
-        .highlight-box p { margin: 0; color: #333; }
-        .level-badge { display: inline-block; padding: 8px 20px; border-radius: 20px; font-weight: bold; font-size: 16px; margin: 8px 0; }
-        .stat-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #eee; }
-        .stat-label { color: #888; font-size: 14px; }
-        .stat-value { color: #1a1a2e; font-weight: bold; font-size: 14px; }
-        .footer { background: #f8f8f8; padding: 20px 24px; text-align: center; border-top: 1px solid #eee; }
-        .footer p { color: #999; font-size: 12px; margin: 0; }
-        .btn { display: inline-block; padding: 12px 32px; background: #4a6cf7; color: #ffffff; text-decoration: none; border-radius: 8px; font-weight: bold; margin: 16px 0; }
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; margin: 0; padding: 0; background: #f7f7f7; color: #1a1a2e; -webkit-font-smoothing: antialiased; }
+        .wrapper { max-width: 600px; margin: 0 auto; padding: 40px 20px; }
+        .card { background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+        .logo-bar { padding: 32px 32px 0; text-align: center; }
+        .logo-bar h1 { font-size: 14px; letter-spacing: 4px; text-transform: uppercase; color: #1a1a2e; margin: 0; font-weight: 700; }
+        .divider { width: 40px; height: 2px; background: #1a1a2e; margin: 20px auto; }
+        .content { padding: 0 32px 32px; }
+        .content h2 { font-size: 22px; font-weight: 700; color: #1a1a2e; margin: 0 0 8px; line-height: 1.3; }
+        .content .subtitle { font-size: 14px; color: #888; margin: 0 0 24px; }
+        .content p { font-size: 15px; line-height: 1.7; color: #444; margin: 0 0 16px; }
+        .info-card { background: #fafafa; border: 1px solid #f0f0f0; border-radius: 12px; padding: 20px; margin: 24px 0; }
+        .info-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; }
+        .info-label { font-size: 13px; color: #999; }
+        .info-value { font-size: 15px; font-weight: 600; color: #1a1a2e; }
+        .level-pill { display: inline-block; background: #1a1a2e; color: #fff; padding: 6px 20px; border-radius: 20px; font-size: 14px; font-weight: 600; letter-spacing: 0.5px; }
+        .cta-btn { display: inline-block; background: #1a1a2e; color: #ffffff; text-decoration: none; padding: 14px 36px; border-radius: 50px; font-size: 14px; font-weight: 600; letter-spacing: 0.5px; }
+        .footer-text { text-align: center; padding: 24px 32px; font-size: 12px; color: #bbb; line-height: 1.5; }
+        .footer-text a { color: #999; text-decoration: none; }
     </style>
     """
 
 def build_welcome_email(nombre: str) -> tuple:
     subject = "Bienvenido/a a The Balance Nation"
-    html = f"""<!DOCTYPE html><html><head>{_email_base_style()}</head><body>
-    <div class="container">
-        <div class="header">
-            <h1>THE BALANCE NATION</h1>
-            <p>Tu programa de fidelizacion</p>
+    html = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">{_email_base_style()}</head><body>
+    <div class="wrapper">
+      <div class="card">
+        <div class="logo-bar">
+          <h1>The Balance Nation</h1>
+          <div class="divider"></div>
         </div>
-        <div class="body">
-            <h2>Hola {nombre},</h2>
-            <p>Te damos la bienvenida a <strong>The Balance Nation</strong>. Tu cuenta ha sido creada exitosamente.</p>
-            <div class="highlight-box">
-                <p>Cada vez que asistas a una clase, el equipo validara tu visita. Acumula visitas para subir de nivel y desbloquear logros exclusivos.</p>
+        <div class="content">
+          <h2>Bienvenido/a, {nombre}</h2>
+          <p class="subtitle">Tu cuenta ha sido creada exitosamente</p>
+          <p>A partir de ahora, cada vez que asistas a una clase el equipo validara tu visita. Acumula visitas para subir de nivel y desbloquear logros exclusivos.</p>
+          <div class="info-card">
+            <div class="info-row">
+              <span class="info-label">Tu nivel inicial</span>
+              <span class="level-pill">TBN Club</span>
             </div>
-            <p>Nos vemos pronto en el estudio.</p>
+          </div>
+          <p>Nos vemos en el estudio.</p>
+          <p style="text-align:center;margin-top:28px;">
+            <a href="https://badge-tracker-12.preview.emergentagent.com" class="cta-btn" style="color:#ffffff;">Ir a mi cuenta</a>
+          </p>
         </div>
-        <div class="footer"><p>The Balance Nation - Pilates &amp; Fitness</p></div>
+        <div class="footer-text">
+          <p>The Balance Nation &middot; Pilates &amp; Fitness</p>
+        </div>
+      </div>
     </div>
     </body></html>"""
     return subject, html
 
 def build_level_up_email(nombre: str, new_level_name: str, checkins_periodo: int) -> tuple:
     subject = f"Subiste de nivel: {new_level_name}"
-    html = f"""<!DOCTYPE html><html><head>{_email_base_style()}</head><body>
-    <div class="container">
-        <div class="header">
-            <h1>THE BALANCE NATION</h1>
-            <p>Actualizacion de nivel</p>
+    html = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">{_email_base_style()}</head><body>
+    <div class="wrapper">
+      <div class="card">
+        <div class="logo-bar">
+          <h1>The Balance Nation</h1>
+          <div class="divider"></div>
         </div>
-        <div class="body">
-            <h2>Felicidades {nombre},</h2>
-            <p>Tu dedicacion tiene recompensa. Has subido de nivel.</p>
-            <div class="highlight-box">
-                <p><strong>Nuevo nivel:</strong> {new_level_name}</p>
-                <p><strong>Visitas en este periodo:</strong> {checkins_periodo}</p>
+        <div class="content">
+          <h2>Felicidades, {nombre}</h2>
+          <p class="subtitle">Tu dedicacion tiene recompensa</p>
+          <p>Has alcanzado un nuevo nivel en tu programa de fidelizacion.</p>
+          <div style="text-align:center;margin:28px 0;">
+            <span class="level-pill">{new_level_name}</span>
+          </div>
+          <div class="info-card">
+            <div class="info-row">
+              <span class="info-label">Visitas en este periodo</span>
+              <span class="info-value">{checkins_periodo}</span>
             </div>
-            <p>Sigue asi y alcanza el siguiente nivel.</p>
+          </div>
+          <p>Sigue asi y alcanza el siguiente nivel.</p>
+          <p style="text-align:center;margin-top:28px;">
+            <a href="https://badge-tracker-12.preview.emergentagent.com/dashboard" class="cta-btn" style="color:#ffffff;">Ver mi tarjeta</a>
+          </p>
         </div>
-        <div class="footer"><p>The Balance Nation - Pilates &amp; Fitness</p></div>
+        <div class="footer-text">
+          <p>The Balance Nation &middot; Pilates &amp; Fitness</p>
+        </div>
+      </div>
     </div>
     </body></html>"""
     return subject, html
 
 def build_level_down_email(nombre: str, new_level_name: str, checkins_periodo: int, checkins_required: int) -> tuple:
     subject = f"Tu nivel ha cambiado a {new_level_name}"
-    html = f"""<!DOCTYPE html><html><head>{_email_base_style()}</head><body>
-    <div class="container">
-        <div class="header">
-            <h1>THE BALANCE NATION</h1>
-            <p>Actualizacion de nivel</p>
+    html = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">{_email_base_style()}</head><body>
+    <div class="wrapper">
+      <div class="card">
+        <div class="logo-bar">
+          <h1>The Balance Nation</h1>
+          <div class="divider"></div>
         </div>
-        <div class="body">
-            <h2>Hola {nombre},</h2>
-            <p>Tu periodo de evaluacion ha finalizado y tu nivel ha sido ajustado.</p>
-            <div class="highlight-box">
-                <p><strong>Nivel actual:</strong> {new_level_name}</p>
-                <p><strong>Visitas registradas:</strong> {checkins_periodo} de {checkins_required} necesarias</p>
+        <div class="content">
+          <h2>Hola, {nombre}</h2>
+          <p class="subtitle">Tu periodo de evaluacion ha finalizado</p>
+          <p>Tu nivel ha sido ajustado de acuerdo a tus visitas durante el ciclo anterior.</p>
+          <div style="text-align:center;margin:28px 0;">
+            <span class="level-pill">{new_level_name}</span>
+          </div>
+          <div class="info-card">
+            <div class="info-row">
+              <span class="info-label">Visitas registradas</span>
+              <span class="info-value">{checkins_periodo}</span>
             </div>
-            <p>Un nuevo ciclo comienza hoy. Es un buen momento para retomar tu ritmo de clases y recuperar tu nivel.</p>
+            <div style="border-top:1px solid #f0f0f0;margin:8px 0;"></div>
+            <div class="info-row">
+              <span class="info-label">Visitas necesarias</span>
+              <span class="info-value">{checkins_required}</span>
+            </div>
+          </div>
+          <p>Un nuevo ciclo comienza hoy. Es un buen momento para retomar tu ritmo y recuperar tu nivel.</p>
+          <p style="text-align:center;margin-top:28px;">
+            <a href="https://badge-tracker-12.preview.emergentagent.com/dashboard" class="cta-btn" style="color:#ffffff;">Ver mi progreso</a>
+          </p>
         </div>
-        <div class="footer"><p>The Balance Nation - Pilates &amp; Fitness</p></div>
+        <div class="footer-text">
+          <p>The Balance Nation &middot; Pilates &amp; Fitness</p>
+        </div>
+      </div>
     </div>
     </body></html>"""
     return subject, html
 
 def build_weekly_summary_email(nombre: str, checkins_semana: int, checkins_periodo: int, nivel_nombre: str, dias_restantes: int, badges_recientes: list) -> tuple:
     subject = "Tu resumen semanal - The Balance Nation"
+
+    # Progress bar for cycle
+    config_days = 30
+    days_elapsed = max(0, config_days - dias_restantes)
+    cycle_pct = min(100, round(days_elapsed / config_days * 100)) if config_days > 0 else 0
+
+    # Badges section
     badges_html = ""
     if badges_recientes:
-        badges_items = "".join(f"<li>{b}</li>" for b in badges_recientes)
-        badges_html = f"""<div class="highlight-box"><p><strong>Logros recientes:</strong></p><ul style="margin:8px 0 0;padding-left:20px;color:#333;">{badges_items}</ul></div>"""
+        badge_items = ""
+        for b in badges_recientes:
+            badge_items += f"""
+            <div style="display:inline-block;background:#1a1a2e;color:#fff;padding:6px 16px;border-radius:20px;font-size:12px;font-weight:600;margin:4px 4px 4px 0;">{b}</div>"""
+        badges_html = f"""
+        <div style="margin-top:24px;">
+          <h3 style="font-size:13px;text-transform:uppercase;letter-spacing:2px;color:#999;margin:0 0 12px;font-weight:600;">Logros recientes</h3>
+          {badge_items}
+        </div>"""
     else:
-        badges_html = '<p style="color:#888;font-style:italic;">Sin logros nuevos esta semana. Sigue acumulando visitas.</p>'
+        badges_html = """
+        <div style="margin-top:24px;">
+          <h3 style="font-size:13px;text-transform:uppercase;letter-spacing:2px;color:#999;margin:0 0 8px;font-weight:600;">Logros recientes</h3>
+          <p style="font-size:14px;color:#bbb;margin:0;">Sin logros nuevos esta semana</p>
+        </div>"""
 
-    html = f"""<!DOCTYPE html><html><head>{_email_base_style()}</head><body>
-    <div class="container">
-        <div class="header">
-            <h1>THE BALANCE NATION</h1>
-            <p>Resumen semanal</p>
+    html = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <style>
+        body {{ font-family: 'Helvetica Neue', Arial, sans-serif; margin: 0; padding: 0; background: #f2f2f2; color: #1a1a2e; -webkit-font-smoothing: antialiased; }}
+        .wrapper {{ max-width: 600px; margin: 0 auto; padding: 40px 20px; }}
+    </style>
+    </head><body>
+    <div class="wrapper">
+      <!-- Header -->
+      <div style="text-align:center;margin-bottom:32px;">
+        <h1 style="font-size:13px;letter-spacing:4px;text-transform:uppercase;color:#1a1a2e;margin:0;font-weight:700;">The Balance Nation</h1>
+        <p style="font-size:11px;color:#999;margin:6px 0 0;text-transform:uppercase;letter-spacing:2px;">Resumen Semanal</p>
+      </div>
+
+      <!-- Hero Card -->
+      <div style="background:#1a1a2e;border-radius:16px;padding:32px;margin-bottom:16px;text-align:center;">
+        <p style="font-size:12px;text-transform:uppercase;letter-spacing:2px;color:#888;margin:0 0 8px;">Tu nivel actual</p>
+        <h2 style="font-size:28px;color:#ffffff;margin:0 0 4px;font-weight:700;">{nivel_nombre}</h2>
+        <p style="font-size:13px;color:#666;margin:0;">Hola, {nombre}</p>
+      </div>
+
+      <!-- Stats Grid -->
+      <div style="display:flex;gap:12px;margin-bottom:16px;">
+        <div style="flex:1;background:#ffffff;border-radius:12px;padding:20px;text-align:center;">
+          <p style="font-size:28px;font-weight:700;color:#1a1a2e;margin:0;">{checkins_semana}</p>
+          <p style="font-size:12px;color:#999;margin:4px 0 0;text-transform:uppercase;letter-spacing:1px;">Esta semana</p>
         </div>
-        <div class="body">
-            <h2>Hola {nombre},</h2>
-            <p>Aqui tienes tu resumen de la semana:</p>
-            <table style="width:100%;border-collapse:collapse;margin:16px 0;">
-                <tr style="border-bottom:1px solid #eee;">
-                    <td style="padding:10px 0;color:#888;font-size:14px;">Nivel actual</td>
-                    <td style="padding:10px 0;text-align:right;font-weight:bold;color:#1a1a2e;">{nivel_nombre}</td>
-                </tr>
-                <tr style="border-bottom:1px solid #eee;">
-                    <td style="padding:10px 0;color:#888;font-size:14px;">Visitas esta semana</td>
-                    <td style="padding:10px 0;text-align:right;font-weight:bold;color:#1a1a2e;">{checkins_semana}</td>
-                </tr>
-                <tr style="border-bottom:1px solid #eee;">
-                    <td style="padding:10px 0;color:#888;font-size:14px;">Visitas del periodo</td>
-                    <td style="padding:10px 0;text-align:right;font-weight:bold;color:#1a1a2e;">{checkins_periodo}</td>
-                </tr>
-                <tr>
-                    <td style="padding:10px 0;color:#888;font-size:14px;">Dias restantes del ciclo</td>
-                    <td style="padding:10px 0;text-align:right;font-weight:bold;color:#1a1a2e;">{dias_restantes}</td>
-                </tr>
-            </table>
-            {badges_html}
-            <p>Nos vemos en el estudio.</p>
+        <div style="flex:1;background:#ffffff;border-radius:12px;padding:20px;text-align:center;">
+          <p style="font-size:28px;font-weight:700;color:#1a1a2e;margin:0;">{checkins_periodo}</p>
+          <p style="font-size:12px;color:#999;margin:4px 0 0;text-transform:uppercase;letter-spacing:1px;">Del periodo</p>
         </div>
-        <div class="footer"><p>The Balance Nation - Pilates &amp; Fitness</p></div>
+        <div style="flex:1;background:#ffffff;border-radius:12px;padding:20px;text-align:center;">
+          <p style="font-size:28px;font-weight:700;color:#1a1a2e;margin:0;">{dias_restantes}</p>
+          <p style="font-size:12px;color:#999;margin:4px 0 0;text-transform:uppercase;letter-spacing:1px;">Dias restantes</p>
+        </div>
+      </div>
+
+      <!-- Cycle Progress -->
+      <div style="background:#ffffff;border-radius:12px;padding:20px;margin-bottom:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <span style="font-size:13px;font-weight:600;color:#1a1a2e;">Progreso del ciclo</span>
+          <span style="font-size:13px;color:#999;">{cycle_pct}%</span>
+        </div>
+        <div style="background:#f0f0f0;border-radius:6px;height:8px;overflow:hidden;">
+          <div style="background:#1a1a2e;height:100%;border-radius:6px;width:{cycle_pct}%;"></div>
+        </div>
+        <p style="font-size:12px;color:#bbb;margin:8px 0 0;">Dia {days_elapsed} de {config_days}</p>
+      </div>
+
+      <!-- Badges Section -->
+      <div style="background:#ffffff;border-radius:12px;padding:20px;margin-bottom:16px;">
+        {badges_html}
+      </div>
+
+      <!-- CTA -->
+      <div style="text-align:center;margin:28px 0;">
+        <a href="https://badge-tracker-12.preview.emergentagent.com/dashboard" style="display:inline-block;background:#1a1a2e;color:#ffffff;text-decoration:none;padding:14px 36px;border-radius:50px;font-size:14px;font-weight:600;letter-spacing:0.5px;">Ver mi dashboard</a>
+      </div>
+
+      <!-- Footer -->
+      <div style="text-align:center;padding:16px 0;">
+        <p style="font-size:11px;color:#ccc;margin:0;">The Balance Nation &middot; Pilates &amp; Fitness</p>
+      </div>
     </div>
     </body></html>"""
     return subject, html
@@ -1146,25 +1238,36 @@ async def create_staff(staff: StaffCreate, request: Request):
     try:
         app_url = os.environ.get("APP_PUBLIC_URL", "https://badge-tracker-12.preview.emergentagent.com")
         subj = "Bienvenido al equipo - The Balance Nation"
-        html = f"""<!DOCTYPE html><html><head>{_email_base_style()}</head><body>
-        <div class="container">
-            <div class="header">
-                <h1>THE BALANCE NATION</h1>
-                <p>Bienvenido al equipo</p>
+        html = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">{_email_base_style()}</head><body>
+        <div class="wrapper">
+          <div class="card">
+            <div class="logo-bar">
+              <h1>The Balance Nation</h1>
+              <div class="divider"></div>
             </div>
-            <div class="body">
-                <h2>Hola {staff.nombre},</h2>
-                <p>Se ha creado tu cuenta de <strong>Staff</strong> en The Balance Nation.</p>
-                <div class="highlight-box">
-                    <p><strong>Email:</strong> {staff.email}</p>
-                    <p><strong>Contrasena:</strong> La que te proporcionaron al crear tu cuenta</p>
+            <div class="content">
+              <h2>Bienvenido al equipo, {staff.nombre}</h2>
+              <p class="subtitle">Tu cuenta de Staff ha sido creada</p>
+              <p>A partir de ahora podras registrar check-ins, validar badges y dar de alta alumnos en The Balance Nation.</p>
+              <div class="info-card">
+                <div class="info-row">
+                  <span class="info-label">Tu email</span>
+                  <span class="info-value">{staff.email}</span>
                 </div>
-                <p>Con tu cuenta podras registrar check-ins, validar badges y dar de alta alumnos.</p>
-                <p style="text-align:center;">
-                    <a href="{app_url}" class="btn" style="color:#ffffff;">Iniciar Sesion</a>
-                </p>
+                <div style="border-top:1px solid #f0f0f0;margin:8px 0;"></div>
+                <div class="info-row">
+                  <span class="info-label">Contrasena</span>
+                  <span class="info-value">La que te proporcionaron</span>
+                </div>
+              </div>
+              <p style="text-align:center;margin-top:28px;">
+                <a href="{app_url}" class="cta-btn" style="color:#ffffff;">Iniciar Sesion</a>
+              </p>
             </div>
-            <div class="footer"><p>The Balance Nation - Pilates &amp; Fitness</p></div>
+            <div class="footer-text">
+              <p>The Balance Nation &middot; Pilates &amp; Fitness</p>
+            </div>
+          </div>
         </div>
         </body></html>"""
         send_brevo_email(staff.email, staff.nombre, subj, html)
