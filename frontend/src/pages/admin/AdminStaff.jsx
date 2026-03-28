@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import Navbar from "../../components/Navbar";
-import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
+import { Card, CardContent } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
@@ -14,89 +14,146 @@ import {
 } from "../../components/ui/dialog";
 import { Skeleton } from "../../components/ui/skeleton";
 import { toast } from "sonner";
-import { ArrowLeft, UserPlus, Trash2, Users, Shield } from "lucide-react";
+import { ArrowLeft, UserPlus, Trash2, Shield, Pencil, Eye, EyeOff } from "lucide-react";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+
+function PasswordInput({ id, value, onChange, testId }) {
+  const [show, setShow] = useState(false);
+  return (
+    <div className="relative">
+      <Input
+        id={id}
+        type={show ? "text" : "password"}
+        value={value}
+        onChange={onChange}
+        data-testid={testId}
+        className="pr-10"
+      />
+      <button
+        type="button"
+        onClick={() => setShow(!show)}
+        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+        data-testid={`${testId}-toggle`}
+      >
+        {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+      </button>
+    </div>
+  );
+}
 
 export default function AdminStaff() {
   const navigate = useNavigate();
   const [staff, setStaff] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
+  const [editingStaff, setEditingStaff] = useState(null);
   const [formData, setFormData] = useState({
     nombre: "", apellido: "", email: "", telefono: "", password: ""
   });
-  const [creating, setCreating] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const token = localStorage.getItem("session_token");
+  const authHeaders = token ? { Authorization: `Bearer ${token}` } : {};
 
   useEffect(() => { fetchStaff(); }, []);
 
   const fetchStaff = async () => {
-    const token = localStorage.getItem("session_token");
     try {
-      const response = await fetch(`${API}/users/staff`, {
+      const res = await fetch(`${API}/users/staff`, {
         credentials: "include",
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        headers: authHeaders,
       });
-      if (response.ok) {
-        setStaff(await response.json());
-      }
-    } catch (error) {
-      console.error("Error:", error);
+      if (res.ok) setStaff(await res.json());
+    } catch (err) {
+      console.error(err);
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleCreate = async (e) => {
+  const resetForm = () => {
+    setFormData({ nombre: "", apellido: "", email: "", telefono: "", password: "" });
+    setEditingStaff(null);
+  };
+
+  const openCreate = () => {
+    resetForm();
+    setShowCreateDialog(true);
+  };
+
+  const openEdit = (s) => {
+    setEditingStaff(s);
+    setFormData({
+      nombre: s.nombre || "",
+      apellido: s.apellido || "",
+      email: s.email || "",
+      telefono: s.telefono || "",
+      password: ""
+    });
+    setShowCreateDialog(true);
+  };
+
+  const handleSave = async (e) => {
     e.preventDefault();
-    if (!formData.nombre || !formData.email || !formData.password) {
-      toast.error("Completa los campos obligatorios");
+    if (!formData.nombre || !formData.email) {
+      toast.error("Nombre y email son obligatorios");
       return;
     }
-    setCreating(true);
-    const token = localStorage.getItem("session_token");
+    if (!editingStaff && !formData.password) {
+      toast.error("La contrasena es obligatoria para nuevos staff");
+      return;
+    }
+
+    setSaving(true);
     try {
-      const response = await fetch(`${API}/users/staff`, {
-        method: "POST",
+      const url = editingStaff
+        ? `${API}/users/staff/${editingStaff.user_id}`
+        : `${API}/users/staff`;
+      const method = editingStaff ? "PUT" : "POST";
+
+      const body = { ...formData };
+      if (editingStaff && !body.password) delete body.password;
+
+      const res = await fetch(url, {
+        method,
         credentials: "include",
-        headers: { 
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify(formData),
+        headers: { "Content-Type": "application/json", ...authHeaders },
+        body: JSON.stringify(body),
       });
-      if (response.ok) {
-        toast.success("Staff creado exitosamente");
+
+      if (res.ok) {
+        toast.success(editingStaff ? "Staff actualizado" : "Staff creado exitosamente");
         setShowCreateDialog(false);
-        setFormData({ nombre: "", apellido: "", email: "", telefono: "", password: "" });
+        resetForm();
         fetchStaff();
       } else {
-        const err = await response.json().catch(() => ({}));
-        toast.error(err.detail || "Error al crear staff");
+        const err = await res.json().catch(() => ({}));
+        toast.error(err.detail || "Error al guardar");
       }
-    } catch (error) {
+    } catch {
       toast.error("Error de conexion");
     } finally {
-      setCreating(false);
+      setSaving(false);
     }
   };
 
   const handleDelete = async (userId, name) => {
-    if (!window.confirm(`Eliminar a ${name}?`)) return;
-    const token = localStorage.getItem("session_token");
+    if (!window.confirm(`Eliminar a ${name}? Esta accion no se puede deshacer.`)) return;
     try {
-      const response = await fetch(`${API}/users/staff/${userId}`, {
+      const res = await fetch(`${API}/users/staff/${userId}`, {
         method: "DELETE",
         credentials: "include",
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        headers: authHeaders,
       });
-      if (response.ok) {
+      if (res.ok) {
         toast.success("Staff eliminado");
-        fetchStaff();
+        setStaff(prev => prev.filter(s => s.user_id !== userId));
       } else {
-        toast.error("Error al eliminar");
+        const err = await res.json().catch(() => ({}));
+        toast.error(err.detail || "Error al eliminar");
       }
-    } catch (error) {
+    } catch {
       toast.error("Error de conexion");
     }
   };
@@ -116,17 +173,17 @@ export default function AdminStaff() {
             </div>
           </div>
 
-          <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
+          <Dialog open={showCreateDialog} onOpenChange={(open) => { setShowCreateDialog(open); if (!open) resetForm(); }}>
             <DialogTrigger asChild>
-              <Button className="rounded-full" data-testid="create-staff-btn">
+              <Button className="rounded-full" onClick={openCreate} data-testid="create-staff-btn">
                 <UserPlus className="w-4 h-4 mr-2" /> Crear Staff
               </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Nuevo miembro de Staff</DialogTitle>
+                <DialogTitle>{editingStaff ? "Editar Staff" : "Nuevo miembro de Staff"}</DialogTitle>
               </DialogHeader>
-              <form onSubmit={handleCreate} className="space-y-4 mt-4">
+              <form onSubmit={handleSave} className="space-y-4 mt-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="nombre">Nombre *</Label>
@@ -146,11 +203,18 @@ export default function AdminStaff() {
                   <Input id="telefono" value={formData.telefono} onChange={(e) => setFormData({...formData, telefono: e.target.value})} data-testid="staff-telefono-input" />
                 </div>
                 <div>
-                  <Label htmlFor="password">Contrasena *</Label>
-                  <Input id="password" type="password" value={formData.password} onChange={(e) => setFormData({...formData, password: e.target.value})} data-testid="staff-password-input" />
+                  <Label htmlFor="password">
+                    {editingStaff ? "Nueva contrasena (dejar vacio para no cambiar)" : "Contrasena *"}
+                  </Label>
+                  <PasswordInput
+                    id="password"
+                    value={formData.password}
+                    onChange={(e) => setFormData({...formData, password: e.target.value})}
+                    testId="staff-password-input"
+                  />
                 </div>
-                <Button type="submit" className="w-full rounded-full" disabled={creating} data-testid="staff-submit-btn">
-                  {creating ? "Creando..." : "Crear Staff"}
+                <Button type="submit" className="w-full rounded-full" disabled={saving} data-testid="staff-submit-btn">
+                  {saving ? "Guardando..." : editingStaff ? "Guardar Cambios" : "Crear Staff"}
                 </Button>
               </form>
             </DialogContent>
@@ -182,14 +246,27 @@ export default function AdminStaff() {
                       <div>
                         <p className="font-medium">{s.nombre} {s.apellido}</p>
                         <p className="text-sm text-muted-foreground">{s.email}</p>
+                        {s.telefono && <p className="text-xs text-muted-foreground">{s.telefono}</p>}
                       </div>
                     </div>
-                    <div className="flex items-center gap-3">
-                      <span className="text-xs px-2 py-1 bg-muted rounded-full">Staff</span>
-                      <p className="text-xs text-muted-foreground hidden sm:block">
-                        {s.created_at ? new Date(s.created_at).toLocaleDateString("es-MX") : ""}
-                      </p>
-                      <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive rounded-full" onClick={() => handleDelete(s.user_id, s.nombre)} data-testid={`delete-staff-${s.user_id}`}>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs px-2 py-1 bg-muted rounded-full hidden sm:inline">Staff</span>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="rounded-full"
+                        onClick={() => openEdit(s)}
+                        data-testid={`edit-staff-${s.user_id}`}
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="text-destructive hover:text-destructive hover:bg-destructive/10 rounded-full"
+                        onClick={() => handleDelete(s.user_id, s.nombre)}
+                        data-testid={`delete-staff-${s.user_id}`}
+                      >
                         <Trash2 className="w-4 h-4" />
                       </Button>
                     </div>

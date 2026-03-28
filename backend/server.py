@@ -1142,6 +1142,35 @@ async def create_staff(staff: StaffCreate, request: Request):
         del staff_doc["_id"]
     del staff_doc["password_hash"]
     
+    # Send welcome email to new staff
+    try:
+        app_url = os.environ.get("APP_PUBLIC_URL", "https://badge-tracker-12.preview.emergentagent.com")
+        subj = "Bienvenido al equipo - The Balance Nation"
+        html = f"""<!DOCTYPE html><html><head>{_email_base_style()}</head><body>
+        <div class="container">
+            <div class="header">
+                <h1>THE BALANCE NATION</h1>
+                <p>Bienvenido al equipo</p>
+            </div>
+            <div class="body">
+                <h2>Hola {staff.nombre},</h2>
+                <p>Se ha creado tu cuenta de <strong>Staff</strong> en The Balance Nation.</p>
+                <div class="highlight-box">
+                    <p><strong>Email:</strong> {staff.email}</p>
+                    <p><strong>Contrasena:</strong> La que te proporcionaron al crear tu cuenta</p>
+                </div>
+                <p>Con tu cuenta podras registrar check-ins, validar badges y dar de alta alumnos.</p>
+                <p style="text-align:center;">
+                    <a href="{app_url}" class="btn" style="color:#ffffff;">Iniciar Sesion</a>
+                </p>
+            </div>
+            <div class="footer"><p>The Balance Nation - Pilates &amp; Fitness</p></div>
+        </div>
+        </body></html>"""
+        send_brevo_email(staff.email, staff.nombre, subj, html)
+    except Exception as e:
+        logger.error(f"Failed to send staff welcome email: {e}")
+    
     return staff_doc
 
 @users_router.get("/staff")
@@ -1169,6 +1198,40 @@ async def delete_staff(user_id: str, request: Request):
     
     await db.users.delete_one({"user_id": user_id})
     return {"message": "Staff eliminado"}
+
+@users_router.put("/staff/{user_id}")
+async def update_staff(user_id: str, request: Request):
+    """Update a staff member (superadmin only)"""
+    current_user = await get_current_user(request)
+    if current_user["role"] != "superadmin":
+        raise HTTPException(status_code=403, detail="Solo superadmin puede editar staff")
+    
+    user = await db.users.find_one({"user_id": user_id}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
+    if user["role"] != "staff":
+        raise HTTPException(status_code=400, detail="Solo se pueden editar usuarios staff")
+    
+    body = await request.json()
+    updates = {}
+    for field in ["nombre", "apellido", "email", "telefono"]:
+        if field in body and body[field]:
+            updates[field] = body[field]
+    if "password" in body and body["password"]:
+        updates["password_hash"] = hash_password(body["password"])
+    
+    if not updates:
+        raise HTTPException(status_code=400, detail="No hay campos para actualizar")
+    
+    # Check email uniqueness if changing email
+    if "email" in updates and updates["email"] != user.get("email"):
+        existing = await db.users.find_one({"email": updates["email"]}, {"_id": 0})
+        if existing:
+            raise HTTPException(status_code=400, detail="El email ya está registrado")
+    
+    await db.users.update_one({"user_id": user_id}, {"$set": updates})
+    updated = await db.users.find_one({"user_id": user_id}, {"_id": 0, "password_hash": 0})
+    return updated
 
 @users_router.get("/")
 async def get_users(request: Request, tipo: str = "alumnos", include_badges: bool = False):

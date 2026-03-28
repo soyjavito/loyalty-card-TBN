@@ -285,10 +285,6 @@ const AdminDashboard = ({ user }) => {
         </Button>
         {user?.role === "superadmin" && (
           <>
-            <Button onClick={() => navigate("/admin/analytics")} variant="outline" className="rounded-full">
-              <BarChart3 className="w-4 h-4 mr-2" />
-              Analytics
-            </Button>
             <Button onClick={() => navigate("/admin/badges")} variant="outline" className="rounded-full">
               <Award className="w-4 h-4 mr-2" />
               Gestionar Badges

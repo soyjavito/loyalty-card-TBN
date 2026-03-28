@@ -26,7 +26,8 @@ import {
   CheckSquare,
   LayoutDashboard,
   QrCode,
-  Menu
+  Menu,
+  BarChart3
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -113,13 +114,13 @@ export default function Navbar() {
   const adminNavItems = [
     { path: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { path: "/admin/checkins", label: "Check-ins", icon: CheckSquare },
-    { path: "/admin/qr-checkin", label: "QR Check-in", icon: QrCode },
     { path: "/admin/usuarios", label: "Alumnos", icon: Users },
     { path: "/admin/validar-badges", label: "Validar Badges", icon: Award },
   ];
 
-  const adminConfigItems = [
-    { path: "/admin/config", label: "Configuración", icon: Settings },
+  const adminSuperadminItems = [
+    { path: "/admin/analytics", label: "Analytics", icon: BarChart3 },
+    { path: "/admin/config", label: "Configuracion", icon: Settings },
   ];
 
   // Navigation items for alumno
@@ -173,7 +174,7 @@ export default function Navbar() {
                   {isAdmin && isSuperadmin && (
                     <>
                       <div className="my-2 border-t" />
-                      {adminConfigItems.map((item) => {
+                      {adminSuperadminItems.map((item) => {
                         const Icon = item.icon;
                         const isActive = location.pathname.startsWith(item.path);
                         return (
@@ -280,6 +281,19 @@ export default function Navbar() {
                   </Button>
                 </Link>
                 {isSuperadmin && (
+                  <Link to="/admin/analytics">
+                    <Button
+                      variant={location.pathname === "/admin/analytics" ? "secondary" : "ghost"}
+                      size="sm"
+                      className="rounded-full"
+                      data-testid="nav-analytics"
+                    >
+                      <BarChart3 className="w-4 h-4 mr-2" />
+                      Analytics
+                    </Button>
+                  </Link>
+                )}
+                {isSuperadmin && (
                   <Link to="/admin/config">
                     <Button
                       variant={location.pathname.startsWith("/admin/config") || location.pathname.startsWith("/admin/niveles") || location.pathname.startsWith("/admin/badges") ? "secondary" : "ghost"}
@@ -384,6 +398,19 @@ export default function Navbar() {
           </div>
         </div>
       </div>
+
+      {/* Floating QR button for mobile - admin/staff only */}
+      {isAdmin && (
+        <div className="md:hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50">
+          <Button
+            onClick={() => navigate("/admin/qr-checkin")}
+            className="rounded-full w-14 h-14 shadow-lg bg-black hover:bg-black/90 p-0"
+            data-testid="floating-qr-btn"
+          >
+            <QrCode className="w-6 h-6 text-white" />
+          </Button>
+        </div>
+      )}
     </nav>
   );
 }
