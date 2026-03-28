@@ -11,71 +11,53 @@ App de fidelización para estudio de pilates y fitness con 2 módulos:
 - JWT + Google OAuth
 - **Superadmin**: Acceso total (config, niveles, badges, staff, analytics, check-ins)
 - **Staff**: Check-ins, validar badges, dar de alta alumnos
-- Staff creado exclusivamente por superadmin
-- Migración automática de roles legacy (admin→superadmin, gerencia/recepcion→staff)
+- Staff CRUD completo (crear, editar, eliminar) — solo superadmin
+- Email de bienvenida a staff vía Brevo con link a la plataforma
 
-### Sistema de Ciclos y Niveles (Automático)
-- Ciclo de evaluación individual por alumno (configurable, default 30 días)
-- Subida de nivel inmediata al alcanzar check-ins requeridos
-- Degradación automática al finalizar ciclo sin check-ins suficientes
-- Máximo 1 check-in por día por usuario (manual o QR)
+### Sistema de Ciclos y Niveles
+- Ciclo individual por alumno (configurable, default 30 días)
+- Subida/degradación automática de nivel
+- Máximo 1 check-in por día
 
-### Backend (FastAPI + MongoDB)
-- Auth JWT + Google OAuth con roles superadmin/staff/alumno
-- Staff CRUD (POST/GET/DELETE /api/users/staff) - superadmin only
-- Check-ins manuales y QR con límite diario
-- Badges CRUD con tipo "acciones acumuladas" + validación manual
-- Notificaciones en-app + polling
-- **Brevo Email**: Bienvenida, Subida nivel, Degradación, Resumen semanal (lunes 9AM CDMX)
-- **Google Wallet**: Crear/actualizar tarjeta loyalty, auto-update en check-ins
-- **Analytics**: Tendencia check-ins, distribución niveles, retención, top alumnos, badge stats
-- APScheduler para cron job semanal
+### Notificaciones Email (Brevo)
+- Bienvenida al registrarse (alumno y staff)
+- Subida de nivel
+- Degradación de nivel (al finalizar ciclo)
+- Resumen semanal automático (lunes 9AM CDMX vía APScheduler)
 
-### Frontend
-- **PWA** instalable con manifest.json + service worker
-- Dashboard Admin con KPIs, gráficas, accesos rápidos
-- Dashboard Alumno con tarjeta loyalty, QR, progreso, notificaciones real-time
-- **Analytics** (superadmin): Gráficas recharts (tendencia, día semana, pie chart niveles, top 10)
-- **Gestión Staff** (superadmin): Crear, listar, eliminar staff
-- Config page con enlaces a Staff, Analytics, Badges, Niveles, Alumnos
-- Escáner QR con @zxing/browser
+### Google Wallet
+- Tarjeta loyalty digital con logo oficial TBN
+- Actualización automática en cada check-in y cambio de nivel
+- Botón "Agregar a Google Wallet" en dashboard alumno
+
+### Analytics Dashboard (Superadmin)
+- KPIs: Total alumnos, activos (30d), retención, nuevos
+- Gráfica tendencia check-ins (30 días)
+- Check-ins por día de la semana
+- Distribución por nivel (pie chart)
+- Top 10 alumnos
+- Tasa de obtención de badges
+
+### PWA
+- manifest.json + service worker + iconos TBN
+- Instalable como "TBN Rewards"
+
+### Frontend UX
+- Navbar con Analytics en menú principal (después de Validar Badges)
+- Botón flotante QR centrado en vista móvil (staff/superadmin)
+- Password visibility toggle en formulario staff
 - Overlays de confirmación/error con sonido
 - Tipografías Kinetika Bold/Book, Garet
 
-## API Endpoints
-- `/api/auth/register` - POST (envía email bienvenida)
-- `/api/auth/login` - POST
-- `/api/auth/me` - GET
-- `/api/users/staff` - POST/GET (superadmin)
-- `/api/users/staff/{user_id}` - DELETE (superadmin)
-- `/api/checkins/` - POST (1/día, actualiza wallet)
-- `/api/checkins/qr` - POST (QR, 1/día, actualiza wallet)
-- `/api/levels/` - CRUD (superadmin)
-- `/api/badges/` - CRUD (superadmin)
-- `/api/badges/award` - POST (superadmin + staff)
-- `/api/badges/add-progress` - POST (superadmin + staff)
-- `/api/stats/analytics` - GET (superadmin)
-- `/api/stats/recalculate-levels` - POST (superadmin)
-- `/api/stats/test-email` - POST (superadmin)
-- `/api/stats/send-weekly-summary` - POST (superadmin)
-- `/api/wallet/google/link` - GET (alumno)
-- `/api/wallet/google/update` - POST (alumno)
-- `/api/config/` - GET/PUT (superadmin)
-
 ## Credenciales
 - **Superadmin**: admin@pilates.studio / admin123
-- **Staff**: staff@test.com / staff123
 - **Alumno**: testalumno@test.com / test123
 
 ## 3rd Party Integrations
-- **Brevo**: Email transaccional
-- **Google Wallet API**: Tarjeta digital loyalty
-- **@zxing/browser**: Escáner QR
-- **APScheduler**: Cron jobs
-- **Recharts**: Gráficas analytics
+- Brevo (email), Google Wallet API, @zxing/browser (QR), APScheduler, Recharts
 
 ## Backlog
-- [ ] Mejorar diseño de emails de Brevo
+- [ ] Mejorar diseño de plantillas de email Brevo
 - [ ] Estructura multi-vendor para vender a otros estudios
 - [ ] Sistema de referidos
-- [ ] Refactoring backend (server.py +2800 líneas → dividir en routers/models/services)
+- [ ] Refactoring backend (server.py +2900 líneas → dividir en routers/models/services)
