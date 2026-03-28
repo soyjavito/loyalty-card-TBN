@@ -97,7 +97,7 @@ logger = logging.getLogger(__name__)
 
 # ==================== EMAIL SERVICE (BREVO) ====================
 
-LOGO_URL = "https://customer-assets.emergentagent.com/job_70acfec1-837c-406b-bc22-f1c9335896b0/artifacts/0fm40gxy_Variacio%CC%81n_Negro.png"
+LOGO_URL = "https://customer-assets.emergentagent.com/job_70acfec1-837c-406b-bc22-f1c9335896b0/artifacts/mcnxwkex_Variacio%CC%81n_Negro.png"
 
 def _email_base_style():
     return """
@@ -129,7 +129,7 @@ def _extract_solid_color(gradient_str: str) -> str:
     return match.group(0) if match else "#1a1a2e"
 
 def _logo_html():
-    return f'<img src="{LOGO_URL}" alt="The Balance Nation" style="height:50px;width:auto;" />'
+    return f'<img src="{LOGO_URL}" alt="The Balance Nation" style="height:140px;width:auto;" />'
 
 def _level_pill(level_name: str, bg_color: str = "#1a1a2e", text_color: str = "#ffffff"):
     return f'<span style="display:inline-block;background:{bg_color};color:{text_color};padding:8px 24px;border-radius:24px;font-size:14px;font-weight:600;letter-spacing:0.5px;">{level_name}</span>'
@@ -274,7 +274,7 @@ def build_weekly_summary_email(nombre: str, checkins_semana: int, checkins_perio
     <div class="wrapper">
       <!-- Header -->
       <div style="text-align:center;margin-bottom:32px;">
-        <img src="{LOGO_URL}" alt="The Balance Nation" style="height:40px;width:auto;" />
+        <img src="{LOGO_URL}" alt="The Balance Nation" style="height:140px;width:auto;" />
         <p style="font-size:11px;color:#999;margin:10px 0 0;text-transform:uppercase;letter-spacing:2px;">Resumen Semanal</p>
       </div>
 
