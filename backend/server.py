@@ -97,6 +97,8 @@ logger = logging.getLogger(__name__)
 
 # ==================== EMAIL SERVICE (BREVO) ====================
 
+LOGO_URL = "https://customer-assets.emergentagent.com/job_70acfec1-837c-406b-bc22-f1c9335896b0/artifacts/0fm40gxy_Variacio%CC%81n_Negro.png"
+
 def _email_base_style():
     return """
     <style>
@@ -104,7 +106,6 @@ def _email_base_style():
         .wrapper { max-width: 600px; margin: 0 auto; padding: 40px 20px; }
         .card { background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
         .logo-bar { padding: 32px 32px 0; text-align: center; }
-        .logo-bar h1 { font-size: 14px; letter-spacing: 4px; text-transform: uppercase; color: #1a1a2e; margin: 0; font-weight: 700; }
         .divider { width: 40px; height: 2px; background: #1a1a2e; margin: 20px auto; }
         .content { padding: 0 32px 32px; }
         .content h2 { font-size: 22px; font-weight: 700; color: #1a1a2e; margin: 0 0 8px; line-height: 1.3; }
@@ -114,20 +115,32 @@ def _email_base_style():
         .info-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; }
         .info-label { font-size: 13px; color: #999; }
         .info-value { font-size: 15px; font-weight: 600; color: #1a1a2e; }
-        .level-pill { display: inline-block; background: #1a1a2e; color: #fff; padding: 6px 20px; border-radius: 20px; font-size: 14px; font-weight: 600; letter-spacing: 0.5px; }
         .cta-btn { display: inline-block; background: #1a1a2e; color: #ffffff; text-decoration: none; padding: 14px 36px; border-radius: 50px; font-size: 14px; font-weight: 600; letter-spacing: 0.5px; }
         .footer-text { text-align: center; padding: 24px 32px; font-size: 12px; color: #bbb; line-height: 1.5; }
-        .footer-text a { color: #999; text-decoration: none; }
     </style>
     """
 
-def build_welcome_email(nombre: str) -> tuple:
+def _extract_solid_color(gradient_str: str) -> str:
+    """Extract the first hex color from a CSS gradient string."""
+    if not gradient_str:
+        return "#1a1a2e"
+    import re
+    match = re.search(r'#[0-9a-fA-F]{6}', gradient_str)
+    return match.group(0) if match else "#1a1a2e"
+
+def _logo_html():
+    return f'<img src="{LOGO_URL}" alt="The Balance Nation" style="height:50px;width:auto;" />'
+
+def _level_pill(level_name: str, bg_color: str = "#1a1a2e", text_color: str = "#ffffff"):
+    return f'<span style="display:inline-block;background:{bg_color};color:{text_color};padding:8px 24px;border-radius:24px;font-size:14px;font-weight:600;letter-spacing:0.5px;">{level_name}</span>'
+
+def build_welcome_email(nombre: str, level_name: str = "TBN Club", level_bg: str = "#1a1a2e", level_text: str = "#ffffff") -> tuple:
     subject = "Bienvenido/a a The Balance Nation"
     html = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">{_email_base_style()}</head><body>
     <div class="wrapper">
       <div class="card">
         <div class="logo-bar">
-          <h1>The Balance Nation</h1>
+          {_logo_html()}
           <div class="divider"></div>
         </div>
         <div class="content">
@@ -137,7 +150,7 @@ def build_welcome_email(nombre: str) -> tuple:
           <div class="info-card">
             <div class="info-row">
               <span class="info-label">Tu nivel inicial</span>
-              <span class="level-pill">TBN Club</span>
+              {_level_pill(level_name, level_bg, level_text)}
             </div>
           </div>
           <p>Nos vemos en el estudio.</p>
@@ -153,13 +166,13 @@ def build_welcome_email(nombre: str) -> tuple:
     </body></html>"""
     return subject, html
 
-def build_level_up_email(nombre: str, new_level_name: str, checkins_periodo: int) -> tuple:
+def build_level_up_email(nombre: str, new_level_name: str, checkins_periodo: int, level_bg: str = "#1a1a2e", level_text: str = "#ffffff") -> tuple:
     subject = f"Subiste de nivel: {new_level_name}"
     html = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">{_email_base_style()}</head><body>
     <div class="wrapper">
       <div class="card">
         <div class="logo-bar">
-          <h1>The Balance Nation</h1>
+          {_logo_html()}
           <div class="divider"></div>
         </div>
         <div class="content">
@@ -167,7 +180,7 @@ def build_level_up_email(nombre: str, new_level_name: str, checkins_periodo: int
           <p class="subtitle">Tu dedicacion tiene recompensa</p>
           <p>Has alcanzado un nuevo nivel en tu programa de fidelizacion.</p>
           <div style="text-align:center;margin:28px 0;">
-            <span class="level-pill">{new_level_name}</span>
+            {_level_pill(new_level_name, level_bg, level_text)}
           </div>
           <div class="info-card">
             <div class="info-row">
@@ -188,13 +201,13 @@ def build_level_up_email(nombre: str, new_level_name: str, checkins_periodo: int
     </body></html>"""
     return subject, html
 
-def build_level_down_email(nombre: str, new_level_name: str, checkins_periodo: int, checkins_required: int) -> tuple:
+def build_level_down_email(nombre: str, new_level_name: str, checkins_periodo: int, checkins_required: int, level_bg: str = "#1a1a2e", level_text: str = "#ffffff") -> tuple:
     subject = f"Tu nivel ha cambiado a {new_level_name}"
     html = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">{_email_base_style()}</head><body>
     <div class="wrapper">
       <div class="card">
         <div class="logo-bar">
-          <h1>The Balance Nation</h1>
+          {_logo_html()}
           <div class="divider"></div>
         </div>
         <div class="content">
@@ -202,7 +215,7 @@ def build_level_down_email(nombre: str, new_level_name: str, checkins_periodo: i
           <p class="subtitle">Tu periodo de evaluacion ha finalizado</p>
           <p>Tu nivel ha sido ajustado de acuerdo a tus visitas durante el ciclo anterior.</p>
           <div style="text-align:center;margin:28px 0;">
-            <span class="level-pill">{new_level_name}</span>
+            {_level_pill(new_level_name, level_bg, level_text)}
           </div>
           <div class="info-card">
             <div class="info-row">
@@ -228,21 +241,18 @@ def build_level_down_email(nombre: str, new_level_name: str, checkins_periodo: i
     </body></html>"""
     return subject, html
 
-def build_weekly_summary_email(nombre: str, checkins_semana: int, checkins_periodo: int, nivel_nombre: str, dias_restantes: int, badges_recientes: list) -> tuple:
+def build_weekly_summary_email(nombre: str, checkins_semana: int, checkins_periodo: int, nivel_nombre: str, dias_restantes: int, badges_recientes: list, level_bg: str = "#1a1a2e", level_text: str = "#ffffff") -> tuple:
     subject = "Tu resumen semanal - The Balance Nation"
 
-    # Progress bar for cycle
     config_days = 30
     days_elapsed = max(0, config_days - dias_restantes)
     cycle_pct = min(100, round(days_elapsed / config_days * 100)) if config_days > 0 else 0
 
-    # Badges section
     badges_html = ""
     if badges_recientes:
         badge_items = ""
         for b in badges_recientes:
-            badge_items += f"""
-            <div style="display:inline-block;background:#1a1a2e;color:#fff;padding:6px 16px;border-radius:20px;font-size:12px;font-weight:600;margin:4px 4px 4px 0;">{b}</div>"""
+            badge_items += f'<div style="display:inline-block;background:#1a1a2e;color:#fff;padding:6px 16px;border-radius:20px;font-size:12px;font-weight:600;margin:4px 4px 4px 0;">{b}</div>'
         badges_html = f"""
         <div style="margin-top:24px;">
           <h3 style="font-size:13px;text-transform:uppercase;letter-spacing:2px;color:#999;margin:0 0 12px;font-weight:600;">Logros recientes</h3>
@@ -264,15 +274,15 @@ def build_weekly_summary_email(nombre: str, checkins_semana: int, checkins_perio
     <div class="wrapper">
       <!-- Header -->
       <div style="text-align:center;margin-bottom:32px;">
-        <h1 style="font-size:13px;letter-spacing:4px;text-transform:uppercase;color:#1a1a2e;margin:0;font-weight:700;">The Balance Nation</h1>
-        <p style="font-size:11px;color:#999;margin:6px 0 0;text-transform:uppercase;letter-spacing:2px;">Resumen Semanal</p>
+        <img src="{LOGO_URL}" alt="The Balance Nation" style="height:40px;width:auto;" />
+        <p style="font-size:11px;color:#999;margin:10px 0 0;text-transform:uppercase;letter-spacing:2px;">Resumen Semanal</p>
       </div>
 
-      <!-- Hero Card -->
-      <div style="background:#1a1a2e;border-radius:16px;padding:32px;margin-bottom:16px;text-align:center;">
-        <p style="font-size:12px;text-transform:uppercase;letter-spacing:2px;color:#888;margin:0 0 8px;">Tu nivel actual</p>
-        <h2 style="font-size:28px;color:#ffffff;margin:0 0 4px;font-weight:700;">{nivel_nombre}</h2>
-        <p style="font-size:13px;color:#666;margin:0;">Hola, {nombre}</p>
+      <!-- Hero Card with level color -->
+      <div style="background:{level_bg};border-radius:16px;padding:32px;margin-bottom:16px;text-align:center;">
+        <p style="font-size:12px;text-transform:uppercase;letter-spacing:2px;color:{level_text};opacity:0.6;margin:0 0 8px;">Tu nivel actual</p>
+        <h2 style="font-size:28px;color:{level_text};margin:0 0 4px;font-weight:700;">{nivel_nombre}</h2>
+        <p style="font-size:13px;color:{level_text};opacity:0.5;margin:0;">Hola, {nombre}</p>
       </div>
 
       <!-- Stats Grid -->
@@ -298,7 +308,7 @@ def build_weekly_summary_email(nombre: str, checkins_semana: int, checkins_perio
           <span style="font-size:13px;color:#999;">{cycle_pct}%</span>
         </div>
         <div style="background:#f0f0f0;border-radius:6px;height:8px;overflow:hidden;">
-          <div style="background:#1a1a2e;height:100%;border-radius:6px;width:{cycle_pct}%;"></div>
+          <div style="background:{level_bg};height:100%;border-radius:6px;width:{cycle_pct}%;"></div>
         </div>
         <p style="font-size:12px;color:#bbb;margin:8px 0 0;">Dia {days_elapsed} de {config_days}</p>
       </div>
@@ -795,7 +805,10 @@ async def check_user_cycle_and_level(user: dict) -> dict:
                     user_email = user.get("email", "")
                     user_name = user.get("nombre", "")
                     if user_email:
-                        subj, html = build_level_down_email(user_name, new_level_name, checkins_periodo, checkins_required)
+                        new_level_info = level_by_orden.get(new_nivel, {})
+                        lv_bg = _extract_solid_color(new_level_info.get("color_bg"))
+                        lv_text = new_level_info.get("color_text", "#ffffff")
+                        subj, html = build_level_down_email(user_name, new_level_name, checkins_periodo, checkins_required, lv_bg, lv_text)
                         send_brevo_email(user_email, user_name, subj, html)
                 except Exception as e:
                     logger.error(f"Failed to send level down email: {e}")
@@ -889,7 +902,9 @@ async def process_checkin_level_update(user: dict, new_checkins_periodo: int) ->
             user_email = user.get("email", "")
             user_name = user.get("nombre", "")
             if user_email:
-                subj, html = build_level_up_email(user_name, next_level['nombre'], new_checkins_periodo)
+                lv_bg = _extract_solid_color(next_level.get("color_bg"))
+                lv_text = next_level.get("color_text", "#ffffff")
+                subj, html = build_level_up_email(user_name, next_level['nombre'], new_checkins_periodo, lv_bg, lv_text)
                 send_brevo_email(user_email, user_name, subj, html)
         except Exception as e:
             logger.error(f"Failed to send level up email: {e}")
@@ -1007,7 +1022,12 @@ async def register(user: UserCreate, response: Response):
     
     # Send welcome email (fire-and-forget)
     try:
-        subj, html = build_welcome_email(user.nombre)
+        # Get first level colors
+        first_level = await db.levels.find_one({"orden": 1}, {"_id": 0})
+        lv_name = first_level["nombre"] if first_level else "TBN Club"
+        lv_bg = _extract_solid_color(first_level.get("color_bg")) if first_level else "#1a1a2e"
+        lv_text = first_level.get("color_text", "#ffffff") if first_level else "#ffffff"
+        subj, html = build_welcome_email(user.nombre, lv_name, lv_bg, lv_text)
         send_brevo_email(user.email, user.nombre, subj, html)
     except Exception as e:
         logger.error(f"Failed to send welcome email: {e}")
@@ -1105,7 +1125,11 @@ async def get_session(request: Request):
         
         # Send welcome email for new OAuth user
         try:
-            subj, html = build_welcome_email(nombre)
+            first_level = await db.levels.find_one({"orden": 1}, {"_id": 0})
+            lv_name = first_level["nombre"] if first_level else "TBN Club"
+            lv_bg = _extract_solid_color(first_level.get("color_bg")) if first_level else "#1a1a2e"
+            lv_text = first_level.get("color_text", "#ffffff") if first_level else "#ffffff"
+            subj, html = build_welcome_email(nombre, lv_name, lv_bg, lv_text)
             send_brevo_email(oauth_data["email"], nombre, subj, html)
         except Exception as e:
             logger.error(f"Failed to send welcome email (OAuth): {e}")
@@ -1242,7 +1266,7 @@ async def create_staff(staff: StaffCreate, request: Request):
         <div class="wrapper">
           <div class="card">
             <div class="logo-bar">
-              <h1>The Balance Nation</h1>
+              {_logo_html()}
               <div class="divider"></div>
             </div>
             <div class="content">
@@ -2775,7 +2799,11 @@ async def test_email_send(request: Request):
     admin_name = admin.get("nombre", "Admin")
     if not admin_email:
         raise HTTPException(status_code=400, detail="No se encontró email del admin")
-    subj, html = build_welcome_email(admin_name)
+    first_level = await db.levels.find_one({"orden": 1}, {"_id": 0})
+    lv_name = first_level["nombre"] if first_level else "TBN Club"
+    lv_bg = _extract_solid_color(first_level.get("color_bg")) if first_level else "#1a1a2e"
+    lv_text = first_level.get("color_text", "#ffffff") if first_level else "#ffffff"
+    subj, html = build_welcome_email(admin_name, lv_name, lv_bg, lv_text)
     result = send_brevo_email(admin_email, admin_name, f"[TEST] {subj}", html)
     if result:
         return {"message": f"Email de prueba enviado a {admin_email}"}
@@ -3066,9 +3094,13 @@ async def send_weekly_summary():
                     badges_recientes.append(badge["nombre"])
 
             try:
+                user_level_info = level_by_orden.get(alumno.get("nivel_actual", 1), {})
+                lv_bg = _extract_solid_color(user_level_info.get("color_bg"))
+                lv_text = user_level_info.get("color_text", "#ffffff")
                 subj, html = build_weekly_summary_email(
                     nombre, checkins_semana, checkins_periodo,
-                    nivel_nombre, dias_restantes, badges_recientes
+                    nivel_nombre, dias_restantes, badges_recientes,
+                    lv_bg, lv_text
                 )
                 send_brevo_email(email, nombre, subj, html)
                 sent += 1
