@@ -1,63 +1,69 @@
-# The Balance Nation - Loyalty App PRD
+# The Balance Nation - PRD (Product Requirements Document)
 
-## Problem Statement
-App de fidelización para estudio de pilates y fitness con 2 módulos:
-- Tarjeta de fidelización con niveles automáticos
-- Sistema de badges/logros configurables
+## Problema Original
+App de fidelización para estudio de pilates/fitness con dos módulos: Tarjeta de Fidelización y Badges de Logros.
 
-## What's Been Implemented
+## Usuarios
+- **Superadmin:** Gestión total del sistema (niveles, badges, config, staff, analytics)
+- **Staff:** Check-ins, validación de badges, gestión de alumnos
+- **Alumno:** Ve su tarjeta, progreso, badges, descarga wallet
 
-### Autenticación y Roles
-- JWT + Google OAuth
-- **Superadmin**: Acceso total (config, niveles, badges, staff, analytics, check-ins)
-- **Staff**: Check-ins, validar badges, dar de alta alumnos
-- Staff CRUD completo (crear, editar, eliminar) — solo superadmin
-- Email de bienvenida a staff vía Brevo con link a la plataforma
+## Arquitectura
+- **Frontend:** React + Tailwind CSS + Shadcn UI + Recharts
+- **Backend:** FastAPI (monolito server.py ~3300 líneas) + JWT
+- **DB:** MongoDB (motor async)
+- **3rd Party:** Brevo (email), Google Wallet API, @zxing/browser (QR), APScheduler
 
-### Sistema de Ciclos y Niveles
-- Ciclo individual por alumno (configurable, default 30 días)
-- Subida/degradación automática de nivel
-- Máximo 1 check-in por día
+## Funcionalidades Implementadas
 
-### Notificaciones Email (Brevo)
-- Bienvenida al registrarse (alumno y staff)
-- Subida de nivel
-- Degradación de nivel (al finalizar ciclo)
-- Resumen semanal automático (lunes 9AM CDMX vía APScheduler)
+### Core
+- Autenticación JWT con roles superadmin/staff/alumno
+- Dashboard admin con stats + Dashboard alumno con tarjeta de fidelización
+- Sistema de niveles configurables con ciclos de evaluación individuales
+- Check-ins manuales y por QR con restricción 1/día
+- Confirmación de check-in en tiempo real (polling + overlay con sonido)
 
-### Google Wallet
-- Tarjeta loyalty digital con logo oficial TBN
-- Actualización automática en cada check-in y cambio de nivel
-- Botón "Agregar a Google Wallet" en dashboard alumno
+### Badges (REESTRUCTURADO - Dic 2025)
+- Campos: nombre, descripción, condición, categoría, familia, dificultad (1-4), requisito_tipo, icono
+- Tipos de requisito: checkins (auto), racha (auto/consecutivo), individual (manual directo), progresivo (manual +1), acumulativo (manual +N)
+- Endpoint unificado POST /api/badges/validate para tipos manuales
+- Restricción: máx. 1 validación por categoría por día por alumno
+- CRUD de Categorías y Familias
+- Vista alumno agrupada por Dificultad (default) o Categoría
+- AdminBadgeValidation: solo muestra badges manuales
 
-### Analytics Dashboard (Superadmin)
-- KPIs: Total alumnos, activos (30d), retención, nuevos
-- Gráfica tendencia check-ins (30 días)
-- Check-ins por día de la semana
-- Distribución por nivel (pie chart)
-- Top 10 alumnos
-- Tasa de obtención de badges
+### Integraciones
+- Brevo: emails de bienvenida, subida/bajada de nivel, bienvenida staff, resumen semanal lunes 9am
+- Google Wallet: generación y actualización de pass digital
+- PWA: manifest.json + service worker
 
-### PWA
-- manifest.json + service worker + iconos TBN
-- Instalable como "TBN Rewards"
+### Admin
+- Staff CRUD con permisos granulares
+- Analytics con Recharts
+- Recalculación de niveles retroactiva
+- Gestión de sucursales
 
-### Frontend UX
-- Navbar con Analytics en menú principal (después de Validar Badges)
-- Botón flotante QR centrado en vista móvil (staff/superadmin)
-- Password visibility toggle en formulario staff
-- Overlays de confirmación/error con sonido
-- Tipografías Kinetika Bold/Book, Garet
+## Credenciales de Prueba
+- Superadmin: admin@pilates.studio / admin123
+- Alumno: testalumno@test.com / test123
 
-## Credenciales
-- **Superadmin**: admin@pilates.studio / admin123
-- **Alumno**: testalumno@test.com / test123
+## Schema BD Principal
+- `users`: user_id, email, role, nivel_actual, total_checkins, checkins_periodo, periodo_inicio
+- `badges`: badge_id, nombre, descripcion, condicion, categoria_id, familia_id, dificultad, requisito_tipo, requisito_valor, icono, activo
+- `badge_categories`: category_id, nombre
+- `badge_families`: family_id, nombre
+- `badge_progress`: progress_id, user_id, badge_id, current_progress
+- `badge_validations`: validation_id, user_id, badge_id, categoria_id, validated_at, validated_by
+- `user_badges`: user_badge_id, user_id, badge_id, earned_at, validated_by
+- `checkins`: checkin_id, user_id, created_at, method, validated_by
+- `levels`: level_id, nombre, orden, min_checkins, color_bg, color_text, color_border
 
-## 3rd Party Integrations
-- Brevo (email), Google Wallet API, @zxing/browser (QR), APScheduler, Recharts
+## Backlog Priorizado
 
-## Backlog
-- [ ] Mejorar diseño de plantillas de email Brevo
-- [ ] Estructura multi-vendor para vender a otros estudios
-- [ ] Sistema de referidos
-- [ ] Refactoring backend (server.py +2900 líneas → dividir en routers/models/services)
+### P1
+- Infraestructura Multi-Tenant (vender a otros estudios)
+- Sistema de Referidos (invitar amigos, recompensas)
+
+### P2
+- Refactoring backend: dividir server.py en routers/models/services
+- Dashboard analytics avanzado con más métricas
