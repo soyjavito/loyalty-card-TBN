@@ -359,6 +359,7 @@ const AlumnoDashboard = ({ user, levels, badges, userBadges, checkins, config })
     if (badge.requisito_tipo === "nivel") {
       return user.nivel_actual >= badge.requisito_valor ? 100 : (user.nivel_actual / badge.requisito_valor) * 100;
     }
+    // For manual types, we don't show progress in dashboard summary
     return 0;
   };
 

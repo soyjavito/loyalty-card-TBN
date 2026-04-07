@@ -1,14 +1,30 @@
 import { useState, useEffect } from "react";
 import Navbar from "../components/Navbar";
 import { Card, CardContent } from "../components/ui/card";
+import { Button } from "../components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../components/ui/dialog";
 import { Skeleton } from "../components/ui/skeleton";
 import { Progress } from "../components/ui/progress";
 import { toast } from "sonner";
-import { Award, Lock, CheckCircle2 } from "lucide-react";
+import { Award, Lock, CheckCircle2, LayoutGrid, Tag } from "lucide-react";
 import * as Icons from "lucide-react";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+
+const DIFICULTAD_INFO = {
+  "1": { label: "Facil", color: "bg-green-100 text-green-800 border-green-200", accent: "bg-green-400", textClass: "text-green-800" },
+  "2": { label: "Medio", color: "bg-yellow-100 text-yellow-800 border-yellow-200", accent: "bg-yellow-400", textClass: "text-yellow-800" },
+  "3": { label: "Dificil", color: "bg-orange-100 text-orange-800 border-orange-200", accent: "bg-orange-400", textClass: "text-orange-800" },
+  "4": { label: "Elite", color: "bg-red-100 text-red-800 border-red-200", accent: "bg-red-500", textClass: "text-red-800" },
+};
+
+const REQUISITO_TEXT = {
+  checkins: (v) => `Completar ${v} visitas`,
+  racha: (v) => `${v} dias consecutivos`,
+  individual: () => "Validacion manual",
+  progresivo: (v) => `Completar ${v} pasos`,
+  acumulativo: (v) => `Acumular ${v} acciones`,
+};
 
 export default function BadgesPage() {
   const [user, setUser] = useState(null);
@@ -17,307 +33,266 @@ export default function BadgesPage() {
   const [badgeProgress, setBadgeProgress] = useState({});
   const [isLoading, setIsLoading] = useState(true);
   const [selectedBadge, setSelectedBadge] = useState(null);
+  const [groupBy, setGroupBy] = useState("dificultad"); // "dificultad" | "categoria"
 
-  useEffect(() => {
-    fetchData();
-  }, []);
+  useEffect(() => { fetchData(); }, []);
 
   const fetchData = async () => {
     const token = localStorage.getItem("session_token");
     const headers = token ? { Authorization: `Bearer ${token}` } : {};
-
     try {
-      // Fetch user
-      const userResponse = await fetch(`${API}/auth/me`, {
-        credentials: "include",
-        headers,
-      });
-      if (userResponse.ok) {
-        const userData = await userResponse.json();
+      const userRes = await fetch(`${API}/auth/me`, { credentials: "include", headers });
+      if (userRes.ok) {
+        const userData = await userRes.json();
         setUser(userData);
-
-        // Fetch user badges
-        const userBadgesResponse = await fetch(`${API}/badges/user/${userData.user_id}`, {
-          credentials: "include",
-          headers,
-        });
-        if (userBadgesResponse.ok) {
-          const userBadgesData = await userBadgesResponse.json();
-          setUserBadges(userBadgesData);
-        }
-        
-        // Fetch badge progress for acciones_acumuladas type badges
-        const progressResponse = await fetch(`${API}/badges/my-progress`, {
-          credentials: "include",
-          headers,
-        });
-        if (progressResponse.ok) {
-          const progressData = await progressResponse.json();
-          const progressMap = {};
-          progressData.forEach(p => {
-            progressMap[p.badge_id] = p.current_progress;
-          });
-          setBadgeProgress(progressMap);
+        const [ubRes, progRes] = await Promise.all([
+          fetch(`${API}/badges/user/${userData.user_id}`, { credentials: "include", headers }),
+          fetch(`${API}/badges/my-progress`, { credentials: "include", headers }),
+        ]);
+        if (ubRes.ok) setUserBadges(await ubRes.json());
+        if (progRes.ok) {
+          const pData = await progRes.json();
+          const map = {};
+          pData.forEach(p => { map[p.badge_id] = p.current_progress; });
+          setBadgeProgress(map);
         }
       }
-
-      // Fetch all badges
-      const badgesResponse = await fetch(`${API}/badges/`, {
-        credentials: "include",
-        headers,
-      });
-      if (badgesResponse.ok) {
-        const badgesData = await badgesResponse.json();
-        setBadges(badgesData.filter(b => b.activo));
-      }
-    } catch (error) {
-      console.error("Error fetching data:", error);
+      const bRes = await fetch(`${API}/badges/`, { credentials: "include", headers });
+      if (bRes.ok) setBadges((await bRes.json()).filter(b => b.activo));
+    } catch {
       toast.error("Error al cargar datos");
     } finally {
       setIsLoading(false);
     }
   };
 
-  const getBadgeProgress = (badge) => {
-    if (!user) return 0;
-    const earned = userBadges.some((ub) => ub.badge_id === badge.badge_id);
-    if (earned) return 100;
-    
-    if (badge.requisito_tipo === "checkins") {
-      return Math.min((user.total_checkins / badge.requisito_valor) * 100, 100);
-    }
-    if (badge.requisito_tipo === "nivel") {
-      return user.nivel_actual >= badge.requisito_valor ? 100 : (user.nivel_actual / badge.requisito_valor) * 100;
-    }
-    if (badge.requisito_tipo === "acciones_acumuladas") {
-      const progress = badgeProgress[badge.badge_id] || 0;
-      return Math.min((progress / badge.requisito_valor) * 100, 100);
-    }
-    return 0;
-  };
-
-  const getBadgeCurrentProgress = (badge) => {
-    if (badge.requisito_tipo === "checkins") {
-      return user?.total_checkins || 0;
-    }
-    if (badge.requisito_tipo === "acciones_acumuladas") {
-      return badgeProgress[badge.badge_id] || 0;
-    }
-    return 0;
-  };
-
-  const getRequirementText = (badge) => {
-    if (badge.requisito_tipo === "checkins") {
-      return `Completar ${badge.requisito_valor} visitas`;
-    }
-    if (badge.requisito_tipo === "nivel") {
-      return `Alcanzar nivel ${badge.requisito_valor}`;
-    }
-    if (badge.requisito_tipo === "dias_consecutivos") {
-      return `Asistir ${badge.requisito_valor} días consecutivos`;
-    }
-    if (badge.requisito_tipo === "acciones_acumuladas") {
-      return `Completar ${badge.requisito_valor} acciones`;
-    }
-    if (badge.requisito_tipo === "custom") {
-      return "Logro especial - validado manualmente";
-    }
-    return `Requisito: ${badge.requisito_valor}`;
-  };
-
   const isEarned = (badge) => userBadges.some((ub) => ub.badge_id === badge.badge_id);
-
   const earnedCount = badges.filter(b => isEarned(b)).length;
-  const pendingCount = badges.filter(b => !isEarned(b)).length;
+
+  const getBadgeProgress = (badge) => {
+    if (isEarned(badge)) return 100;
+    if (!user) return 0;
+    const tipo = badge.requisito_tipo;
+    const val = badge.requisito_valor || 1;
+    if (tipo === "checkins") return Math.min((user.total_checkins / val) * 100, 100);
+    if (tipo === "racha") return 0; // streak is transient
+    if (tipo === "acumulativo" || tipo === "progresivo") {
+      const p = badgeProgress[badge.badge_id] || 0;
+      return Math.min((p / val) * 100, 100);
+    }
+    return 0;
+  };
+
+  const getProgressText = (badge) => {
+    if (isEarned(badge)) return null;
+    const tipo = badge.requisito_tipo;
+    const val = badge.requisito_valor || 1;
+    if (tipo === "checkins") return `${user?.total_checkins || 0} / ${val} visitas`;
+    if (tipo === "acumulativo" || tipo === "progresivo") {
+      const p = badgeProgress[badge.badge_id] || 0;
+      return `${p} / ${val}`;
+    }
+    if (tipo === "racha") return `Racha de ${val} dias`;
+    if (tipo === "individual") return "Pendiente de validacion";
+    return "";
+  };
+
+  const getReqText = (b) => (REQUISITO_TEXT[b.requisito_tipo] || (() => ""))(b.requisito_valor);
+
+  // Grouping logic
+  const getGroups = () => {
+    if (groupBy === "dificultad") {
+      const groups = {};
+      ["1", "2", "3", "4"].forEach(d => { groups[d] = []; });
+      badges.forEach(b => {
+        const d = String(b.dificultad || "1");
+        if (!groups[d]) groups[d] = [];
+        groups[d].push(b);
+      });
+      return Object.entries(groups)
+        .filter(([, items]) => items.length > 0)
+        .map(([key, items]) => ({
+          key,
+          label: DIFICULTAD_INFO[key]?.label || key,
+          color: DIFICULTAD_INFO[key]?.color || "",
+          accent: DIFICULTAD_INFO[key]?.accent || "bg-gray-400",
+          badges: items,
+        }));
+    }
+    // Group by category
+    const catMap = {};
+    const noCat = [];
+    badges.forEach(b => {
+      const catName = b.categoria_nombre || "";
+      if (!catName) { noCat.push(b); return; }
+      if (!catMap[catName]) catMap[catName] = [];
+      catMap[catName].push(b);
+    });
+    const groups = Object.entries(catMap).map(([name, items]) => ({
+      key: name, label: name, color: "bg-blue-50 text-blue-800 border-blue-200", accent: "bg-blue-400", badges: items,
+    }));
+    if (noCat.length > 0) groups.push({ key: "_none", label: "Sin categoria", color: "bg-muted text-muted-foreground", accent: "bg-gray-400", badges: noCat });
+    return groups;
+  };
+
+  const groups = getGroups();
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-white">
-        <Navbar />
+      <div className="min-h-screen bg-white"><Navbar />
         <main className="max-w-5xl mx-auto px-4 py-8">
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-            {[...Array(8)].map((_, i) => (
-              <Skeleton key={i} className="aspect-square rounded-xl" />
-            ))}
+            {[...Array(8)].map((_, i) => <Skeleton key={i} className="aspect-square rounded-xl" />)}
           </div>
         </main>
       </div>
     );
   }
 
-  const IconComponent = selectedBadge ? (Icons[selectedBadge.icono] || Icons.Award) : Icons.Award;
-  const isSelectedEarned = selectedBadge && isEarned(selectedBadge);
+  const selEarned = selectedBadge && isEarned(selectedBadge);
 
   return (
     <div className="min-h-screen bg-white" data-testid="badges-page">
       <Navbar />
-      
       <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
-        <div className="mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold ">Mis Logros</h1>
-          <p className="text-muted-foreground mt-2">
-            {earnedCount} de {badges.length} badges completados
-          </p>
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
+          <div>
+            <h1 className="text-3xl md:text-4xl font-bold">Mis Logros</h1>
+            <p className="text-muted-foreground mt-1">{earnedCount} de {badges.length} badges completados</p>
+          </div>
+          <div className="flex gap-2">
+            <Button
+              size="sm" variant={groupBy === "dificultad" ? "default" : "outline"}
+              className="rounded-full" onClick={() => setGroupBy("dificultad")}
+              data-testid="group-by-dificultad-btn"
+            >
+              <LayoutGrid className="w-4 h-4 mr-1" /> Dificultad
+            </Button>
+            <Button
+              size="sm" variant={groupBy === "categoria" ? "default" : "outline"}
+              className="rounded-full" onClick={() => setGroupBy("categoria")}
+              data-testid="group-by-categoria-btn"
+            >
+              <Tag className="w-4 h-4 mr-1" /> Categoria
+            </Button>
+          </div>
         </div>
 
-        {/* Summary card */}
+        {/* Summary */}
         <Card className="mb-8">
           <CardContent className="p-6">
             <div className="flex flex-wrap gap-6 justify-center sm:justify-start">
               <div className="text-center">
-                <div className="w-16 h-16 rounded-full bg-yellow-400 text-black flex items-center justify-center mx-auto mb-2">
-                  <Award className="w-8 h-8" />
-                </div>
-                <p className="text-2xl font-bold ">{earnedCount}</p>
+                <div className="w-16 h-16 rounded-full bg-yellow-400 text-black flex items-center justify-center mx-auto mb-2"><Award className="w-8 h-8" /></div>
+                <p className="text-2xl font-bold">{earnedCount}</p>
                 <p className="text-xs text-muted-foreground uppercase tracking-wider">Completados</p>
               </div>
               <div className="text-center">
-                <div className="w-16 h-16 rounded-full bg-white border-2 border-gray-200 flex items-center justify-center mx-auto mb-2">
-                  <Lock className="w-8 h-8 text-muted-foreground" />
-                </div>
-                <p className="text-2xl font-bold ">{pendingCount}</p>
+                <div className="w-16 h-16 rounded-full bg-white border-2 border-gray-200 flex items-center justify-center mx-auto mb-2"><Lock className="w-8 h-8 text-muted-foreground" /></div>
+                <p className="text-2xl font-bold">{badges.length - earnedCount}</p>
                 <p className="text-xs text-muted-foreground uppercase tracking-wider">Pendientes</p>
               </div>
               <div className="text-center">
-                <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-2">
-                  <CheckCircle2 className="w-8 h-8 text-muted-foreground" />
-                </div>
-                <p className="text-2xl font-bold ">{user?.total_checkins || 0}</p>
+                <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-2"><CheckCircle2 className="w-8 h-8 text-muted-foreground" /></div>
+                <p className="text-2xl font-bold">{user?.total_checkins || 0}</p>
                 <p className="text-xs text-muted-foreground uppercase tracking-wider">Visitas</p>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        {/* All badges grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-          {badges.map((badge) => {
-            const earned = isEarned(badge);
-            const BadgeIcon = Icons[badge.icono] || Icons.Award;
-            const isCustomIcon = badge.icono_tipo === "custom";
-            const progress = getBadgeProgress(badge);
-            
-            return (
-              <Card
-                key={badge.badge_id}
-                className={`cursor-pointer transition-all hover:shadow-lg ${
-                  earned 
-                    ? "bg-yellow-100 border-yellow-300 hover:bg-yellow-200" 
-                    : "bg-white border-gray-200 hover:bg-gray-50"
-                }`}
-                onClick={() => setSelectedBadge(badge)}
-                data-testid={`badge-card-${badge.badge_id}`}
-              >
-                <CardContent className="p-4 text-center">
-                  <div className={`w-16 h-16 rounded-full mx-auto mb-3 flex items-center justify-center ${
-                    earned 
-                      ? "bg-yellow-400 text-black" 
-                      : "bg-gray-100 text-gray-400"
-                  }`}>
-                    {isCustomIcon ? (
-                      <img src={badge.icono} alt={badge.nombre} className="w-8 h-8 object-contain" />
-                    ) : (
-                      <BadgeIcon className="w-8 h-8" />
-                    )}
-                  </div>
-                  <h3 className={`font-semibold text-sm mb-1 ${earned ? "text-black" : "text-gray-600"}`}>
-                    {badge.nombre}
-                  </h3>
-                  {earned ? (
-                    <span className="text-xs text-yellow-700 font-medium">
-                      ✓ Completado
-                    </span>
-                  ) : (
-                    <div className="mt-2">
-                      <div className="w-full h-1.5 bg-gray-200 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-black rounded-full transition-all"
-                          style={{ width: `${progress}%` }}
-                        />
+        {/* Grouped badges */}
+        {groups.map((group) => (
+          <div key={group.key} className="mb-10" data-testid={`badge-group-${group.key}`}>
+            <div className="flex items-center gap-3 mb-4">
+              <div className={`w-3 h-3 rounded-full ${group.accent}`} />
+              <h2 className="text-lg font-bold">{group.label}</h2>
+              <span className="text-sm text-muted-foreground">({group.badges.length})</span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+              {group.badges.map((badge) => {
+                const earned = isEarned(badge);
+                const BadgeIcon = Icons[badge.icono] || Icons.Award;
+                const isCustomIcon = badge.icono_tipo === "custom";
+                const progress = getBadgeProgress(badge);
+                return (
+                  <Card key={badge.badge_id} className={`cursor-pointer transition-all hover:shadow-lg ${earned ? "bg-yellow-100 border-yellow-300 hover:bg-yellow-200" : "bg-white border-gray-200 hover:bg-gray-50"}`} onClick={() => setSelectedBadge(badge)} data-testid={`badge-card-${badge.badge_id}`}>
+                    <CardContent className="p-4 text-center">
+                      <div className={`w-16 h-16 rounded-full mx-auto mb-3 flex items-center justify-center ${earned ? "bg-yellow-400 text-black" : "bg-gray-100 text-gray-400"}`}>
+                        {isCustomIcon ? <img src={badge.icono} alt={badge.nombre} className="w-8 h-8 object-contain" /> : <BadgeIcon className="w-8 h-8" />}
                       </div>
-                      <span className="text-xs text-muted-foreground mt-1 block">
-                        {Math.round(progress)}%
-                      </span>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
+                      <h3 className={`font-semibold text-sm mb-1 ${earned ? "text-black" : "text-gray-600"}`}>{badge.nombre}</h3>
+                      {earned ? (
+                        <span className="text-xs text-yellow-700 font-medium">Completado</span>
+                      ) : (
+                        <div className="mt-2">
+                          <div className="w-full h-1.5 bg-gray-200 rounded-full overflow-hidden">
+                            <div className="h-full bg-black rounded-full transition-all" style={{ width: `${progress}%` }} />
+                          </div>
+                          <span className="text-xs text-muted-foreground mt-1 block">{getProgressText(badge)}</span>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          </div>
+        ))}
 
-        {/* Badge detail dialog */}
+        {badges.length === 0 && (
+          <Card className="p-12 text-center">
+            <Award className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
+            <p className="text-lg font-medium">No hay badges disponibles</p>
+          </Card>
+        )}
+
+        {/* Detail dialog */}
         <Dialog open={!!selectedBadge} onOpenChange={() => setSelectedBadge(null)}>
           <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <div className="flex justify-center mb-4">
-                <div
-                  className={`w-24 h-24 rounded-full flex items-center justify-center ${
-                    isSelectedEarned
-                      ? "bg-yellow-400 text-black"
-                      : "bg-gray-100 text-gray-400"
-                  }`}
-                >
+                <div className={`w-24 h-24 rounded-full flex items-center justify-center ${selEarned ? "bg-yellow-400 text-black" : "bg-gray-100 text-gray-400"}`}>
                   {selectedBadge?.icono_tipo === "custom" ? (
-                    <img src={selectedBadge?.icono} alt={selectedBadge?.nombre} className="w-12 h-12 object-contain" />
+                    <img src={selectedBadge?.icono} alt="" className="w-12 h-12 object-contain" />
                   ) : (
-                    <IconComponent className="w-12 h-12" strokeWidth={1.5} />
+                    (() => { const IC = Icons[selectedBadge?.icono] || Icons.Award; return <IC className="w-12 h-12" strokeWidth={1.5} />; })()
                   )}
                 </div>
               </div>
-              <DialogTitle className="text-center text-xl ">
-                {selectedBadge?.nombre}
-              </DialogTitle>
-              <DialogDescription className="text-center">
-                {selectedBadge?.descripcion}
-              </DialogDescription>
+              <DialogTitle className="text-center text-xl">{selectedBadge?.nombre}</DialogTitle>
+              <DialogDescription className="text-center">{selectedBadge?.descripcion}</DialogDescription>
             </DialogHeader>
-            
             <div className="space-y-4 mt-4">
-              {/* Requirement section */}
-              <Card className={isSelectedEarned ? "bg-yellow-50 border-yellow-200" : "bg-gray-50"}>
-                <CardContent className="p-4">
-                  <p className="text-sm text-muted-foreground mb-1 text-center">Requisitos del logro</p>
-                  <p className="font-medium text-center">{selectedBadge && getRequirementText(selectedBadge)}</p>
+              <Card className={selEarned ? "bg-yellow-50 border-yellow-200" : "bg-gray-50"}>
+                <CardContent className="p-4 text-center">
+                  <p className="text-sm text-muted-foreground mb-1">Requisito</p>
+                  <p className="font-medium">{selectedBadge && getReqText(selectedBadge)}</p>
+                  {selectedBadge && (
+                    <div className="flex justify-center gap-2 mt-2">
+                      {(() => { const d = DIFICULTAD_INFO[String(selectedBadge.dificultad)]; return d ? <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${d.color}`}>{d.label}</span> : null; })()}
+                      {selectedBadge.categoria_nombre && <span className="px-2 py-0.5 rounded-full text-xs bg-blue-50 text-blue-700">{selectedBadge.categoria_nombre}</span>}
+                    </div>
+                  )}
                 </CardContent>
               </Card>
-              
-              {/* Progress for non-earned badges */}
-              {selectedBadge && !isSelectedEarned && (
+              {selectedBadge && !selEarned && (
                 <div>
                   <p className="text-sm text-muted-foreground mb-2 text-center">Tu progreso</p>
                   <div className="w-full h-3 bg-gray-200 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-black rounded-full transition-all duration-500"
-                      style={{ width: `${getBadgeProgress(selectedBadge)}%` }}
-                    />
+                    <div className="h-full bg-black rounded-full transition-all duration-500" style={{ width: `${getBadgeProgress(selectedBadge)}%` }} />
                   </div>
-                  <p className="text-xs text-muted-foreground text-center mt-2">
-                    {Math.round(getBadgeProgress(selectedBadge))}% completado
-                  </p>
-                  {selectedBadge.requisito_tipo === "checkins" && (
-                    <p className="text-xs text-center mt-1 text-muted-foreground">
-                      {user?.total_checkins || 0} de {selectedBadge.requisito_valor} visitas
-                    </p>
-                  )}
+                  <p className="text-xs text-muted-foreground text-center mt-2">{getProgressText(selectedBadge)}</p>
                 </div>
               )}
-
-              {/* Earned date for completed badges */}
-              {isSelectedEarned && (
+              {selEarned && (
                 <Card className="bg-yellow-100 border-yellow-300">
                   <CardContent className="p-4 text-center">
                     <CheckCircle2 className="w-8 h-8 mx-auto mb-2 text-yellow-700" />
-                    <p className="text-sm text-yellow-700 mb-1">¡Logro completado!</p>
+                    <p className="text-sm text-yellow-700 mb-1">Logro completado!</p>
                     <p className="font-medium text-yellow-800">
-                      Obtenido el{" "}
-                      {new Date(
-                        userBadges.find((ub) => ub.badge_id === selectedBadge?.badge_id)?.earned_at
-                      ).toLocaleDateString("es-MX", {
-                        day: "numeric",
-                        month: "long",
-                        year: "numeric",
-                      })}
+                      Obtenido el {new Date(userBadges.find(ub => ub.badge_id === selectedBadge?.badge_id)?.earned_at).toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" })}
                     </p>
                   </CardContent>
                 </Card>

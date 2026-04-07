@@ -566,20 +566,30 @@ class LevelResponse(BaseModel):
 class BadgeCreate(BaseModel):
     nombre: str
     descripcion: str
-    icono: str  # Can be lucide icon name or custom URL/base64
-    icono_tipo: str = "lucide"  # "lucide" or "custom"
-    requisito_tipo: str  # "checkins", "nivel", "dias_consecutivos", "custom"
-    requisito_valor: int
+    condicion: str = ""
+    categoria_id: Optional[str] = None
+    familia_id: Optional[str] = None
+    icono: str
+    icono_tipo: str = "lucide"
+    requisito_tipo: str  # "checkins", "racha", "individual", "progresivo", "acumulativo"
+    requisito_valor: int = 0
+    dificultad: str = "1"  # "1"=Facil, "2"=Medio, "3"=Dificil, "4"=Elite
+    orden_familia: int = 0
     activo: bool = True
 
 class BadgeResponse(BaseModel):
     badge_id: str
     nombre: str
     descripcion: str
+    condicion: str = ""
+    categoria_id: Optional[str] = None
+    familia_id: Optional[str] = None
     icono: str
     icono_tipo: str = "lucide"
     requisito_tipo: str
-    requisito_valor: int
+    requisito_valor: int = 0
+    dificultad: str = "1"
+    orden_familia: int = 0
     activo: bool
     created_at: str
 
@@ -920,8 +930,68 @@ async def process_checkin_level_update(user: dict, new_checkins_periodo: int) ->
         return levels[-1]
     return {"level_id": "default", "nombre": "Bronce", "color_bg": "linear-gradient(135deg, #E6DACE 0%, #D4C5B5 100%)", "color_text": "#5C4D3C", "color_border": "#C7B299", "orden": 1}
 
+async def calculate_user_streak(user_id: str) -> int:
+    """Calculate consecutive daily check-in streak for a user"""
+    checkins = await db.checkins.find(
+        {"user_id": user_id},
+        {"_id": 0, "created_at": 1}
+    ).sort("created_at", -1).to_list(1000)
+    
+    if not checkins:
+        return 0
+    
+    checkin_dates = set()
+    for c in checkins:
+        try:
+            dt = datetime.fromisoformat(c["created_at"].replace('Z', '+00:00'))
+            checkin_dates.add(dt.date())
+        except Exception:
+            pass
+    
+    today = datetime.now(timezone.utc).date()
+    current_date = today
+    if current_date not in checkin_dates:
+        current_date = today - timedelta(days=1)
+        if current_date not in checkin_dates:
+            return 0
+    
+    streak = 0
+    while current_date in checkin_dates:
+        streak += 1
+        current_date -= timedelta(days=1)
+    
+    return streak
+
+
+async def check_category_daily_limit(user_id: str, categoria_id: str) -> bool:
+    """Check if user already had a badge validated in this category today"""
+    if not categoria_id:
+        return False
+    today_start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    today_end = today_start + timedelta(days=1)
+    existing = await db.badge_validations.find_one({
+        "user_id": user_id,
+        "categoria_id": categoria_id,
+        "validated_at": {"$gte": today_start.isoformat(), "$lt": today_end.isoformat()}
+    })
+    return existing is not None
+
+
+async def record_badge_validation(user_id: str, badge_id: str, categoria_id: str, validated_by: str):
+    """Record a badge validation for daily category tracking"""
+    doc = {
+        "validation_id": f"bv_{uuid.uuid4().hex[:12]}",
+        "user_id": user_id,
+        "badge_id": badge_id,
+        "categoria_id": categoria_id,
+        "validated_at": datetime.now(timezone.utc).isoformat(),
+        "validated_by": validated_by
+    }
+    await db.badge_validations.insert_one(doc)
+
+
 async def check_and_award_badges(user_id: str):
-    """Check if user qualifies for any new badges"""
+    """Check if user qualifies for any new badges (auto-awarded types: checkins, racha)"""
     user = await db.users.find_one({"user_id": user_id}, {"_id": 0})
     if not user:
         return
@@ -930,15 +1000,22 @@ async def check_and_award_badges(user_id: str):
     earned_badges = await db.user_badges.find({"user_id": user_id}, {"_id": 0}).to_list(100)
     earned_badge_ids = [b["badge_id"] for b in earned_badges]
     
+    streak = None  # lazy compute
+    
     for badge in active_badges:
         if badge["badge_id"] in earned_badge_ids:
             continue
         
         qualified = False
-        if badge["requisito_tipo"] == "checkins" and user.get("total_checkins", 0) >= badge["requisito_valor"]:
+        if badge["requisito_tipo"] == "checkins" and user.get("total_checkins", 0) >= badge.get("requisito_valor", 0):
             qualified = True
-        elif badge["requisito_tipo"] == "nivel" and user.get("nivel_actual", 1) >= badge["requisito_valor"]:
+        elif badge["requisito_tipo"] == "nivel" and user.get("nivel_actual", 1) >= badge.get("requisito_valor", 0):
             qualified = True
+        elif badge["requisito_tipo"] == "racha":
+            if streak is None:
+                streak = await calculate_user_streak(user_id)
+            if streak >= badge.get("requisito_valor", 0):
+                qualified = True
         
         if qualified:
             user_badge = {
@@ -1801,13 +1878,99 @@ async def delete_level(level_id: str, request: Request):
 
 # ==================== BADGES ROUTES ====================
 
-@badges_router.get("/", response_model=List[BadgeResponse])
+# --- Categories & Families ---
+
+@badges_router.get("/categories")
+async def get_badge_categories():
+    cats = await db.badge_categories.find({}, {"_id": 0}).to_list(100)
+    return cats
+
+@badges_router.post("/categories")
+async def create_badge_category(data: dict, request: Request):
+    await require_superadmin(request)
+    name = data.get("nombre", "").strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="Nombre requerido")
+    existing = await db.badge_categories.find_one({"nombre": name}, {"_id": 0})
+    if existing:
+        raise HTTPException(status_code=400, detail="Categoría ya existe")
+    cat = {"category_id": f"cat_{uuid.uuid4().hex[:8]}", "nombre": name, "created_at": datetime.now(timezone.utc).isoformat()}
+    await db.badge_categories.insert_one(cat)
+    if "_id" in cat: del cat["_id"]
+    return cat
+
+@badges_router.put("/categories/{category_id}")
+async def update_badge_category(category_id: str, data: dict, request: Request):
+    await require_superadmin(request)
+    name = data.get("nombre", "").strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="Nombre requerido")
+    result = await db.badge_categories.update_one({"category_id": category_id}, {"$set": {"nombre": name}})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Categoría no encontrada")
+    return {"message": "Categoría actualizada"}
+
+@badges_router.delete("/categories/{category_id}")
+async def delete_badge_category(category_id: str, request: Request):
+    await require_superadmin(request)
+    await db.badge_categories.delete_one({"category_id": category_id})
+    await db.badges.update_many({"categoria_id": category_id}, {"$set": {"categoria_id": None}})
+    return {"message": "Categoría eliminada"}
+
+@badges_router.get("/families")
+async def get_badge_families():
+    fams = await db.badge_families.find({}, {"_id": 0}).to_list(100)
+    return fams
+
+@badges_router.post("/families")
+async def create_badge_family(data: dict, request: Request):
+    await require_superadmin(request)
+    name = data.get("nombre", "").strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="Nombre requerido")
+    existing = await db.badge_families.find_one({"nombre": name}, {"_id": 0})
+    if existing:
+        raise HTTPException(status_code=400, detail="Familia ya existe")
+    fam = {"family_id": f"fam_{uuid.uuid4().hex[:8]}", "nombre": name, "created_at": datetime.now(timezone.utc).isoformat()}
+    await db.badge_families.insert_one(fam)
+    if "_id" in fam: del fam["_id"]
+    return fam
+
+@badges_router.put("/families/{family_id}")
+async def update_badge_family(family_id: str, data: dict, request: Request):
+    await require_superadmin(request)
+    name = data.get("nombre", "").strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="Nombre requerido")
+    result = await db.badge_families.update_one({"family_id": family_id}, {"$set": {"nombre": name}})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Familia no encontrada")
+    return {"message": "Familia actualizada"}
+
+@badges_router.delete("/families/{family_id}")
+async def delete_badge_family(family_id: str, request: Request):
+    await require_superadmin(request)
+    await db.badge_families.delete_one({"family_id": family_id})
+    await db.badges.update_many({"familia_id": family_id}, {"$set": {"familia_id": None}})
+    return {"message": "Familia eliminada"}
+
+# --- Badge CRUD ---
+
+@badges_router.get("/")
 async def get_badges():
     badges = await db.badges.find({}, {"_id": 0}).to_list(100)
-    # Add default icono_tipo if not present
+    # Enrich with category/family names
+    categories = {c["category_id"]: c["nombre"] for c in await db.badge_categories.find({}, {"_id": 0}).to_list(100)}
+    families = {f["family_id"]: f["nombre"] for f in await db.badge_families.find({}, {"_id": 0}).to_list(100)}
     for badge in badges:
         if "icono_tipo" not in badge:
             badge["icono_tipo"] = "lucide"
+        if "dificultad" not in badge:
+            badge["dificultad"] = "1"
+        if "condicion" not in badge:
+            badge["condicion"] = ""
+        badge["categoria_nombre"] = categories.get(badge.get("categoria_id"), "")
+        badge["familia_nombre"] = families.get(badge.get("familia_id"), "")
     return badges
 
 @badges_router.post("/", response_model=BadgeResponse)
@@ -2024,6 +2187,113 @@ async def add_badge_progress(data: dict, request: Request):
         "current_progress": new_progress,
         "required": badge.get("requisito_valor", 1),
         "badge_earned": badge_earned
+    }
+
+
+@badges_router.post("/validate")
+async def validate_badge_unified(data: dict, request: Request):
+    """
+    Unified badge validation endpoint for manual types: individual, progresivo, acumulativo.
+    Enforces max 1 validation per category per day per student.
+    """
+    admin = await require_admin(request)
+
+    user_id = data.get("user_id")
+    badge_id = data.get("badge_id")
+    amount = data.get("amount", 1)
+
+    if not user_id or not badge_id:
+        raise HTTPException(status_code=400, detail="user_id y badge_id requeridos")
+
+    badge = await db.badges.find_one({"badge_id": badge_id}, {"_id": 0})
+    if not badge:
+        raise HTTPException(status_code=404, detail="Badge no encontrado")
+
+    requisito_tipo = badge.get("requisito_tipo", "")
+    if requisito_tipo not in ("individual", "progresivo", "acumulativo"):
+        raise HTTPException(status_code=400, detail=f"Tipo '{requisito_tipo}' no soporta validación manual")
+
+    # Check if already earned
+    existing = await db.user_badges.find_one({"user_id": user_id, "badge_id": badge_id}, {"_id": 0})
+    if existing:
+        raise HTTPException(status_code=400, detail="El alumno ya tiene este badge")
+
+    # Check category daily limit
+    categoria_id = badge.get("categoria_id")
+    if categoria_id:
+        if await check_category_daily_limit(user_id, categoria_id):
+            raise HTTPException(
+                status_code=400,
+                detail="Ya se validó un reto de esta categoría hoy. Intenta mañana."
+            )
+
+    now_iso = datetime.now(timezone.utc).isoformat()
+
+    if requisito_tipo == "individual":
+        # Direct award
+        user_badge = {
+            "user_badge_id": f"ub_{uuid.uuid4().hex[:12]}",
+            "user_id": user_id,
+            "badge_id": badge_id,
+            "earned_at": now_iso,
+            "validated_by": admin["user_id"]
+        }
+        await db.user_badges.insert_one(user_badge)
+        if categoria_id:
+            await record_badge_validation(user_id, badge_id, categoria_id, admin["user_id"])
+
+        await db.notifications.insert_one({
+            "notification_id": f"notif_{uuid.uuid4().hex[:12]}",
+            "user_id": user_id, "tipo": "badge",
+            "mensaje": f"¡Has recibido el badge '{badge['nombre']}'!",
+            "leido": False, "created_at": now_iso
+        })
+        return {"badge_earned": True, "current_progress": 1, "required": 1}
+
+    # For progresivo / acumulativo: increment progress
+    increment = 1 if requisito_tipo == "progresivo" else max(1, int(amount))
+
+    progress = await db.badge_progress.find_one({"user_id": user_id, "badge_id": badge_id}, {"_id": 0})
+    if progress:
+        new_progress = progress["current_progress"] + increment
+        await db.badge_progress.update_one(
+            {"user_id": user_id, "badge_id": badge_id},
+            {"$set": {"current_progress": new_progress, "updated_at": now_iso}}
+        )
+    else:
+        new_progress = increment
+        await db.badge_progress.insert_one({
+            "progress_id": f"prog_{uuid.uuid4().hex[:12]}",
+            "user_id": user_id, "badge_id": badge_id,
+            "current_progress": new_progress,
+            "created_at": now_iso, "updated_at": now_iso
+        })
+
+    # Record validation for category tracking
+    if categoria_id:
+        await record_badge_validation(user_id, badge_id, categoria_id, admin["user_id"])
+
+    badge_earned = False
+    required = badge.get("requisito_valor", 1)
+    if new_progress >= required:
+        user_badge = {
+            "user_badge_id": f"ub_{uuid.uuid4().hex[:12]}",
+            "user_id": user_id, "badge_id": badge_id,
+            "earned_at": now_iso, "validated_by": admin["user_id"]
+        }
+        await db.user_badges.insert_one(user_badge)
+        await db.notifications.insert_one({
+            "notification_id": f"notif_{uuid.uuid4().hex[:12]}",
+            "user_id": user_id, "tipo": "badge",
+            "mensaje": f"¡Has completado el badge '{badge['nombre']}'!",
+            "leido": False, "created_at": now_iso
+        })
+        badge_earned = True
+
+    return {
+        "badge_earned": badge_earned,
+        "current_progress": new_progress,
+        "required": required
     }
 
 # ==================== CONFIG ROUTES ====================
