@@ -128,7 +128,13 @@ export default function AdminBadgeValidation() {
         fetchData();
       } else {
         let msg = "Error al validar badge";
-        try { const d = await response.json(); msg = d.detail || msg; } catch {}
+        try {
+          const cloned = response.clone();
+          const d = await cloned.json();
+          msg = d.detail || msg;
+        } catch {
+          try { msg = await response.text(); } catch {}
+        }
         toast.error(msg);
       }
     } catch {

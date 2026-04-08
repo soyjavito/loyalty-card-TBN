@@ -2224,7 +2224,7 @@ async def validate_badge_unified(data: dict, request: Request):
         if await check_category_daily_limit(user_id, categoria_id):
             raise HTTPException(
                 status_code=400,
-                detail="Ya se validó un reto de esta categoría hoy. Intenta mañana."
+                detail="Solo 1 reto por categoria al dia. Intenta mañana."
             )
 
     now_iso = datetime.now(timezone.utc).isoformat()
