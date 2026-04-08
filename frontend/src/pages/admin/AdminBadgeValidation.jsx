@@ -117,20 +117,29 @@ export default function AdminBadgeValidation() {
         body: JSON.stringify(body),
       });
 
-      const text = await response.text();
-      let data;
-      try { data = JSON.parse(text); } catch { data = null; }
+      let data = null;
+      try {
+        const text = await response.text();
+        data = JSON.parse(text);
+      } catch {
+        // body may already be consumed by interceptor
+      }
 
-      if (response.ok && data) {
-        if (data.badge_earned) {
+      if (response.ok) {
+        if (data?.badge_earned) {
           toast.success(`Badge "${selectedBadge.nombre}" completado y otorgado a ${selectedUser.nombre}!`);
-        } else {
+        } else if (data) {
           toast.success(`Validacion registrada. Progreso: ${data.current_progress}/${data.required}`);
+        } else {
+          toast.success("Validacion registrada");
         }
         setShowValidateDialog(false);
         fetchData();
       } else {
-        toast.error(data?.detail || "Error al validar badge");
+        const msg = data?.detail || (response.status === 400 && selectedBadge.categoria_id
+          ? "Solo 1 reto por categoria al dia. Intenta mañana."
+          : "Error al validar badge");
+        toast.error(msg);
       }
     } catch {
       toast.error("Error de conexion");
