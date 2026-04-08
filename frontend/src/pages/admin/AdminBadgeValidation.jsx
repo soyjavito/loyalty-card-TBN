@@ -117,8 +117,11 @@ export default function AdminBadgeValidation() {
         body: JSON.stringify(body),
       });
 
-      if (response.ok) {
-        const data = await response.json();
+      const text = await response.text();
+      let data;
+      try { data = JSON.parse(text); } catch { data = null; }
+
+      if (response.ok && data) {
         if (data.badge_earned) {
           toast.success(`Badge "${selectedBadge.nombre}" completado y otorgado a ${selectedUser.nombre}!`);
         } else {
@@ -127,15 +130,7 @@ export default function AdminBadgeValidation() {
         setShowValidateDialog(false);
         fetchData();
       } else {
-        let msg = "Error al validar badge";
-        try {
-          const cloned = response.clone();
-          const d = await cloned.json();
-          msg = d.detail || msg;
-        } catch {
-          try { msg = await response.text(); } catch {}
-        }
-        toast.error(msg);
+        toast.error(data?.detail || "Error al validar badge");
       }
     } catch {
       toast.error("Error de conexion");
