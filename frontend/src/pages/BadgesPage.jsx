@@ -226,17 +226,13 @@ export default function BadgesPage() {
                 const progress = getBadgeProgress(badge);
                 const dif = DIFICULTAD_INFO[String(badge.dificultad)] || DIFICULTAD_INFO["1"];
                 return (
-                  <Card
+                  <div
                     key={badge.badge_id}
-                    className="cursor-pointer transition-all hover:shadow-lg overflow-hidden"
-                    style={{
-                      background: earned ? dif.earnedCardBg : "#ffffff",
-                      borderColor: earned ? dif.cardBorder : "#e5e7eb",
-                    }}
+                    className="cursor-pointer transition-all hover:opacity-80 overflow-hidden"
                     onClick={() => setSelectedBadge(badge)}
                     data-testid={`badge-card-${badge.badge_id}`}
                   >
-                    <CardContent className="p-2.5 sm:p-4 text-center">
+                    <div className="p-1.5 sm:p-3 text-center">
                       <div
                         className="w-11 h-11 sm:w-16 sm:h-16 rounded-full mx-auto mb-2 sm:mb-3 flex items-center justify-center"
                         style={{
@@ -257,8 +253,8 @@ export default function BadgesPage() {
                           <span className="text-[10px] sm:text-xs mt-1 block text-gray-400 truncate">{getProgressText(badge)}</span>
                         </div>
                       )}
-                    </CardContent>
-                  </Card>
+                    </div>
+                  </div>
                 );
               })}
             </div>
