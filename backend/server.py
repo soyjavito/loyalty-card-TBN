@@ -1038,6 +1038,40 @@ async def check_and_award_badges(user_id: str):
             }
             await db.notifications.insert_one(notification)
 
+    # Retroactive cascade: if user earned a progresivo badge, auto-award lower-difficulty siblings
+    earned_badges = await db.user_badges.find({"user_id": user_id}, {"_id": 0}).to_list(1000)
+    earned_badge_ids = set(b["badge_id"] for b in earned_badges)
+    
+    for earned_ub in earned_badges:
+        eb = await db.badges.find_one({"badge_id": earned_ub["badge_id"], "activo": True}, {"_id": 0})
+        if not eb or eb.get("requisito_tipo") != "progresivo" or not eb.get("familia_id"):
+            continue
+        eb_dif = int(eb.get("dificultad", "1"))
+        if eb_dif <= 1:
+            continue
+        siblings = await db.badges.find(
+            {"familia_id": eb["familia_id"], "activo": True, "requisito_tipo": "progresivo"},
+            {"_id": 0}
+        ).to_list(100)
+        for sib in siblings:
+            if sib["badge_id"] in earned_badge_ids:
+                continue
+            if int(sib.get("dificultad", "1")) >= eb_dif:
+                continue
+            now_iso = datetime.now(timezone.utc).isoformat()
+            await db.user_badges.insert_one({
+                "user_badge_id": f"ub_{uuid.uuid4().hex[:12]}",
+                "user_id": user_id, "badge_id": sib["badge_id"],
+                "earned_at": now_iso, "validated_by": None
+            })
+            await db.notifications.insert_one({
+                "notification_id": f"notif_{uuid.uuid4().hex[:12]}",
+                "user_id": user_id, "tipo": "badge",
+                "mensaje": f"¡Badge '{sib['nombre']}' otorgado automaticamente!",
+                "leido": False, "created_at": now_iso
+            })
+            earned_badge_ids.add(sib["badge_id"])
+
 # ==================== AUTH ROUTES ====================
 
 @auth_router.post("/register")
