@@ -160,49 +160,21 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-white flex">
       {/* Left side - Branding */}
-      <div className="hidden lg:flex lg:w-1/2 bg-black text-white flex-col justify-between p-12">
-        <div>
-          <div className="flex items-center gap-3 mb-8">
-            <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center">
-              <Dumbbell className="w-6 h-6 text-black" />
-            </div>
-            <span className="text-2xl font-bold ">THE BALANCE NATION</span>
-          </div>
-          <h1 className="text-5xl font-bold  leading-tight mb-6">
-            Tu camino hacia<br />el bienestar
-          </h1>
-          <p className="text-lg text-gray-400 max-w-md">
-            Acumula visitas, sube de nivel y desbloquea logros exclusivos. Tu tarjeta de fidelización digital te acompaña en cada paso.
-          </p>
-        </div>
-        
-        <div className="space-y-6">
-          <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-[#E6DACE] to-[#D4C5B5] flex items-center justify-center">
-              <span className="text-[#5C4D3C] text-xs font-bold">BRONCE</span>
-            </div>
-            <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-[#F5F5F7] to-[#E2E2E5] flex items-center justify-center">
-              <span className="text-[#4A4A4F] text-xs font-bold">PLATA</span>
-            </div>
-            <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-[#FDFBF7] to-[#F2E8C9] flex items-center justify-center">
-              <span className="text-[#85754E] text-xs font-bold">ORO</span>
-            </div>
-          </div>
-          <p className="text-sm text-gray-500">
-            Tres niveles de membresía con beneficios exclusivos
-          </p>
-        </div>
+      <div className="hidden lg:flex lg:w-1/2 bg-black text-white flex-col justify-center items-center p-12">
+        <h1 className="text-5xl font-bold leading-tight mb-6 text-center">
+          Tu camino hacia<br />el bienestar
+        </h1>
+        <p className="text-lg text-gray-400 max-w-md text-center">
+          Acumula visitas, sube de nivel y desbloquea logros exclusivos. Tu tarjeta de fidelización digital te acompaña en cada paso.
+        </p>
       </div>
 
       {/* Right side - Forms */}
       <div className="w-full lg:w-1/2 flex items-center justify-center p-8">
         <div className="w-full max-w-md">
-          {/* Mobile logo */}
-          <div className="lg:hidden flex items-center gap-3 mb-8 justify-center">
-            <div className="w-10 h-10 bg-black rounded-full flex items-center justify-center">
-              <Dumbbell className="w-5 h-5 text-white" />
-            </div>
-            <span className="text-xl font-bold ">THE BALANCE NATION</span>
+          {/* Logo */}
+          <div className="flex justify-center mb-8">
+            <img src="/tbn_icon_original.png" alt="The Balance Nation" className="h-20 object-contain" />
           </div>
 
           <Tabs defaultValue="login" className="w-full">
