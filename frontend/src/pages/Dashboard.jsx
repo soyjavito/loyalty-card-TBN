@@ -514,13 +514,13 @@ const AlumnoDashboard = ({ user, levels, badges, userBadges, checkins, config })
         </div>
       </div>
 
-      {/* Badges section - Show last 6 completed badges */}
+      {/* Badges section - Last 8 completed badges as table */}
       {userBadges.length > 0 && (
         <div className="mt-12">
           <div className="flex justify-between items-center mb-6">
             <div>
-              <h2 className="text-2xl font-bold">Últimos Logros</h2>
-              <p className="text-muted-foreground">Tus badges más recientes</p>
+              <h2 className="text-2xl font-bold">Ultimos Logros</h2>
+              <p className="text-muted-foreground">Tus badges mas recientes</p>
             </div>
             <Button
               variant="outline"
@@ -533,44 +533,58 @@ const AlumnoDashboard = ({ user, levels, badges, userBadges, checkins, config })
             </Button>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-            {userBadges
-              .sort((a, b) => new Date(b.earned_at) - new Date(a.earned_at))
-              .slice(0, 6)
-              .map((userBadge) => {
-                const badge = badges.find((b) => b.badge_id === userBadge.badge_id);
-                if (!badge) return null;
-                const BadgeIcon = Icons[badge.icono] || Icons.Award;
-                const isCustomIcon = badge.icono_tipo === "custom";
-                return (
-                  <Card
-                    key={badge.badge_id}
-                    className="bg-yellow-100 border-yellow-300 hover:bg-yellow-200 cursor-pointer transition-all"
-                    onClick={() => navigate("/badges")}
-                    data-testid={`badge-card-${badge.badge_id}`}
-                  >
-                    <CardContent className="p-4 text-center">
-                      <div className="w-14 h-14 rounded-full mx-auto mb-3 flex items-center justify-center bg-yellow-400 text-black">
-                        {isCustomIcon ? (
-                          <img src={badge.icono} alt={badge.nombre} className="w-7 h-7 object-contain" />
-                        ) : (
-                          <BadgeIcon className="w-7 h-7" />
-                        )}
-                      </div>
-                      <h3 className="font-semibold text-sm mb-1 text-black">
-                        {badge.nombre}
-                      </h3>
-                      <span className="text-xs text-yellow-700 font-medium">
-                        ✓ {new Date(userBadge.earned_at).toLocaleDateString("es-MX", {
-                          day: "numeric",
-                          month: "short",
-                        })}
-                      </span>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-          </div>
+          <Card>
+            <CardContent className="p-0">
+              <table className="w-full">
+                <tbody>
+                  {userBadges
+                    .sort((a, b) => new Date(b.earned_at) - new Date(a.earned_at))
+                    .slice(0, 8)
+                    .map((userBadge) => {
+                      const badge = badges.find((b) => b.badge_id === userBadge.badge_id);
+                      if (!badge) return null;
+                      const BadgeIcon = Icons[badge.icono] || Icons.Award;
+                      const isCustomIcon = badge.icono_tipo === "custom";
+                      const difColors = { "1": "#22c55e", "2": "#eab308", "3": "#f97316", "4": "#ef4444" };
+                      const iconColor = difColors[String(badge.dificultad)] || difColors["1"];
+                      return (
+                        <tr
+                          key={userBadge.user_badge_id || badge.badge_id}
+                          className="border-b last:border-0 hover:bg-muted/30 cursor-pointer transition-colors"
+                          onClick={() => navigate("/badges")}
+                          data-testid={`logro-row-${badge.badge_id}`}
+                        >
+                          <td className="px-4 py-3 w-14">
+                            <div
+                              className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+                              style={{ background: iconColor, color: "#fff" }}
+                            >
+                              {isCustomIcon ? (
+                                <img src={badge.icono} alt={badge.nombre} className="w-5 h-5 object-contain" />
+                              ) : (
+                                <BadgeIcon className="w-5 h-5" />
+                              )}
+                            </div>
+                          </td>
+                          <td className="py-3 pr-4">
+                            <p className="font-medium text-sm">{badge.nombre}</p>
+                          </td>
+                          <td className="py-3 pr-4 text-right">
+                            <span className="text-xs text-muted-foreground whitespace-nowrap">
+                              {new Date(userBadge.earned_at).toLocaleDateString("es-MX", {
+                                day: "numeric",
+                                month: "short",
+                                year: "numeric",
+                              })}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                </tbody>
+              </table>
+            </CardContent>
+          </Card>
         </div>
       )}
 
