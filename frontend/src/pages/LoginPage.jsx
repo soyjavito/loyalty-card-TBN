@@ -174,7 +174,7 @@ export default function LoginPage() {
         <div className="w-full max-w-md">
           {/* Logo */}
           <div className="flex justify-center mb-8">
-            <img src="/tbn_icon_original.png" alt="The Balance Nation" className="h-20 object-contain" />
+            <img src="/tbn_logo_negro.png" alt="The Balance Nation" className="h-20 object-contain" />
           </div>
 
           <Tabs defaultValue="login" className="w-full">
