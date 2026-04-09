@@ -394,65 +394,19 @@ const AlumnoDashboard = ({ user, levels, badges, userBadges, checkins, config })
 
         {/* Right column - Stats and progress */}
         <div className="lg:col-span-7 space-y-6">
-          {/* Stats cards */}
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            <Card className="hover-lift">
-              <CardContent className="p-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-black/5 flex items-center justify-center">
-                    <CalendarDays className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground uppercase tracking-wider">Visitas del Período</p>
-                    <p className="text-2xl font-bold">{user?.cycle_info?.checkins_periodo ?? user?.checkins_periodo ?? 0}</p>
-                    <p className="text-xs text-muted-foreground font-garet">Total histórico: {user?.total_checkins || 0}</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="hover-lift">
-              <CardContent className="p-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-black/5 flex items-center justify-center">
-                    <TrendingUp className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground uppercase tracking-wider">Nivel</p>
-                    <p className="text-2xl font-bold">{currentLevel?.nombre || "Bronce"}</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="hover-lift col-span-2 md:col-span-1">
-              <CardContent className="p-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-black/5 flex items-center justify-center">
-                    <Award className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground uppercase tracking-wider">Logros</p>
-                    <p className="text-2xl font-bold">{userBadges.length}</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Progress to next level */}
+          {/* Progress to next level - moved up */}
           {nextLevel && (
             <Card>
-              <CardContent className="p-6">
-                <div className="flex justify-between items-center mb-4">
+              <CardContent className="p-5">
+                <div className="flex justify-between items-center mb-3">
                   <div>
-                    <h3 className="font-semibold">Progreso al siguiente nivel</h3>
-                    <p className="text-sm text-muted-foreground font-garet">
+                    <h3 className="font-semibold text-sm">Progreso al siguiente nivel</h3>
+                    <p className="text-xs text-muted-foreground font-garet">
                       {nextLevel.min_checkins - (user?.cycle_info?.checkins_periodo ?? user?.checkins_periodo ?? 0)} visitas más para {nextLevel.nombre}
                     </p>
                   </div>
                   <div
-                    className="w-12 h-12 rounded-xl flex items-center justify-center text-xs font-bold"
+                    className="w-10 h-10 rounded-lg flex items-center justify-center text-xs font-bold"
                     style={{
                       background: nextLevel.color_bg,
                       color: nextLevel.color_text,
@@ -462,26 +416,61 @@ const AlumnoDashboard = ({ user, levels, badges, userBadges, checkins, config })
                     {nextLevel.nombre.slice(0, 2).toUpperCase()}
                   </div>
                 </div>
-                <div className="w-full h-3 bg-muted rounded-full overflow-hidden">
+                <div className="w-full h-2.5 bg-muted rounded-full overflow-hidden">
                   <div
                     className="h-full bg-black rounded-full transition-all duration-500"
                     style={{ width: `${getProgressToNextLevel()}%` }}
                   />
                 </div>
-                <div className="flex justify-between mt-2 text-xs text-muted-foreground">
-                  <span>{user?.cycle_info?.checkins_periodo ?? user?.checkins_periodo ?? 0} visitas del período</span>
+                <div className="flex justify-between mt-1.5 text-xs text-muted-foreground">
+                  <span>{user?.cycle_info?.checkins_periodo ?? user?.checkins_periodo ?? 0} visitas</span>
                   <span>{nextLevel.min_checkins} visitas</span>
                 </div>
               </CardContent>
             </Card>
           )}
 
-          {/* Recent checkins */}
-          <Card>
+          {/* Stats cards - 2 columns only */}
+          <div className="grid grid-cols-2 gap-4">
+            <Card className="hover-lift">
+              <CardContent className="p-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-black/5 flex items-center justify-center shrink-0">
+                    <CalendarDays className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider whitespace-nowrap">Visitas del Periodo</p>
+                    <p className="text-2xl font-bold">{user?.cycle_info?.checkins_periodo ?? user?.checkins_periodo ?? 0}</p>
+                    <p className="text-xs text-muted-foreground font-garet whitespace-nowrap">Historico: {user?.total_checkins || 0}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="hover-lift cursor-pointer" onClick={() => navigate("/badges")} data-testid="logros-card">
+              <CardContent className="p-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-black/5 flex items-center justify-center shrink-0">
+                    <Award className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider">Logros</p>
+                    <p className="text-2xl font-bold">{userBadges.length}</p>
+                    <p className="text-xs text-muted-foreground font-garet flex items-center gap-1">Ver todos <ArrowRight className="w-3 h-3" /></p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Recent checkins - max 3, clickable */}
+          <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate("/mis-visitas")} data-testid="recent-checkins-card">
             <CardHeader className="pb-3">
               <div className="flex justify-between items-center">
                 <CardTitle className="text-lg">Visitas Recientes</CardTitle>
-                <Clock className="w-4 h-4 text-muted-foreground" />
+                <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                  Ver historial <ArrowRight className="w-3 h-3" />
+                </div>
               </div>
             </CardHeader>
             <CardContent>
@@ -491,7 +480,7 @@ const AlumnoDashboard = ({ user, levels, badges, userBadges, checkins, config })
                 </p>
               ) : (
                 <div className="space-y-3">
-                  {checkins.slice(0, 5).map((checkin) => (
+                  {checkins.slice(0, 3).map((checkin) => (
                     <div
                       key={checkin.checkin_id}
                       className="flex items-center justify-between py-2 border-b last:border-0"
