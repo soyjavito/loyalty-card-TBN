@@ -964,15 +964,21 @@ async def calculate_user_streak(user_id: str) -> int:
 
 
 async def check_category_daily_limit(user_id: str, categoria_id: str) -> bool:
-    """Check if user already had a badge validated in this category today"""
+    """Check if user already had a badge validated in this category today (Mexico City time)"""
     if not categoria_id:
         return False
-    today_start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
-    today_end = today_start + timedelta(days=1)
+    from zoneinfo import ZoneInfo
+    mexico_tz = ZoneInfo("America/Mexico_City")
+    now_mx = datetime.now(mexico_tz)
+    today_start_mx = now_mx.replace(hour=0, minute=0, second=0, microsecond=0)
+    today_end_mx = today_start_mx + timedelta(days=1)
+    # Convert to UTC for comparison with stored ISO strings
+    today_start_utc = today_start_mx.astimezone(timezone.utc).isoformat()
+    today_end_utc = today_end_mx.astimezone(timezone.utc).isoformat()
     existing = await db.badge_validations.find_one({
         "user_id": user_id,
         "categoria_id": categoria_id,
-        "validated_at": {"$gte": today_start.isoformat(), "$lt": today_end.isoformat()}
+        "validated_at": {"$gte": today_start_utc, "$lt": today_end_utc}
     })
     return existing is not None
 
