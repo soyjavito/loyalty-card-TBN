@@ -27,7 +27,8 @@ import {
   LayoutDashboard,
   QrCode,
   Menu,
-  BarChart3
+  BarChart3,
+  CalendarDays
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -127,6 +128,7 @@ export default function Navbar() {
   const alumnoNavItems = [
     { path: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { path: "/badges", label: "Mis Logros", icon: Award },
+    { path: "/mis-visitas", label: "Mis Visitas", icon: CalendarDays },
   ];
 
   const navItems = isAdmin ? adminNavItems : alumnoNavItems;
@@ -229,6 +231,19 @@ export default function Navbar() {
                 >
                   <Award className="w-4 h-4 mr-2" />
                   Mis Logros
+                </Button>
+              </Link>
+            )}
+            {!isAdmin && (
+              <Link to="/mis-visitas">
+                <Button
+                  variant={location.pathname === "/mis-visitas" ? "secondary" : "ghost"}
+                  size="sm"
+                  className="rounded-full"
+                  data-testid="nav-mis-visitas"
+                >
+                  <CalendarDays className="w-4 h-4 mr-2" />
+                  Mis Visitas
                 </Button>
               </Link>
             )}
