@@ -567,7 +567,18 @@ const AlumnoDashboard = ({ user, levels, badges, userBadges, checkins, config })
                             </div>
                           </td>
                           <td className="py-3 pr-4">
-                            <p className="font-medium text-sm">{badge.nombre}</p>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <p className="font-medium text-sm">{badge.nombre}</p>
+                              <span
+                                className="px-2 py-0.5 rounded-full text-[10px] font-medium"
+                                style={{
+                                  background: { "1": "#dcfce7", "2": "#fef9c3", "3": "#ffedd5", "4": "#fee2e2" }[String(badge.dificultad)] || "#dcfce7",
+                                  color: { "1": "#166534", "2": "#854d0e", "3": "#9a3412", "4": "#991b1b" }[String(badge.dificultad)] || "#166534",
+                                }}
+                              >
+                                {{ "1": "Facil", "2": "Medio", "3": "Dificil", "4": "Elite" }[String(badge.dificultad)] || "Facil"}
+                              </span>
+                            </div>
                           </td>
                           <td className="py-3 pr-4 text-right">
                             <span className="text-xs text-muted-foreground whitespace-nowrap">
