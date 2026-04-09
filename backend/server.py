@@ -2337,7 +2337,7 @@ async def validate_badge_unified(data: dict, request: Request):
             "family_earned": earned_any if earned_any else None
         }
 
-    # For progresivo (non-family): individual increment
+    # For progresivo: individual increment + family cascade on completion
     progress = await db.badge_progress.find_one({"user_id": user_id, "badge_id": badge_id}, {"_id": 0})
     if progress:
         new_progress = progress["current_progress"] + increment
@@ -2358,6 +2358,7 @@ async def validate_badge_unified(data: dict, request: Request):
         await record_badge_validation(user_id, badge_id, categoria_id, admin["user_id"])
 
     badge_earned = False
+    auto_earned = []
     required = badge.get("requisito_valor", 1)
     if new_progress >= required:
         await db.user_badges.insert_one({
@@ -2373,10 +2374,42 @@ async def validate_badge_unified(data: dict, request: Request):
         })
         badge_earned = True
 
+        # Cascade: auto-award lower-difficulty progresivo badges in same family
+        familia_id = badge.get("familia_id")
+        badge_dif = int(badge.get("dificultad", "1"))
+        if familia_id and badge_dif > 1:
+            siblings = await db.badges.find(
+                {"familia_id": familia_id, "activo": True, "requisito_tipo": "progresivo"},
+                {"_id": 0}
+            ).to_list(100)
+            for sib in siblings:
+                sib_dif = int(sib.get("dificultad", "1"))
+                if sib_dif >= badge_dif:
+                    continue  # skip same or higher difficulty
+                sib_id = sib["badge_id"]
+                already = await db.user_badges.find_one(
+                    {"user_id": user_id, "badge_id": sib_id}, {"_id": 0}
+                )
+                if already:
+                    continue
+                await db.user_badges.insert_one({
+                    "user_badge_id": f"ub_{uuid.uuid4().hex[:12]}",
+                    "user_id": user_id, "badge_id": sib_id,
+                    "earned_at": now_iso, "validated_by": admin["user_id"]
+                })
+                await db.notifications.insert_one({
+                    "notification_id": f"notif_{uuid.uuid4().hex[:12]}",
+                    "user_id": user_id, "tipo": "badge",
+                    "mensaje": f"¡Badge '{sib['nombre']}' otorgado automaticamente!",
+                    "leido": False, "created_at": now_iso
+                })
+                auto_earned.append(sib["nombre"])
+
     return {
         "badge_earned": badge_earned,
         "current_progress": new_progress,
-        "required": required
+        "required": required,
+        "auto_earned": auto_earned if auto_earned else None
     }
 
 # ==================== CONFIG ROUTES ====================
