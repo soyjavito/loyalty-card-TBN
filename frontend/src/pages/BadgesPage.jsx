@@ -12,10 +12,14 @@ import * as Icons from "lucide-react";
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 const DIFICULTAD_INFO = {
-  "1": { label: "Facil", color: "bg-green-100 text-green-800 border-green-200", accent: "bg-green-400", textClass: "text-green-800" },
-  "2": { label: "Medio", color: "bg-yellow-100 text-yellow-800 border-yellow-200", accent: "bg-yellow-400", textClass: "text-yellow-800" },
-  "3": { label: "Dificil", color: "bg-orange-100 text-orange-800 border-orange-200", accent: "bg-orange-400", textClass: "text-orange-800" },
-  "4": { label: "Elite", color: "bg-red-100 text-red-800 border-red-200", accent: "bg-red-500", textClass: "text-red-800" },
+  "1": { label: "Facil", color: "bg-green-100 text-green-800 border-green-200", accent: "bg-green-400", textClass: "text-green-800",
+    iconBg: "#22c55e", iconBgMuted: "#dcfce7", cardBg: "#f0fdf4", cardBorder: "#bbf7d0", earnedCardBg: "#dcfce7", textColor: "#166534", mutedText: "#4abe6a" },
+  "2": { label: "Medio", color: "bg-yellow-100 text-yellow-800 border-yellow-200", accent: "bg-yellow-400", textClass: "text-yellow-800",
+    iconBg: "#eab308", iconBgMuted: "#fef9c3", cardBg: "#fefce8", cardBorder: "#fde68a", earnedCardBg: "#fef08a", textColor: "#854d0e", mutedText: "#ca8a04" },
+  "3": { label: "Dificil", color: "bg-orange-100 text-orange-800 border-orange-200", accent: "bg-orange-400", textClass: "text-orange-800",
+    iconBg: "#f97316", iconBgMuted: "#ffedd5", cardBg: "#fff7ed", cardBorder: "#fed7aa", earnedCardBg: "#fed7aa", textColor: "#9a3412", mutedText: "#ea820a" },
+  "4": { label: "Elite", color: "bg-red-100 text-red-800 border-red-200", accent: "bg-red-500", textClass: "text-red-800",
+    iconBg: "#ef4444", iconBgMuted: "#fee2e2", cardBg: "#fef2f2", cardBorder: "#fecaca", earnedCardBg: "#fecaca", textColor: "#991b1b", mutedText: "#dc5656" },
 };
 
 const REQUISITO_TEXT = {
@@ -220,21 +224,37 @@ export default function BadgesPage() {
                 const BadgeIcon = Icons[badge.icono] || Icons.Award;
                 const isCustomIcon = badge.icono_tipo === "custom";
                 const progress = getBadgeProgress(badge);
+                const dif = DIFICULTAD_INFO[String(badge.dificultad)] || DIFICULTAD_INFO["1"];
                 return (
-                  <Card key={badge.badge_id} className={`cursor-pointer transition-all hover:shadow-lg ${earned ? "bg-yellow-100 border-yellow-300 hover:bg-yellow-200" : "bg-white border-gray-200 hover:bg-gray-50"}`} onClick={() => setSelectedBadge(badge)} data-testid={`badge-card-${badge.badge_id}`}>
+                  <Card
+                    key={badge.badge_id}
+                    className="cursor-pointer transition-all hover:shadow-lg overflow-hidden"
+                    style={{
+                      background: earned ? dif.earnedCardBg : dif.cardBg,
+                      borderColor: dif.cardBorder,
+                    }}
+                    onClick={() => setSelectedBadge(badge)}
+                    data-testid={`badge-card-${badge.badge_id}`}
+                  >
                     <CardContent className="p-4 text-center">
-                      <div className={`w-16 h-16 rounded-full mx-auto mb-3 flex items-center justify-center ${earned ? "bg-yellow-400 text-black" : "bg-gray-100 text-gray-400"}`}>
+                      <div
+                        className="w-16 h-16 rounded-full mx-auto mb-3 flex items-center justify-center"
+                        style={{
+                          background: earned ? dif.iconBg : dif.iconBgMuted,
+                          color: earned ? "#fff" : dif.mutedText,
+                        }}
+                      >
                         {isCustomIcon ? <img src={badge.icono} alt={badge.nombre} className="w-8 h-8 object-contain" /> : <BadgeIcon className="w-8 h-8" />}
                       </div>
-                      <h3 className={`font-semibold text-sm mb-1 ${earned ? "text-black" : "text-gray-600"}`}>{badge.nombre}</h3>
+                      <h3 className="font-semibold text-sm mb-1" style={{ color: earned ? dif.textColor : "#6b7280" }}>{badge.nombre}</h3>
                       {earned ? (
-                        <span className="text-xs text-yellow-700 font-medium">Completado</span>
+                        <span className="text-xs font-medium" style={{ color: dif.textColor }}>Completado</span>
                       ) : (
                         <div className="mt-2">
-                          <div className="w-full h-1.5 bg-gray-200 rounded-full overflow-hidden">
-                            <div className="h-full bg-black rounded-full transition-all" style={{ width: `${progress}%` }} />
+                          <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ background: dif.cardBorder }}>
+                            <div className="h-full rounded-full transition-all" style={{ width: `${progress}%`, background: dif.iconBg }} />
                           </div>
-                          <span className="text-xs text-muted-foreground mt-1 block">{getProgressText(badge)}</span>
+                          <span className="text-xs mt-1 block" style={{ color: dif.mutedText }}>{getProgressText(badge)}</span>
                         </div>
                       )}
                     </CardContent>
@@ -255,53 +275,66 @@ export default function BadgesPage() {
         {/* Detail dialog */}
         <Dialog open={!!selectedBadge} onOpenChange={() => setSelectedBadge(null)}>
           <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <div className="flex justify-center mb-4">
-                <div className={`w-24 h-24 rounded-full flex items-center justify-center ${selEarned ? "bg-yellow-400 text-black" : "bg-gray-100 text-gray-400"}`}>
-                  {selectedBadge?.icono_tipo === "custom" ? (
-                    <img src={selectedBadge?.icono} alt="" className="w-12 h-12 object-contain" />
-                  ) : (
-                    (() => { const IC = Icons[selectedBadge?.icono] || Icons.Award; return <IC className="w-12 h-12" strokeWidth={1.5} />; })()
-                  )}
-                </div>
-              </div>
-              <DialogTitle className="text-center text-xl">{selectedBadge?.nombre}</DialogTitle>
-              <DialogDescription className="text-center">{selectedBadge?.descripcion}</DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4 mt-4">
-              <Card className={selEarned ? "bg-yellow-50 border-yellow-200" : "bg-gray-50"}>
-                <CardContent className="p-4 text-center">
-                  <p className="text-sm text-muted-foreground mb-1">Requisito</p>
-                  <p className="font-medium">{selectedBadge && getReqText(selectedBadge)}</p>
-                  {selectedBadge && (
-                    <div className="flex justify-center gap-2 mt-2">
-                      {(() => { const d = DIFICULTAD_INFO[String(selectedBadge.dificultad)]; return d ? <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${d.color}`}>{d.label}</span> : null; })()}
-                      {selectedBadge.categoria_nombre && <span className="px-2 py-0.5 rounded-full text-xs bg-blue-50 text-blue-700">{selectedBadge.categoria_nombre}</span>}
+            {(() => {
+              const selDif = DIFICULTAD_INFO[String(selectedBadge?.dificultad)] || DIFICULTAD_INFO["1"];
+              return (
+                <>
+                  <DialogHeader>
+                    <div className="flex justify-center mb-4">
+                      <div
+                        className="w-24 h-24 rounded-full flex items-center justify-center"
+                        style={{
+                          background: selEarned ? selDif.iconBg : selDif.iconBgMuted,
+                          color: selEarned ? "#fff" : selDif.mutedText,
+                        }}
+                      >
+                        {selectedBadge?.icono_tipo === "custom" ? (
+                          <img src={selectedBadge?.icono} alt="" className="w-12 h-12 object-contain" />
+                        ) : (
+                          (() => { const IC = Icons[selectedBadge?.icono] || Icons.Award; return <IC className="w-12 h-12" strokeWidth={1.5} />; })()
+                        )}
+                      </div>
                     </div>
-                  )}
-                </CardContent>
-              </Card>
-              {selectedBadge && !selEarned && (
-                <div>
-                  <p className="text-sm text-muted-foreground mb-2 text-center">Tu progreso</p>
-                  <div className="w-full h-3 bg-gray-200 rounded-full overflow-hidden">
-                    <div className="h-full bg-black rounded-full transition-all duration-500" style={{ width: `${getBadgeProgress(selectedBadge)}%` }} />
+                    <DialogTitle className="text-center text-xl">{selectedBadge?.nombre}</DialogTitle>
+                    <DialogDescription className="text-center">{selectedBadge?.descripcion}</DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-4 mt-4">
+                    <Card style={{ background: selEarned ? selDif.earnedCardBg : selDif.cardBg, borderColor: selDif.cardBorder }}>
+                      <CardContent className="p-4 text-center">
+                        <p className="text-sm text-muted-foreground mb-1">Requisito</p>
+                        <p className="font-medium">{selectedBadge && getReqText(selectedBadge)}</p>
+                        {selectedBadge && (
+                          <div className="flex justify-center gap-2 mt-2">
+                            <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${selDif.color}`}>{selDif.label}</span>
+                            {selectedBadge.categoria_nombre && <span className="px-2 py-0.5 rounded-full text-xs bg-blue-50 text-blue-700">{selectedBadge.categoria_nombre}</span>}
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                    {selectedBadge && !selEarned && (
+                      <div>
+                        <p className="text-sm text-muted-foreground mb-2 text-center">Tu progreso</p>
+                        <div className="w-full h-3 rounded-full overflow-hidden" style={{ background: selDif.cardBorder }}>
+                          <div className="h-full rounded-full transition-all duration-500" style={{ width: `${getBadgeProgress(selectedBadge)}%`, background: selDif.iconBg }} />
+                        </div>
+                        <p className="text-xs text-muted-foreground text-center mt-2">{getProgressText(selectedBadge)}</p>
+                      </div>
+                    )}
+                    {selEarned && (
+                      <Card style={{ background: selDif.earnedCardBg, borderColor: selDif.cardBorder }}>
+                        <CardContent className="p-4 text-center">
+                          <CheckCircle2 className="w-8 h-8 mx-auto mb-2" style={{ color: selDif.iconBg }} />
+                          <p className="text-sm mb-1" style={{ color: selDif.textColor }}>Logro completado!</p>
+                          <p className="font-medium" style={{ color: selDif.textColor }}>
+                            Obtenido el {new Date(userBadges.find(ub => ub.badge_id === selectedBadge?.badge_id)?.earned_at).toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" })}
+                          </p>
+                        </CardContent>
+                      </Card>
+                    )}
                   </div>
-                  <p className="text-xs text-muted-foreground text-center mt-2">{getProgressText(selectedBadge)}</p>
-                </div>
-              )}
-              {selEarned && (
-                <Card className="bg-yellow-100 border-yellow-300">
-                  <CardContent className="p-4 text-center">
-                    <CheckCircle2 className="w-8 h-8 mx-auto mb-2 text-yellow-700" />
-                    <p className="text-sm text-yellow-700 mb-1">Logro completado!</p>
-                    <p className="font-medium text-yellow-800">
-                      Obtenido el {new Date(userBadges.find(ub => ub.badge_id === selectedBadge?.badge_id)?.earned_at).toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" })}
-                    </p>
-                  </CardContent>
-                </Card>
-              )}
-            </div>
+                </>
+              );
+            })()}
           </DialogContent>
         </Dialog>
       </main>
