@@ -1496,10 +1496,15 @@ async def get_users(request: Request, tipo: str = "alumnos", include_badges: boo
     if include_badges or tipo == "alumnos":
         levels = await db.levels.find({}, {"_id": 0}).to_list(100)
         level_map = {l["orden"]: l["nombre"] for l in levels}
+        # Get all active badge IDs for filtering
+        active_badge_ids = [b["badge_id"] for b in await db.badges.find({"activo": True}, {"_id": 0, "badge_id": 1}).to_list(1000)]
         
         for user in users:
-            # Add badge count
-            badge_count = await db.user_badges.count_documents({"user_id": user["user_id"]})
+            # Count only badges that still exist and are active
+            badge_count = await db.user_badges.count_documents({
+                "user_id": user["user_id"],
+                "badge_id": {"$in": active_badge_ids}
+            })
             user["badges_count"] = badge_count
             # Add level name
             user["nivel_nombre"] = level_map.get(user.get("nivel_actual", 1), "Sin nivel")
@@ -2045,6 +2050,10 @@ async def delete_badge(badge_id: str, request: Request):
     result = await db.badges.delete_one({"badge_id": badge_id})
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Badge no encontrado")
+    # Cleanup: remove orphaned user_badges, progress and validations
+    await db.user_badges.delete_many({"badge_id": badge_id})
+    await db.badge_progress.delete_many({"badge_id": badge_id})
+    await db.badge_validations.delete_many({"badge_id": badge_id})
     return {"message": "Badge eliminado"}
 
 @badges_router.get("/user/{user_id}")
