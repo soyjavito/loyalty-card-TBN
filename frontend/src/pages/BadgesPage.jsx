@@ -218,7 +218,7 @@ export default function BadgesPage() {
               <h2 className="text-lg font-bold">{group.label}</h2>
               <span className="text-sm text-muted-foreground">({group.badges.length})</span>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-4">
               {group.badges.map((badge) => {
                 const earned = isEarned(badge);
                 const BadgeIcon = Icons[badge.icono] || Icons.Award;
@@ -236,25 +236,25 @@ export default function BadgesPage() {
                     onClick={() => setSelectedBadge(badge)}
                     data-testid={`badge-card-${badge.badge_id}`}
                   >
-                    <CardContent className="p-4 text-center">
+                    <CardContent className="p-2.5 sm:p-4 text-center">
                       <div
-                        className="w-16 h-16 rounded-full mx-auto mb-3 flex items-center justify-center"
+                        className="w-11 h-11 sm:w-16 sm:h-16 rounded-full mx-auto mb-2 sm:mb-3 flex items-center justify-center"
                         style={{
                           background: earned ? dif.iconBg : "#f3f4f6",
                           color: earned ? "#fff" : "#9ca3af",
                         }}
                       >
-                        {isCustomIcon ? <img src={badge.icono} alt={badge.nombre} className={`w-8 h-8 object-contain ${earned ? "" : "opacity-40 grayscale"}`} /> : <BadgeIcon className="w-8 h-8" />}
+                        {isCustomIcon ? <img src={badge.icono} alt={badge.nombre} className={`w-5 h-5 sm:w-8 sm:h-8 object-contain ${earned ? "" : "opacity-40 grayscale"}`} /> : <BadgeIcon className="w-5 h-5 sm:w-8 sm:h-8" />}
                       </div>
-                      <h3 className="font-semibold text-sm mb-1" style={{ color: earned ? dif.textColor : "#9ca3af" }}>{badge.nombre}</h3>
+                      <h3 className="font-semibold text-xs sm:text-sm mb-1 truncate" style={{ color: earned ? dif.textColor : "#9ca3af" }}>{badge.nombre}</h3>
                       {earned ? (
-                        <span className="text-xs font-medium" style={{ color: dif.textColor }}>Completado</span>
+                        <span className="text-[10px] sm:text-xs font-medium" style={{ color: dif.textColor }}>Completado</span>
                       ) : (
-                        <div className="mt-2">
-                          <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ background: "#e5e7eb" }}>
+                        <div className="mt-1.5 sm:mt-2">
+                          <div className="w-full h-1 sm:h-1.5 rounded-full overflow-hidden" style={{ background: "#e5e7eb" }}>
                             <div className="h-full rounded-full transition-all" style={{ width: `${progress}%`, background: dif.iconBg }} />
                           </div>
-                          <span className="text-xs mt-1 block text-gray-400">{getProgressText(badge)}</span>
+                          <span className="text-[10px] sm:text-xs mt-1 block text-gray-400 truncate">{getProgressText(badge)}</span>
                         </div>
                       )}
                     </CardContent>
