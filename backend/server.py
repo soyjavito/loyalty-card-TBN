@@ -2264,7 +2264,7 @@ async def validate_badge_unified(data: dict, request: Request):
     # For progresivo / acumulativo: increment progress
     increment = 1 if requisito_tipo == "progresivo" else max(1, int(amount))
 
-    # For acumulativo: also increment progress for sibling badges in the same family
+    # For acumulativo with family: shared progress across all family badges
     familia_id = badge.get("familia_id")
     badges_to_update = [badge]
     if requisito_tipo == "acumulativo" and familia_id:
@@ -2274,62 +2274,109 @@ async def validate_badge_unified(data: dict, request: Request):
         ).to_list(100)
         badges_to_update = siblings
 
-    earned_any = []
-    primary_new_progress = 0
-
-    for target_badge in badges_to_update:
-        target_id = target_badge["badge_id"]
-        # Skip if already earned
-        already_earned = await db.user_badges.find_one({"user_id": user_id, "badge_id": target_id}, {"_id": 0})
-        if already_earned:
-            continue
-
-        prog = await db.badge_progress.find_one({"user_id": user_id, "badge_id": target_id}, {"_id": 0})
-        if prog:
-            np = prog["current_progress"] + increment
-            await db.badge_progress.update_one(
-                {"user_id": user_id, "badge_id": target_id},
-                {"$set": {"current_progress": np, "updated_at": now_iso}}
+        # Find the max progress across all family badges to keep them in sync
+        max_progress = 0
+        for sib in siblings:
+            prog = await db.badge_progress.find_one(
+                {"user_id": user_id, "badge_id": sib["badge_id"]}, {"_id": 0}
             )
-        else:
-            np = increment
-            await db.badge_progress.insert_one({
-                "progress_id": f"prog_{uuid.uuid4().hex[:12]}",
-                "user_id": user_id, "badge_id": target_id,
-                "current_progress": np, "created_at": now_iso, "updated_at": now_iso
-            })
+            if prog and prog["current_progress"] > max_progress:
+                max_progress = prog["current_progress"]
+        shared_new_progress = max_progress + increment
 
-        if target_id == badge_id:
-            primary_new_progress = np
+        # Set ALL family badges to the same shared progress
+        earned_any = []
+        for target_badge in badges_to_update:
+            target_id = target_badge["badge_id"]
+            already_earned = await db.user_badges.find_one(
+                {"user_id": user_id, "badge_id": target_id}, {"_id": 0}
+            )
 
-        req_val = target_badge.get("requisito_valor", 1)
-        if np >= req_val:
-            ub_doc = {
-                "user_badge_id": f"ub_{uuid.uuid4().hex[:12]}",
-                "user_id": user_id, "badge_id": target_id,
-                "earned_at": now_iso, "validated_by": admin["user_id"]
-            }
-            await db.user_badges.insert_one(ub_doc)
-            await db.notifications.insert_one({
-                "notification_id": f"notif_{uuid.uuid4().hex[:12]}",
-                "user_id": user_id, "tipo": "badge",
-                "mensaje": f"¡Has completado el badge '{target_badge['nombre']}'!",
-                "leido": False, "created_at": now_iso
-            })
-            earned_any.append(target_badge["nombre"])
+            # Update/create progress for ALL (even already earned, to keep counter in sync)
+            existing_prog = await db.badge_progress.find_one(
+                {"user_id": user_id, "badge_id": target_id}, {"_id": 0}
+            )
+            if existing_prog:
+                await db.badge_progress.update_one(
+                    {"user_id": user_id, "badge_id": target_id},
+                    {"$set": {"current_progress": shared_new_progress, "updated_at": now_iso}}
+                )
+            else:
+                await db.badge_progress.insert_one({
+                    "progress_id": f"prog_{uuid.uuid4().hex[:12]}",
+                    "user_id": user_id, "badge_id": target_id,
+                    "current_progress": shared_new_progress,
+                    "created_at": now_iso, "updated_at": now_iso
+                })
 
-    # Record validation for category tracking
+            # Award if not already earned and meets threshold
+            if not already_earned:
+                req_val = target_badge.get("requisito_valor", 1)
+                if shared_new_progress >= req_val:
+                    await db.user_badges.insert_one({
+                        "user_badge_id": f"ub_{uuid.uuid4().hex[:12]}",
+                        "user_id": user_id, "badge_id": target_id,
+                        "earned_at": now_iso, "validated_by": admin["user_id"]
+                    })
+                    await db.notifications.insert_one({
+                        "notification_id": f"notif_{uuid.uuid4().hex[:12]}",
+                        "user_id": user_id, "tipo": "badge",
+                        "mensaje": f"¡Has completado el badge '{target_badge['nombre']}'!",
+                        "leido": False, "created_at": now_iso
+                    })
+                    earned_any.append(target_badge["nombre"])
+
+        if categoria_id:
+            await record_badge_validation(user_id, badge_id, categoria_id, admin["user_id"])
+
+        badge_earned = badge["nombre"] in earned_any
+        return {
+            "badge_earned": badge_earned,
+            "current_progress": shared_new_progress,
+            "required": badge.get("requisito_valor", 1),
+            "family_earned": earned_any if earned_any else None
+        }
+
+    # For progresivo (non-family): individual increment
+    progress = await db.badge_progress.find_one({"user_id": user_id, "badge_id": badge_id}, {"_id": 0})
+    if progress:
+        new_progress = progress["current_progress"] + increment
+        await db.badge_progress.update_one(
+            {"user_id": user_id, "badge_id": badge_id},
+            {"$set": {"current_progress": new_progress, "updated_at": now_iso}}
+        )
+    else:
+        new_progress = increment
+        await db.badge_progress.insert_one({
+            "progress_id": f"prog_{uuid.uuid4().hex[:12]}",
+            "user_id": user_id, "badge_id": badge_id,
+            "current_progress": new_progress,
+            "created_at": now_iso, "updated_at": now_iso
+        })
+
     if categoria_id:
         await record_badge_validation(user_id, badge_id, categoria_id, admin["user_id"])
 
-    badge_earned = badge["nombre"] in earned_any
+    badge_earned = False
     required = badge.get("requisito_valor", 1)
+    if new_progress >= required:
+        await db.user_badges.insert_one({
+            "user_badge_id": f"ub_{uuid.uuid4().hex[:12]}",
+            "user_id": user_id, "badge_id": badge_id,
+            "earned_at": now_iso, "validated_by": admin["user_id"]
+        })
+        await db.notifications.insert_one({
+            "notification_id": f"notif_{uuid.uuid4().hex[:12]}",
+            "user_id": user_id, "tipo": "badge",
+            "mensaje": f"¡Has completado el badge '{badge['nombre']}'!",
+            "leido": False, "created_at": now_iso
+        })
+        badge_earned = True
 
     return {
         "badge_earned": badge_earned,
-        "current_progress": primary_new_progress,
-        "required": required,
-        "family_earned": earned_any if earned_any else None
+        "current_progress": new_progress,
+        "required": required
     }
 
 # ==================== CONFIG ROUTES ====================
