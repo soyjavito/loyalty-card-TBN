@@ -2013,17 +2013,23 @@ async def get_user_badges(user_id: str, request: Request):
     if current_user["role"] == "alumno" and current_user["user_id"] != user_id:
         raise HTTPException(status_code=403, detail="Acceso denegado")
     
-    user_badges = await db.user_badges.find({"user_id": user_id}, {"_id": 0}).to_list(100)
+    # Auto-check pending badges whenever badges are queried
+    await check_and_award_badges(user_id)
     
-    # Enrich with badge info
+    user_badges = await db.user_badges.find({"user_id": user_id}, {"_id": 0}).to_list(1000)
+    
+    # Enrich and filter out badges that no longer exist
+    result = []
     for ub in user_badges:
         badge = await db.badges.find_one({"badge_id": ub["badge_id"]}, {"_id": 0})
-        if badge:
+        if badge and badge.get("activo", True):
             ub["badge_nombre"] = badge["nombre"]
-            ub["badge_descripcion"] = badge["descripcion"]
-            ub["badge_icono"] = badge["icono"]
+            ub["badge_descripcion"] = badge.get("descripcion", "")
+            ub["badge_icono"] = badge.get("icono", "Award")
+            ub["badge_icono_tipo"] = badge.get("icono_tipo", "lucide")
+            result.append(ub)
     
-    return user_badges
+    return result
 
 @badges_router.post("/award")
 async def award_badge(data: dict, request: Request):
@@ -2088,17 +2094,22 @@ async def get_user_badge_progress(user_id: str, request: Request):
 @badges_router.get("/my-progress")
 async def get_my_badge_progress(request: Request):
     """
-    Get badge progress for current user (for acciones_acumuladas type badges)
+    Get badge progress + current streak for current user
     """
     user = await get_current_user(request)
     
-    # Get all progress records for this user
     progress_list = await db.badge_progress.find(
         {"user_id": user["user_id"]},
         {"_id": 0}
     ).to_list(1000)
     
-    return progress_list
+    # Calculate current streak and include it
+    streak = await calculate_user_streak(user["user_id"])
+    
+    return {
+        "progress": progress_list,
+        "streak": streak
+    }
 
 @badges_router.post("/add-progress")
 async def add_badge_progress(data: dict, request: Request):
@@ -2253,47 +2264,72 @@ async def validate_badge_unified(data: dict, request: Request):
     # For progresivo / acumulativo: increment progress
     increment = 1 if requisito_tipo == "progresivo" else max(1, int(amount))
 
-    progress = await db.badge_progress.find_one({"user_id": user_id, "badge_id": badge_id}, {"_id": 0})
-    if progress:
-        new_progress = progress["current_progress"] + increment
-        await db.badge_progress.update_one(
-            {"user_id": user_id, "badge_id": badge_id},
-            {"$set": {"current_progress": new_progress, "updated_at": now_iso}}
-        )
-    else:
-        new_progress = increment
-        await db.badge_progress.insert_one({
-            "progress_id": f"prog_{uuid.uuid4().hex[:12]}",
-            "user_id": user_id, "badge_id": badge_id,
-            "current_progress": new_progress,
-            "created_at": now_iso, "updated_at": now_iso
-        })
+    # For acumulativo: also increment progress for sibling badges in the same family
+    familia_id = badge.get("familia_id")
+    badges_to_update = [badge]
+    if requisito_tipo == "acumulativo" and familia_id:
+        siblings = await db.badges.find(
+            {"familia_id": familia_id, "activo": True, "requisito_tipo": "acumulativo"},
+            {"_id": 0}
+        ).to_list(100)
+        badges_to_update = siblings
+
+    earned_any = []
+    primary_new_progress = 0
+
+    for target_badge in badges_to_update:
+        target_id = target_badge["badge_id"]
+        # Skip if already earned
+        already_earned = await db.user_badges.find_one({"user_id": user_id, "badge_id": target_id}, {"_id": 0})
+        if already_earned:
+            continue
+
+        prog = await db.badge_progress.find_one({"user_id": user_id, "badge_id": target_id}, {"_id": 0})
+        if prog:
+            np = prog["current_progress"] + increment
+            await db.badge_progress.update_one(
+                {"user_id": user_id, "badge_id": target_id},
+                {"$set": {"current_progress": np, "updated_at": now_iso}}
+            )
+        else:
+            np = increment
+            await db.badge_progress.insert_one({
+                "progress_id": f"prog_{uuid.uuid4().hex[:12]}",
+                "user_id": user_id, "badge_id": target_id,
+                "current_progress": np, "created_at": now_iso, "updated_at": now_iso
+            })
+
+        if target_id == badge_id:
+            primary_new_progress = np
+
+        req_val = target_badge.get("requisito_valor", 1)
+        if np >= req_val:
+            ub_doc = {
+                "user_badge_id": f"ub_{uuid.uuid4().hex[:12]}",
+                "user_id": user_id, "badge_id": target_id,
+                "earned_at": now_iso, "validated_by": admin["user_id"]
+            }
+            await db.user_badges.insert_one(ub_doc)
+            await db.notifications.insert_one({
+                "notification_id": f"notif_{uuid.uuid4().hex[:12]}",
+                "user_id": user_id, "tipo": "badge",
+                "mensaje": f"¡Has completado el badge '{target_badge['nombre']}'!",
+                "leido": False, "created_at": now_iso
+            })
+            earned_any.append(target_badge["nombre"])
 
     # Record validation for category tracking
     if categoria_id:
         await record_badge_validation(user_id, badge_id, categoria_id, admin["user_id"])
 
-    badge_earned = False
+    badge_earned = badge["nombre"] in earned_any
     required = badge.get("requisito_valor", 1)
-    if new_progress >= required:
-        user_badge = {
-            "user_badge_id": f"ub_{uuid.uuid4().hex[:12]}",
-            "user_id": user_id, "badge_id": badge_id,
-            "earned_at": now_iso, "validated_by": admin["user_id"]
-        }
-        await db.user_badges.insert_one(user_badge)
-        await db.notifications.insert_one({
-            "notification_id": f"notif_{uuid.uuid4().hex[:12]}",
-            "user_id": user_id, "tipo": "badge",
-            "mensaje": f"¡Has completado el badge '{badge['nombre']}'!",
-            "leido": False, "created_at": now_iso
-        })
-        badge_earned = True
 
     return {
         "badge_earned": badge_earned,
-        "current_progress": new_progress,
-        "required": required
+        "current_progress": primary_new_progress,
+        "required": required,
+        "family_earned": earned_any if earned_any else None
     }
 
 # ==================== CONFIG ROUTES ====================

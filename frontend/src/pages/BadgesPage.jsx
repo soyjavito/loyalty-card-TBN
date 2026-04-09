@@ -31,6 +31,7 @@ export default function BadgesPage() {
   const [badges, setBadges] = useState([]);
   const [userBadges, setUserBadges] = useState([]);
   const [badgeProgress, setBadgeProgress] = useState({});
+  const [currentStreak, setCurrentStreak] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedBadge, setSelectedBadge] = useState(null);
   const [groupBy, setGroupBy] = useState("dificultad"); // "dificultad" | "categoria"
@@ -53,8 +54,9 @@ export default function BadgesPage() {
         if (progRes.ok) {
           const pData = await progRes.json();
           const map = {};
-          pData.forEach(p => { map[p.badge_id] = p.current_progress; });
+          (pData.progress || []).forEach(p => { map[p.badge_id] = p.current_progress; });
           setBadgeProgress(map);
+          setCurrentStreak(pData.streak || 0);
         }
       }
       const bRes = await fetch(`${API}/badges/`, { credentials: "include", headers });
@@ -75,7 +77,9 @@ export default function BadgesPage() {
     const tipo = badge.requisito_tipo;
     const val = badge.requisito_valor || 1;
     if (tipo === "checkins") return Math.min((user.total_checkins / val) * 100, 100);
-    if (tipo === "racha") return 0; // streak is transient
+    if (tipo === "racha") {
+      return Math.min((currentStreak / val) * 100, 100);
+    }
     if (tipo === "acumulativo" || tipo === "progresivo") {
       const p = badgeProgress[badge.badge_id] || 0;
       return Math.min((p / val) * 100, 100);
@@ -92,7 +96,7 @@ export default function BadgesPage() {
       const p = badgeProgress[badge.badge_id] || 0;
       return `${p} / ${val}`;
     }
-    if (tipo === "racha") return `Racha de ${val} dias`;
+    if (tipo === "racha") return `${currentStreak} / ${val} dias`;
     if (tipo === "individual") return "Pendiente de validacion";
     return "";
   };
