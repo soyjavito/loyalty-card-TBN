@@ -107,6 +107,32 @@ export default function BadgesPage() {
 
   const getReqText = (b) => (REQUISITO_TEXT[b.requisito_tipo] || (() => ""))(b.requisito_valor);
 
+  // Sort badges: in-progress first, then not started, then completed, then by family
+  const sortBadges = (badgeList) => {
+    return [...badgeList].sort((a, b) => {
+      const aEarned = isEarned(a);
+      const bEarned = isEarned(b);
+      const aProgress = badgeProgress[a.badge_id] || 0;
+      const bProgress = badgeProgress[b.badge_id] || 0;
+      const aInProgress = !aEarned && aProgress > 0;
+      const bInProgress = !bEarned && bProgress > 0;
+      const aNotStarted = !aEarned && aProgress === 0;
+      const bNotStarted = !bEarned && bProgress === 0;
+
+      // 1. In progress first
+      if (aInProgress && !bInProgress) return -1;
+      if (!aInProgress && bInProgress) return 1;
+      // 2. Not started
+      if (aNotStarted && !bNotStarted) return -1;
+      if (!aNotStarted && bNotStarted) return 1;
+      // 3. Completed last (both earned at this point)
+      // 4. Within same status, sort by family
+      const aFam = a.familia_nombre || "zzz";
+      const bFam = b.familia_nombre || "zzz";
+      return aFam.localeCompare(bFam);
+    });
+  };
+
   // Grouping logic
   const getGroups = () => {
     if (groupBy === "dificultad") {
@@ -124,7 +150,7 @@ export default function BadgesPage() {
           label: DIFICULTAD_INFO[key]?.label || key,
           color: DIFICULTAD_INFO[key]?.color || "",
           accent: DIFICULTAD_INFO[key]?.accent || "bg-gray-400",
-          badges: items,
+          badges: sortBadges(items),
         }));
     }
     // Group by category
@@ -137,9 +163,9 @@ export default function BadgesPage() {
       catMap[catName].push(b);
     });
     const groups = Object.entries(catMap).map(([name, items]) => ({
-      key: name, label: name, color: "bg-blue-50 text-blue-800 border-blue-200", accent: "bg-blue-400", badges: items,
+      key: name, label: name, color: "bg-blue-50 text-blue-800 border-blue-200", accent: "bg-blue-400", badges: sortBadges(items),
     }));
-    if (noCat.length > 0) groups.push({ key: "_none", label: "Sin categoria", color: "bg-muted text-muted-foreground", accent: "bg-gray-400", badges: noCat });
+    if (noCat.length > 0) groups.push({ key: "_none", label: "Sin categoria", color: "bg-muted text-muted-foreground", accent: "bg-gray-400", badges: sortBadges(noCat) });
     return groups;
   };
 
