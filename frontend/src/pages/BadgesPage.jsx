@@ -38,7 +38,8 @@ export default function BadgesPage() {
   const [currentStreak, setCurrentStreak] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedBadge, setSelectedBadge] = useState(null);
-  const [groupBy, setGroupBy] = useState("dificultad"); // "dificultad" | "categoria"
+  const [groupBy, setGroupBy] = useState("dificultad");
+  const [condicionExpanded, setCondicionExpanded] = useState(false); // "dificultad" | "categoria"
 
   useEffect(() => { fetchData(); }, []);
 
@@ -259,7 +260,7 @@ export default function BadgesPage() {
                       background: earned ? dif.earnedCardBg : "#ffffff",
                       borderColor: earned ? dif.cardBorder : "#e5e7eb",
                     }}
-                    onClick={() => setSelectedBadge(badge)}
+                    onClick={() => { setSelectedBadge(badge); setCondicionExpanded(false); }}
                     data-testid={`badge-card-${badge.badge_id}`}
                   >
                     <CardContent className="p-2.5 sm:p-4 text-center">
@@ -275,13 +276,15 @@ export default function BadgesPage() {
                       <h3 className="font-semibold text-xs sm:text-sm mb-1 truncate" style={{ color: earned ? dif.textColor : "#9ca3af" }}>{badge.nombre}</h3>
                       {earned ? (
                         <span className="text-[10px] sm:text-xs font-medium" style={{ color: dif.textColor }}>Completado</span>
-                      ) : (
+                      ) : ["checkins", "racha", "acumulativo", "progresivo"].includes(badge.requisito_tipo) ? (
                         <div className="mt-1.5 sm:mt-2">
                           <div className="w-full h-1 sm:h-1.5 rounded-full overflow-hidden" style={{ background: "#e5e7eb" }}>
                             <div className="h-full rounded-full transition-all" style={{ width: `${progress}%`, background: dif.iconBg }} />
                           </div>
                           <span className="text-[10px] sm:text-xs mt-1 block text-gray-400 truncate">{getProgressText(badge)}</span>
                         </div>
+                      ) : (
+                        <span className="text-[10px] sm:text-xs mt-1 block text-gray-400">Pendiente</span>
                       )}
                     </CardContent>
                   </Card>
@@ -299,12 +302,17 @@ export default function BadgesPage() {
         )}
 
         {/* Detail dialog */}
-        <Dialog open={!!selectedBadge} onOpenChange={() => setSelectedBadge(null)}>
+        <Dialog open={!!selectedBadge} onOpenChange={() => { setSelectedBadge(null); setCondicionExpanded(false); }}>
           <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
             {(() => {
               const selDif = DIFICULTAD_INFO[String(selectedBadge?.dificultad)] || DIFICULTAD_INFO["1"];
+              const isManual = ["individual", "progresivo", "acumulativo"].includes(selectedBadge?.requisito_tipo);
+              const showProgress = !selEarned && ["checkins", "racha", "acumulativo", "progresivo"].includes(selectedBadge?.requisito_tipo);
+              const condicion = selectedBadge?.condicion || "";
+              const condicionLong = condicion.length > 120;
               return (
                 <>
+                  {/* 1. Icon */}
                   <DialogHeader>
                     <div className="flex justify-center mb-4">
                       <div
@@ -321,31 +329,47 @@ export default function BadgesPage() {
                         )}
                       </div>
                     </div>
+                    {/* 2. Name */}
                     <DialogTitle className="text-center text-xl">{selectedBadge?.nombre}</DialogTitle>
+                    {/* 3. Description */}
                     <DialogDescription className="text-center">{selectedBadge?.descripcion}</DialogDescription>
                   </DialogHeader>
-                  <div className="space-y-4 mt-4">
-                    <Card style={{ background: selEarned ? selDif.earnedCardBg : selDif.cardBg, borderColor: selDif.cardBorder }}>
-                      <CardContent className="p-4 text-center">
-                        <p className="text-sm text-muted-foreground mb-1">Requisito</p>
-                        <p className="font-medium">{selectedBadge && getReqText(selectedBadge)}</p>
-                        {selectedBadge && (
-                          <div className="flex justify-center gap-2 mt-2">
-                            <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${selDif.color}`}>{selDif.label}</span>
-                            {selectedBadge.categoria_nombre && <span className="px-2 py-0.5 rounded-full text-xs bg-blue-50 text-blue-700">{selectedBadge.categoria_nombre}</span>}
-                          </div>
-                        )}
-                      </CardContent>
-                    </Card>
-                    {selectedBadge && !selEarned && (
-                      <div>
-                        <p className="text-sm text-muted-foreground mb-2 text-center">Tu progreso</p>
-                        <div className="w-full h-3 rounded-full overflow-hidden" style={{ background: selDif.cardBorder }}>
-                          <div className="h-full rounded-full transition-all duration-500" style={{ width: `${getBadgeProgress(selectedBadge)}%`, background: selDif.iconBg }} />
-                        </div>
-                        <p className="text-xs text-muted-foreground text-center mt-2">{getProgressText(selectedBadge)}</p>
-                      </div>
+
+                  <div className="space-y-4 mt-2">
+                    {/* 4. Chips: difficulty + category */}
+                    <div className="flex justify-center gap-2 flex-wrap">
+                      <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${selDif.color}`}>{selDif.label}</span>
+                      {selectedBadge?.categoria_nombre && <span className="px-2.5 py-1 rounded-full text-xs bg-blue-50 text-blue-700">{selectedBadge.categoria_nombre}</span>}
+                      {selectedBadge?.familia_nombre && <span className="px-2.5 py-1 rounded-full text-xs bg-purple-50 text-purple-700">{selectedBadge.familia_nombre}</span>}
+                    </div>
+
+                    {/* 5. Condition box */}
+                    {condicion && (
+                      <Card className="bg-muted/50">
+                        <CardContent className="p-4">
+                          <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1.5">Condicion</p>
+                          <p className={`text-sm leading-relaxed ${!condicionExpanded && condicionLong ? "line-clamp-3" : ""}`}>
+                            {condicion}
+                          </p>
+                          {condicionLong && (
+                            <button
+                              className="text-xs font-medium mt-1.5 underline underline-offset-2"
+                              onClick={(e) => { e.stopPropagation(); setCondicionExpanded(!condicionExpanded); }}
+                            >
+                              {condicionExpanded ? "Ver menos" : "Leer mas"}
+                            </button>
+                          )}
+                        </CardContent>
+                      </Card>
                     )}
+
+                    {/* 6. Validation type */}
+                    <p className="text-sm text-center">
+                      <span className="text-muted-foreground">Validacion: </span>
+                      <span className="font-medium">{isManual ? "Manual" : "Automatica"}</span>
+                    </p>
+
+                    {/* 7a. Completed badge */}
                     {selEarned && (
                       <Card style={{ background: selDif.earnedCardBg, borderColor: selDif.cardBorder }}>
                         <CardContent className="p-4 text-center">
@@ -356,6 +380,17 @@ export default function BadgesPage() {
                           </p>
                         </CardContent>
                       </Card>
+                    )}
+
+                    {/* 7b. Progress bar for accumulative types only */}
+                    {showProgress && (
+                      <div>
+                        <p className="text-sm text-muted-foreground mb-2 text-center">Tu progreso</p>
+                        <div className="w-full h-3 rounded-full overflow-hidden" style={{ background: selDif.cardBorder }}>
+                          <div className="h-full rounded-full transition-all duration-500" style={{ width: `${getBadgeProgress(selectedBadge)}%`, background: selDif.iconBg }} />
+                        </div>
+                        <p className="text-xs text-muted-foreground text-center mt-2">{getProgressText(selectedBadge)}</p>
+                      </div>
                     )}
                   </div>
                 </>
