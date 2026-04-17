@@ -188,29 +188,6 @@ export default function AdminConfig() {
               </div>
             </div>
 
-            {/* Info about level-specific settings */}
-            <div className="p-4 border border-dashed rounded-lg">
-              <h4 className="font-medium mb-2">Configuración por Nivel</h4>
-              <p className="text-sm text-muted-foreground mb-3">
-                Las siguientes opciones se configuran individualmente para cada nivel de tarjeta:
-              </p>
-              <ul className="text-sm text-muted-foreground space-y-1 ml-4 list-disc">
-                <li><strong>Check-ins requeridos:</strong> Cantidad de visitas para mantener el nivel</li>
-                <li><strong>Descripción de tarjeta:</strong> Texto en la parte trasera de la tarjeta</li>
-                <li><strong>Beneficios:</strong> Beneficios visibles para alumnos en "Mi Membresia"</li>
-                <li><strong>Colores:</strong> Fondo, texto y borde de la tarjeta</li>
-              </ul>
-              <Button 
-                variant="outline" 
-                size="sm" 
-                className="mt-4"
-                onClick={() => navigate("/admin/niveles")}
-              >
-                <Layers className="w-4 h-4 mr-2" />
-                Ir a Configuración de Niveles
-              </Button>
-            </div>
-
             {/* Terms and conditions */}
             <div className="p-4 bg-muted rounded-lg space-y-4">
               <div className="flex items-center gap-2 mb-2">

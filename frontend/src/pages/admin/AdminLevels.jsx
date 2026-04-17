@@ -246,6 +246,22 @@ export default function AdminLevels() {
           ))}
         </div>
 
+        {/* Info about level-specific settings */}
+        {levels.length > 0 && (
+          <div className="p-4 border border-dashed rounded-lg mt-8">
+            <h4 className="font-medium mb-2">Configuración por Nivel</h4>
+            <p className="text-sm text-muted-foreground mb-3">
+              Las siguientes opciones se configuran individualmente para cada nivel de tarjeta:
+            </p>
+            <ul className="text-sm text-muted-foreground space-y-1 ml-4 list-disc">
+              <li><strong>Check-ins requeridos:</strong> Cantidad de visitas para mantener el nivel</li>
+              <li><strong>Descripción de tarjeta:</strong> Texto en la parte trasera de la tarjeta</li>
+              <li><strong>Beneficios:</strong> Beneficios visibles para alumnos en "Mi TBN Rewards"</li>
+              <li><strong>Colores:</strong> Fondo, texto y borde de la tarjeta</li>
+            </ul>
+          </div>
+        )}
+
         {levels.length === 0 && !isLoading && (
           <Card className="p-12 text-center">
             <Layers className="w-12 h-12 mx-auto text-muted-foreground mb-4" />

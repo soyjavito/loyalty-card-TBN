@@ -91,29 +91,18 @@ export default function MiMembresia() {
         {currentLevel && (
           <Card className="overflow-hidden mb-6" data-testid="current-level-card">
             <div
-              className="p-6 flex items-center gap-4"
+              className="p-6"
               style={{
                 background: currentLevel.color_bg,
                 borderBottom: `2px solid ${currentLevel.color_border}`,
               }}
             >
-              <div
-                className="w-16 h-16 rounded-2xl flex items-center justify-center shadow-md"
-                style={{
-                  background: "rgba(255,255,255,0.3)",
-                  backdropFilter: "blur(8px)",
-                }}
-              >
-                <Crown className="w-8 h-8" style={{ color: currentLevel.color_text }} />
-              </div>
-              <div>
-                <p className="text-sm font-medium opacity-70" style={{ color: currentLevel.color_text }}>
-                  Tu nivel actual
-                </p>
-                <h2 className="text-2xl font-bold" style={{ color: currentLevel.color_text }}>
-                  {currentLevel.nombre}
-                </h2>
-              </div>
+              <p className="text-sm font-medium opacity-70" style={{ color: currentLevel.color_text }}>
+                Tu nivel actual
+              </p>
+              <h2 className="text-2xl font-bold" style={{ color: currentLevel.color_text }}>
+                {currentLevel.nombre}
+              </h2>
             </div>
             <CardContent className="p-5 space-y-4">
               {/* Stats */}
@@ -207,13 +196,9 @@ export default function MiMembresia() {
                     data-testid={`level-row-${level.level_id}`}
                   >
                     <div
-                      className="w-10 h-10 rounded-lg shrink-0 flex items-center justify-center"
+                      className="w-10 h-10 rounded-lg shrink-0"
                       style={{ background: level.color_bg, border: `1px solid ${level.color_border}` }}
-                    >
-                      <span className="text-xs font-bold" style={{ color: level.color_text }}>
-                        {level.orden}
-                      </span>
-                    </div>
+                    />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <p className="font-medium text-sm">{level.nombre}</p>
