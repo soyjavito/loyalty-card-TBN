@@ -3,6 +3,14 @@
     min-height: 100vh;
 }
 
+/* Rich text content - prevent word breaking mid-word */
+.rich-text-content,
+.rich-text-content * {
+    overflow-wrap: break-word !important;
+    word-break: normal !important;
+    word-wrap: break-word !important;
+}
+
 /* Card flip animation */
 .flip-card {
     perspective: 1000px;
