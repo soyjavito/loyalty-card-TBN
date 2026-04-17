@@ -34,7 +34,7 @@ export default function LoyaltyCard({ user, levelInfo, cardDescription, cycleInf
   return (
     <div className="w-full max-w-md mx-auto">
       <div
-        className="flip-card cursor-pointer aspect-[1.586/1]"
+        className="flip-card cursor-pointer aspect-[1.75/1]"
         onClick={handleFlip}
         data-testid="loyalty-card"
       >
@@ -53,16 +53,16 @@ export default function LoyaltyCard({ user, levelInfo, cardDescription, cycleInf
               backfaceVisibility: "hidden",
             }}
           >
-            <div className="relative h-full p-6 flex flex-col justify-between" style={{ color: customStyle.text }}>
+            <div className="relative h-full p-5 flex flex-col justify-between" style={{ color: customStyle.text }}>
               {/* Header */}
               <div className="flex justify-between items-start">
                 <div>
                   <img 
                     src="https://customer-assets.emergentagent.com/job_balance-nation/artifacts/lbh3iuuj_TBN%20Logo_Negro.png" 
                     alt="The Balance Nation"
-                    className="h-5 w-auto opacity-80"
+                    className="h-4 w-auto opacity-80"
                   />
-                  <h3 className="text-xl font-bold mt-2 font-garet">{customStyle.name}</h3>
+                  <h3 className="text-lg font-bold mt-1.5 font-garet">{customStyle.name}</h3>
                 </div>
                 <div className="flex items-center gap-1">
                   <Sparkles className="w-4 h-4" />
@@ -78,18 +78,10 @@ export default function LoyaltyCard({ user, levelInfo, cardDescription, cycleInf
               </div>
 
               {/* Bottom info */}
-              <div className="flex justify-between items-end">
-                <div>
-                  <div className="flex items-center gap-1.5 opacity-70">
-                    <Calendar className="w-3.5 h-3.5" />
-                    <span className="text-xs">
-                      Días para el siguiente periodo: <strong>{daysRemaining}</strong>
-                    </span>
-                  </div>
-                </div>
+              <div className="flex justify-end items-end">
                 <div className="flex items-center gap-1 opacity-50">
-                  <CreditCard className="w-4 h-4" />
-                  <span className="text-xs">Voltear</span>
+                  <QrCode className="w-4 h-4" />
+                  <span className="text-xs">Mostrar mi QR</span>
                 </div>
               </div>
             </div>

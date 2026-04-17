@@ -373,9 +373,6 @@ const AlumnoDashboard = ({ user, levels, badges, userBadges, checkins, config })
         <h1 className="text-3xl md:text-4xl font-bold">
           ¡Hola, {user?.nombre}!
         </h1>
-        <p className="text-muted-foreground mt-2">
-          Tu progreso en el camino del bienestar
-        </p>
       </div>
 
       {/* Main content grid */}
@@ -392,17 +389,25 @@ const AlumnoDashboard = ({ user, levels, badges, userBadges, checkins, config })
           />
         </div>
 
-        {/* Right column - Stats and progress */}
+        {/* Right column - Progress and checkins */}
         <div className="lg:col-span-7 space-y-6">
-          {/* Progress to next level - moved up */}
+          {/* Progress to next level - redesigned */}
           {nextLevel && (
             <Card>
               <CardContent className="p-5">
                 <div className="flex justify-between items-center mb-3">
                   <div>
-                    <h3 className="font-semibold text-sm">Progreso al siguiente nivel</h3>
+                    <p className="font-semibold text-sm">
+                      {nextLevel.min_checkins - (user?.cycle_info?.checkins_periodo ?? user?.checkins_periodo ?? 0)} visitas mas para {nextLevel.nombre}
+                    </p>
                     <p className="text-xs text-muted-foreground font-garet">
-                      {nextLevel.min_checkins - (user?.cycle_info?.checkins_periodo ?? user?.checkins_periodo ?? 0)} visitas más para {nextLevel.nombre}
+                      Periodo: {user?.cycle_info?.periodo_inicio
+                        ? new Date(user.cycle_info.periodo_inicio).toLocaleDateString("es-MX", { day: "numeric", month: "short" })
+                        : user?.periodo_inicio
+                        ? new Date(user.periodo_inicio).toLocaleDateString("es-MX", { day: "numeric", month: "short" })
+                        : "--"} - {user?.cycle_info?.periodo_inicio && user?.cycle_info?.retention_period_days
+                        ? new Date(new Date(user.cycle_info.periodo_inicio).getTime() + user.cycle_info.retention_period_days * 86400000).toLocaleDateString("es-MX", { day: "numeric", month: "short" })
+                        : "--"}
                     </p>
                   </div>
                   <div
@@ -429,39 +434,6 @@ const AlumnoDashboard = ({ user, levels, badges, userBadges, checkins, config })
               </CardContent>
             </Card>
           )}
-
-          {/* Stats cards - 2 columns only */}
-          <div className="grid grid-cols-2 gap-4">
-            <Card className="hover-lift">
-              <CardContent className="p-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-black/5 flex items-center justify-center shrink-0">
-                    <CalendarDays className="w-5 h-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-xs text-muted-foreground uppercase tracking-wider whitespace-nowrap">Visitas del Periodo</p>
-                    <p className="text-2xl font-bold">{user?.cycle_info?.checkins_periodo ?? user?.checkins_periodo ?? 0}</p>
-                    <p className="text-xs text-muted-foreground font-garet whitespace-nowrap">Historico: {user?.total_checkins || 0}</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="hover-lift cursor-pointer" onClick={() => navigate("/badges")} data-testid="logros-card">
-              <CardContent className="p-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-black/5 flex items-center justify-center shrink-0">
-                    <Award className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground uppercase tracking-wider">Logros</p>
-                    <p className="text-2xl font-bold">{userBadges.length}</p>
-                    <p className="text-xs text-muted-foreground font-garet flex items-center gap-1">Ver todos <ArrowRight className="w-3 h-3" /></p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
 
           {/* Recent checkins - max 3, clickable */}
           <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate("/mis-visitas")} data-testid="recent-checkins-card">
@@ -509,6 +481,24 @@ const AlumnoDashboard = ({ user, levels, badges, userBadges, checkins, config })
                   ))}
                 </div>
               )}
+            </CardContent>
+          </Card>
+
+          {/* Logros card - moved below checkins */}
+          <Card className="hover-lift cursor-pointer" onClick={() => navigate("/badges")} data-testid="logros-card">
+            <CardContent className="p-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-black/5 flex items-center justify-center shrink-0">
+                  <Award className="w-5 h-5" />
+                </div>
+                <div className="flex-1">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider">Logros</p>
+                  <p className="text-2xl font-bold">{userBadges.length}<span className="text-sm font-normal text-muted-foreground">/{badges.filter(b => b.activo).length}</span></p>
+                </div>
+                <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                  Ver todos <ArrowRight className="w-3 h-3" />
+                </div>
+              </div>
             </CardContent>
           </Card>
         </div>
