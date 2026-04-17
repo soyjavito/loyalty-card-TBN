@@ -145,7 +145,7 @@ export default function AdminBadges() {
         const err = await response.json().catch(() => ({}));
         toast.error(err.detail || "Error al guardar badge");
       }
-    } catch { toast.error("Error de conexion"); }
+    } catch { toast.error("Error de conexión"); }
   };
 
   const handleDelete = async (badgeId) => {
@@ -156,7 +156,7 @@ export default function AdminBadges() {
       });
       if (res.ok) { toast.success("Badge eliminado"); fetchAll(); }
       else toast.error("Error al eliminar badge");
-    } catch { toast.error("Error de conexion"); }
+    } catch { toast.error("Error de conexión"); }
   };
 
   // --- Category/Family CRUD ---
@@ -169,7 +169,7 @@ export default function AdminBadges() {
       });
       if (res.ok) { setNewCatName(""); fetchAll(); toast.success("Categoria creada"); }
       else { const d = await res.json().catch(() => ({})); toast.error(d.detail || "Error"); }
-    } catch { toast.error("Error de conexion"); }
+    } catch { toast.error("Error de conexión"); }
   };
 
   const deleteCategory = async (id) => {
@@ -190,7 +190,7 @@ export default function AdminBadges() {
       });
       if (res.ok) { setNewFamName(""); fetchAll(); toast.success("Familia creada"); }
       else { const d = await res.json().catch(() => ({})); toast.error(d.detail || "Error"); }
-    } catch { toast.error("Error de conexion"); }
+    } catch { toast.error("Error de conexión"); }
   };
 
   const deleteFamily = async (id) => {
@@ -211,7 +211,7 @@ export default function AdminBadges() {
       <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
           <div>
-            <h1 className="text-3xl font-bold">Gestion de Badges</h1>
+            <h1 className="text-3xl font-bold">Gestión de Badges</h1>
             <p className="text-muted-foreground">Configura los logros y retos</p>
           </div>
           <div className="flex gap-2">
@@ -286,8 +286,8 @@ export default function AdminBadges() {
                 <Input value={formData.nombre} onChange={(e) => setFormData({ ...formData, nombre: e.target.value })} placeholder="Ej: Primer Paso" data-testid="badge-nombre-input" />
               </div>
               <div className="space-y-2">
-                <Label>Descripcion</Label>
-                <Textarea value={formData.descripcion} onChange={(e) => setFormData({ ...formData, descripcion: e.target.value })} placeholder="Como obtener este badge..." data-testid="badge-descripcion-input" />
+                <Label>Descripción</Label>
+                <Textarea value={formData.descripcion} onChange={(e) => setFormData({ ...formData, descripcion: e.target.value })} placeholder="Cómo obtener este badge..." data-testid="badge-descripcion-input" />
               </div>
               <div className="space-y-2">
                 <Label>Condicion</Label>
@@ -387,9 +387,9 @@ export default function AdminBadges() {
                   <p className="text-xs text-muted-foreground">
                     {formData.requisito_tipo === "checkins" && "Se otorga automaticamente al alcanzar X check-ins totales."}
                     {formData.requisito_tipo === "racha" && "Se otorga al tener X dias consecutivos. Si falta un dia, se reinicia."}
-                    {formData.requisito_tipo === "individual" && "Se valida manualmente de forma directa (1 validacion = badge)."}
+                    {formData.requisito_tipo === "individual" && "Se valida manualmente de forma directa (1 validación = badge)."}
                     {formData.requisito_tipo === "progresivo" && "Requiere X validaciones manuales (cada una suma 1 paso)."}
-                    {formData.requisito_tipo === "acumulativo" && "Acumula un valor numerico con cada validacion manual."}
+                    {formData.requisito_tipo === "acumulativo" && "Acumula un valor numerico con cada validación manual."}
                   </p>
                 </div>
                 <div className="space-y-2">

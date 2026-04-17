@@ -123,7 +123,7 @@ export default function Navbar() {
 
   const adminSuperadminItems = [
     { path: "/admin/analytics", label: "Analytics", icon: BarChart3 },
-    { path: "/admin/config", label: "Configuracion", icon: Settings },
+    { path: "/admin/config", label: "Configuración", icon: Settings },
   ];
 
   // Navigation items for alumno
@@ -131,8 +131,8 @@ export default function Navbar() {
     { path: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { path: "/badges", label: "Mis Logros", icon: Award },
     { path: "/mis-visitas", label: "Mis Visitas", icon: CalendarDays },
-    { path: "/mi-membresia", label: "Mi Membresia", icon: Crown },
-    { path: "/terminos", label: "Terminos", icon: FileText },
+    { path: "/mi-membresia", label: "Mi TBN Rewards", icon: Crown },
+    { path: "/terminos", label: "Términos", icon: FileText },
   ];
 
   const navItems = isAdmin ? adminNavItems : alumnoNavItems;
@@ -260,7 +260,7 @@ export default function Navbar() {
                   data-testid="nav-mi-membresia"
                 >
                   <Crown className="w-4 h-4 mr-2" />
-                  Mi Membresia
+                  Mi TBN Rewards
                 </Button>
               </Link>
             )}
@@ -273,7 +273,7 @@ export default function Navbar() {
                   data-testid="nav-terminos"
                 >
                   <FileText className="w-4 h-4 mr-2" />
-                  Terminos
+                  Términos
                 </Button>
               </Link>
             )}

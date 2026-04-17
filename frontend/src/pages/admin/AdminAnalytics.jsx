@@ -40,7 +40,7 @@ export default function AdminAnalytics() {
       }
     } catch (error) {
       console.error("Error:", error);
-      toast.error("Error de conexion");
+      toast.error("Error de conexión");
     } finally {
       setIsLoading(false);
     }

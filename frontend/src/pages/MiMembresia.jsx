@@ -82,7 +82,7 @@ export default function MiMembresia() {
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <div>
-            <h1 className="text-3xl font-bold">Mi Membresia</h1>
+            <h1 className="text-3xl font-bold">Mi TBN Rewards</h1>
             <p className="text-muted-foreground">Detalles de tu nivel actual</p>
           </div>
         </div>
@@ -119,12 +119,12 @@ export default function MiMembresia() {
               {/* Stats */}
               <div className="grid grid-cols-3 gap-4">
                 <div className="text-center p-3 bg-muted/50 rounded-lg">
-                  <p className="text-2xl font-bold">{user?.total_checkins || 0}</p>
-                  <p className="text-xs text-muted-foreground">Visitas totales</p>
+                  <p className="text-2xl font-bold">{checkinsPeriodo}</p>
+                  <p className="text-xs text-muted-foreground">Período actual</p>
                 </div>
                 <div className="text-center p-3 bg-muted/50 rounded-lg">
-                  <p className="text-2xl font-bold">{checkinsPeriodo}</p>
-                  <p className="text-xs text-muted-foreground">Periodo actual</p>
+                  <p className="text-2xl font-bold">{user?.total_checkins || 0}</p>
+                  <p className="text-xs text-muted-foreground">Visitas totales</p>
                 </div>
                 <div className="text-center p-3 bg-muted/50 rounded-lg">
                   <p className="text-2xl font-bold">{currentLevel.checkins_requeridos || 4}</p>
@@ -137,9 +137,20 @@ export default function MiMembresia() {
                 <div className="flex items-start gap-3 p-3 border rounded-lg">
                   <CalendarDays className="w-5 h-5 text-muted-foreground mt-0.5 shrink-0" />
                   <div>
-                    <p className="text-sm font-medium">Periodo de evaluacion</p>
+                    <p className="text-sm font-medium">Período de evaluación</p>
                     <p className="text-xs text-muted-foreground">
-                      Necesitas {currentLevel.checkins_requeridos || 4} visitas cada {config.retention_period_days} dias para mantener tu nivel {currentLevel.nombre}.
+                      {user?.cycle_info?.periodo_inicio
+                        ? new Date(user.cycle_info.periodo_inicio).toLocaleDateString("es-MX", { day: "numeric", month: "short" })
+                        : user?.periodo_inicio
+                        ? new Date(user.periodo_inicio).toLocaleDateString("es-MX", { day: "numeric", month: "short" })
+                        : "--"} - {user?.cycle_info?.periodo_inicio && config?.retention_period_days
+                        ? new Date(new Date(user.cycle_info.periodo_inicio).getTime() + config.retention_period_days * 86400000).toLocaleDateString("es-MX", { day: "numeric", month: "short" })
+                        : user?.periodo_inicio && config?.retention_period_days
+                        ? new Date(new Date(user.periodo_inicio).getTime() + config.retention_period_days * 86400000).toLocaleDateString("es-MX", { day: "numeric", month: "short" })
+                        : "--"}
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Necesitas {currentLevel.checkins_requeridos || 4} visitas en este período para mantener tu nivel {currentLevel.nombre}.
                     </p>
                   </div>
                 </div>
@@ -233,7 +244,7 @@ export default function MiMembresia() {
                 <h3 className="font-semibold">Beneficios de {currentLevel.nombre}</h3>
               </div>
               <div
-                className="prose prose-sm max-w-none text-muted-foreground [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-2 [&_h1]:text-lg [&_h1]:font-bold [&_h2]:text-base [&_h2]:font-semibold [&_h3]:text-sm [&_h3]:font-semibold [&_strong]:text-foreground [&_a]:text-blue-600 [&_a]:underline"
+                className="prose prose-sm max-w-none text-muted-foreground break-words [&_*]:break-words [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-2 [&_h1]:text-lg [&_h1]:font-bold [&_h2]:text-base [&_h2]:font-semibold [&_h3]:text-sm [&_h3]:font-semibold [&_strong]:text-foreground [&_a]:text-blue-600 [&_a]:underline"
                 dangerouslySetInnerHTML={{ __html: currentLevel.beneficios }}
                 data-testid="beneficios-content"
               />
@@ -249,7 +260,7 @@ export default function MiMembresia() {
                 <h3 className="font-semibold">Beneficios</h3>
               </div>
               <p className="text-sm text-muted-foreground text-center py-4">
-                Los beneficios de tu nivel aun no han sido configurados.
+                Los beneficios de tu nivel aún no han sido configurados.
               </p>
             </CardContent>
           </Card>

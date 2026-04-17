@@ -129,9 +129,9 @@ export default function AdminBadgeValidation() {
         if (data?.badge_earned) {
           toast.success(`Badge "${selectedBadge.nombre}" completado y otorgado a ${selectedUser.nombre}!`);
         } else if (data) {
-          toast.success(`Validacion registrada. Progreso: ${data.current_progress}/${data.required}`);
+          toast.success(`Validación registrada. Progreso: ${data.current_progress}/${data.required}`);
         } else {
-          toast.success("Validacion registrada");
+          toast.success("Validación registrada");
         }
         setShowValidateDialog(false);
         fetchData();
@@ -142,7 +142,7 @@ export default function AdminBadgeValidation() {
         toast.error(msg);
       }
     } catch {
-      toast.error("Error de conexion");
+      toast.error("Error de conexión");
     } finally {
       setIsSubmitting(false);
     }
@@ -366,7 +366,7 @@ export default function AdminBadgeValidation() {
             {selectedBadge?.requisito_tipo === "progresivo" && selectedUser && !isAlreadyEarned && (
               <Card className="bg-purple-50 border-purple-200">
                 <CardContent className="p-4">
-                  <Label className="text-sm font-semibold mb-3 block">Progreso (cada validacion suma 1 paso)</Label>
+                  <Label className="text-sm font-semibold mb-3 block">Progreso (cada validación suma 1 paso)</Label>
                   <div className="flex justify-between text-sm mb-1">
                     <span>Pasos completados</span>
                     <span className="font-medium">{userBadgeProgress[selectedBadge.badge_id]?.current_progress || 0} / {selectedBadge.requisito_valor}</span>

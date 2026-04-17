@@ -384,18 +384,18 @@ export default function AdminLevels() {
                     </p>
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-sm">Descripcion de la tarjeta</Label>
+                    <Label className="text-sm">Descripción de la tarjeta</Label>
                     <Textarea
                       value={formData.descripcion_tarjeta}
                       onChange={(e) => setFormData({ ...formData, descripcion_tarjeta: e.target.value })}
-                      placeholder="Descripcion que aparece en la parte trasera de la tarjeta..."
+                      placeholder="Descripción que aparece en la parte trasera de la tarjeta..."
                       rows={2}
                     />
                   </div>
                   <div className="space-y-2">
                     <Label className="text-sm">Beneficios del nivel</Label>
                     <p className="text-xs text-muted-foreground mb-1">
-                      Visible para alumnos en la seccion "Mi Membresia"
+                      Visible para alumnos en la sección "Mi TBN Rewards"
                     </p>
                     <ReactQuill
                       theme="snow"

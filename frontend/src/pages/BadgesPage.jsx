@@ -25,7 +25,7 @@ const DIFICULTAD_INFO = {
 const REQUISITO_TEXT = {
   checkins: (v) => `Completar ${v} visitas`,
   racha: (v) => `${v} dias consecutivos`,
-  individual: () => "Validacion manual",
+  individual: () => "Validación manual",
   progresivo: (v) => `Completar ${v} pasos`,
   acumulativo: (v) => `Acumular ${v} acciones`,
 };
@@ -102,7 +102,7 @@ export default function BadgesPage() {
       return `${p} / ${val}`;
     }
     if (tipo === "racha") return `${currentStreak} / ${val} dias`;
-    if (tipo === "individual") return "Pendiente de validacion";
+    if (tipo === "individual") return "Pendiente de validación";
     return "";
   };
 
@@ -365,7 +365,7 @@ export default function BadgesPage() {
 
                     {/* 6. Validation type */}
                     <p className="text-sm text-center">
-                      <span className="text-muted-foreground">Validacion: </span>
+                      <span className="text-muted-foreground">Validación: </span>
                       <span className="font-medium">{isManual ? "Manual" : "Automatica"}</span>
                     </p>
 

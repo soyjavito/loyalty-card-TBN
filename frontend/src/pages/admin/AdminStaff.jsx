@@ -132,7 +132,7 @@ export default function AdminStaff() {
         toast.error(err.detail || "Error al guardar");
       }
     } catch {
-      toast.error("Error de conexion");
+      toast.error("Error de conexión");
     } finally {
       setSaving(false);
     }
@@ -154,7 +154,7 @@ export default function AdminStaff() {
         toast.error(err.detail || "Error al eliminar");
       }
     } catch {
-      toast.error("Error de conexion");
+      toast.error("Error de conexión");
     }
   };
 
@@ -168,7 +168,7 @@ export default function AdminStaff() {
               <ArrowLeft className="w-5 h-5" />
             </Button>
             <div>
-              <h1 className="text-2xl md:text-3xl font-bold" data-testid="staff-title">Gestion de Staff</h1>
+              <h1 className="text-2xl md:text-3xl font-bold" data-testid="staff-title">Gestión de Staff</h1>
               <p className="text-muted-foreground text-sm">{staff.length} miembros de staff</p>
             </div>
           </div>

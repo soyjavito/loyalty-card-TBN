@@ -393,15 +393,15 @@ const AlumnoDashboard = ({ user, levels, badges, userBadges, checkins, config })
         <div className="lg:col-span-7 space-y-6">
           {/* Progress to next level - redesigned */}
           {nextLevel && (
-            <Card>
+            <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate("/mi-membresia")}>
               <CardContent className="p-5">
                 <div className="flex justify-between items-center mb-3">
                   <div>
                     <p className="font-semibold text-sm">
-                      {nextLevel.min_checkins - (user?.cycle_info?.checkins_periodo ?? user?.checkins_periodo ?? 0)} visitas mas para {nextLevel.nombre}
+                      {nextLevel.min_checkins - (user?.cycle_info?.checkins_periodo ?? user?.checkins_periodo ?? 0)} visitas más para ser {nextLevel.nombre}
                     </p>
                     <p className="text-xs text-muted-foreground font-garet">
-                      Periodo: {user?.cycle_info?.periodo_inicio
+                      Período: {user?.cycle_info?.periodo_inicio
                         ? new Date(user.cycle_info.periodo_inicio).toLocaleDateString("es-MX", { day: "numeric", month: "short" })
                         : user?.periodo_inicio
                         ? new Date(user.periodo_inicio).toLocaleDateString("es-MX", { day: "numeric", month: "short" })
@@ -509,8 +509,8 @@ const AlumnoDashboard = ({ user, levels, badges, userBadges, checkins, config })
         <div className="mt-12">
           <div className="flex justify-between items-center mb-6">
             <div>
-              <h2 className="text-2xl font-bold">Ultimos Logros</h2>
-              <p className="text-muted-foreground">Tus badges mas recientes</p>
+              <h2 className="text-2xl font-bold">Últimos Logros</h2>
+              <p className="text-muted-foreground">Tus badges más recientes</p>
             </div>
             <Button
               variant="outline"

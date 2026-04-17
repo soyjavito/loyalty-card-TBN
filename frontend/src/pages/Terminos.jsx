@@ -49,8 +49,8 @@ export default function Terminos() {
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <div>
-            <h1 className="text-3xl font-bold">Terminos y Condiciones</h1>
-            <p className="text-muted-foreground">Reglas de uso de la tarjeta de fidelizacion</p>
+            <h1 className="text-3xl font-bold">Términos y Condiciones</h1>
+            <p className="text-muted-foreground">Reglas de uso de la tarjeta de fidelización</p>
           </div>
         </div>
 
@@ -58,7 +58,7 @@ export default function Terminos() {
           <CardContent className="p-6">
             {config?.terminos_condiciones ? (
               <div
-                className="prose prose-sm max-w-none [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-3 [&_h1]:text-xl [&_h1]:font-bold [&_h1]:mb-3 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:mb-2 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:mb-2 [&_strong]:text-foreground [&_a]:text-blue-600 [&_a]:underline [&_li]:mb-1"
+                className="prose prose-sm max-w-none break-words [&_*]:break-words [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-3 [&_h1]:text-xl [&_h1]:font-bold [&_h1]:mb-3 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:mb-2 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:mb-2 [&_strong]:text-foreground [&_a]:text-blue-600 [&_a]:underline [&_li]:mb-1"
                 dangerouslySetInnerHTML={{ __html: config.terminos_condiciones }}
                 data-testid="terminos-content"
               />
@@ -67,7 +67,7 @@ export default function Terminos() {
                 <FileText className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
                 <p className="text-lg font-medium mb-1">Sin contenido</p>
                 <p className="text-muted-foreground text-sm">
-                  Los terminos y condiciones aun no han sido configurados.
+                  Los términos y condiciones aún no han sido configurados.
                 </p>
               </div>
             )}
