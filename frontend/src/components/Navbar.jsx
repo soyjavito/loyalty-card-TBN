@@ -131,6 +131,8 @@ export default function Navbar() {
     { path: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { path: "/badges", label: "Mis Logros", icon: Award },
     { path: "/mis-visitas", label: "Mis Visitas", icon: CalendarDays },
+    { path: "/mi-membresia", label: "Mi Membresia", icon: Crown },
+    { path: "/terminos", label: "Terminos", icon: FileText },
   ];
 
   const navItems = isAdmin ? adminNavItems : alumnoNavItems;
