@@ -391,46 +391,48 @@ const AlumnoDashboard = ({ user, levels, badges, userBadges, checkins, config })
 
         {/* Right column - Progress and checkins */}
         <div className="lg:col-span-7 space-y-6">
-          {/* Progress to next level - redesigned */}
+          {/* Progress to next level - same design as Mi TBN Rewards */}
           {nextLevel && (
             <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate("/mi-membresia")}>
-              <CardContent className="p-5">
-                <div className="flex justify-between items-center mb-3">
-                  <div>
-                    <p className="font-semibold text-sm">
-                      {nextLevel.min_checkins - (user?.cycle_info?.checkins_periodo ?? user?.checkins_periodo ?? 0)} visitas más para ser {nextLevel.nombre}
-                    </p>
-                    <p className="text-xs text-muted-foreground font-garet">
-                      Período: {user?.cycle_info?.periodo_inicio
-                        ? new Date(user.cycle_info.periodo_inicio).toLocaleDateString("es-MX", { day: "numeric", month: "short" })
-                        : user?.periodo_inicio
-                        ? new Date(user.periodo_inicio).toLocaleDateString("es-MX", { day: "numeric", month: "short" })
-                        : "--"} - {user?.cycle_info?.periodo_inicio && user?.cycle_info?.retention_period_days
-                        ? new Date(new Date(user.cycle_info.periodo_inicio).getTime() + user.cycle_info.retention_period_days * 86400000).toLocaleDateString("es-MX", { day: "numeric", month: "short" })
-                        : "--"}
-                    </p>
+              <CardContent className="p-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <TrendingUp className="w-4 h-4" />
+                  <h3 className="font-semibold text-sm">
+                    {nextLevel.min_checkins - (user?.cycle_info?.checkins_periodo ?? user?.checkins_periodo ?? 0)} visitas más para ser {nextLevel.nombre}
+                  </h3>
+                </div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <div className="flex items-center gap-2">
+                    <div
+                      className="w-7 h-7 rounded-lg"
+                      style={{ background: currentLevel?.color_bg }}
+                    />
+                    <span className="text-sm font-medium">{currentLevel?.nombre}</span>
                   </div>
-                  <div
-                    className="w-10 h-10 rounded-lg flex items-center justify-center text-xs font-bold"
-                    style={{
-                      background: nextLevel.color_bg,
-                      color: nextLevel.color_text,
-                      border: `2px solid ${nextLevel.color_border}`,
-                    }}
-                  >
-                    {nextLevel.nombre.slice(0, 2).toUpperCase()}
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-medium">{nextLevel.nombre}</span>
+                    <div
+                      className="w-7 h-7 rounded-lg"
+                      style={{ background: nextLevel.color_bg }}
+                    />
                   </div>
                 </div>
-                <div className="w-full h-2.5 bg-muted rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-black rounded-full transition-all duration-500"
-                    style={{ width: `${getProgressToNextLevel()}%` }}
-                  />
-                </div>
-                <div className="flex justify-between mt-1.5 text-xs text-muted-foreground">
+                <Progress value={getProgressToNextLevel()} className="h-2.5 mb-1" />
+                <div className="flex justify-between text-xs text-muted-foreground">
                   <span>{user?.cycle_info?.checkins_periodo ?? user?.checkins_periodo ?? 0} visitas</span>
                   <span>{nextLevel.min_checkins} visitas</span>
                 </div>
+                <p className="text-xs text-muted-foreground text-center mt-1.5">
+                  Período: {user?.cycle_info?.periodo_inicio
+                    ? new Date(user.cycle_info.periodo_inicio).toLocaleDateString("es-MX", { day: "numeric", month: "short" })
+                    : user?.periodo_inicio
+                    ? new Date(user.periodo_inicio).toLocaleDateString("es-MX", { day: "numeric", month: "short" })
+                    : "--"} - {user?.cycle_info?.periodo_inicio && config?.retention_period_days
+                    ? new Date(new Date(user.cycle_info.periodo_inicio).getTime() + config.retention_period_days * 86400000).toLocaleDateString("es-MX", { day: "numeric", month: "short" })
+                    : user?.periodo_inicio && config?.retention_period_days
+                    ? new Date(new Date(user.periodo_inicio).getTime() + config.retention_period_days * 86400000).toLocaleDateString("es-MX", { day: "numeric", month: "short" })
+                    : "--"}
+                </p>
               </CardContent>
             </Card>
           )}

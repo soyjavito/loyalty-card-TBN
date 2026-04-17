@@ -241,7 +241,8 @@ export default function MiMembresia() {
                 <h3 className="font-semibold">Beneficios de {currentLevel.nombre}</h3>
               </div>
               <div
-                className="prose prose-sm max-w-none text-muted-foreground break-words [&_*]:break-words [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-2 [&_h1]:text-lg [&_h1]:font-bold [&_h2]:text-base [&_h2]:font-semibold [&_h3]:text-sm [&_h3]:font-semibold [&_strong]:text-foreground [&_a]:text-blue-600 [&_a]:underline"
+                className="prose prose-sm max-w-none text-muted-foreground [&_*]:overflow-wrap-anywhere [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-2 [&_h1]:text-lg [&_h1]:font-bold [&_h2]:text-base [&_h2]:font-semibold [&_h3]:text-sm [&_h3]:font-semibold [&_strong]:text-foreground [&_a]:text-blue-600 [&_a]:underline"
+                style={{ overflowWrap: "break-word", wordBreak: "normal" }}
                 dangerouslySetInnerHTML={{ __html: currentLevel.beneficios }}
                 data-testid="beneficios-content"
               />
