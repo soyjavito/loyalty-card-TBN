@@ -5,6 +5,12 @@ import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Skeleton } from "../components/ui/skeleton";
 import { Progress } from "../components/ui/progress";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "../components/ui/dialog";
 import { ArrowLeft, Crown, TrendingUp, Shield } from "lucide-react";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -15,6 +21,7 @@ export default function MiMembresia() {
   const [levels, setLevels] = useState([]);
   const [config, setConfig] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [selectedLevel, setSelectedLevel] = useState(null);
 
   useEffect(() => { fetchData(); }, []);
 
@@ -192,8 +199,9 @@ export default function MiMembresia() {
                 return (
                   <div
                     key={level.level_id}
-                    className={`flex items-center gap-3 p-3 rounded-lg transition-colors ${isCurrent ? "bg-muted ring-1 ring-black/10" : "hover:bg-muted/30"}`}
+                    className={`flex items-center gap-3 p-3 rounded-lg transition-colors cursor-pointer ${isCurrent ? "bg-muted ring-1 ring-black/10" : "hover:bg-muted/30"}`}
                     data-testid={`level-row-${level.level_id}`}
+                    onClick={() => setSelectedLevel(level)}
                   >
                     <div
                       className="w-10 h-10 rounded-lg shrink-0"
@@ -247,6 +255,36 @@ export default function MiMembresia() {
             </CardContent>
           </Card>
         )}
+
+        {/* Level benefits popup */}
+        <Dialog open={!!selectedLevel} onOpenChange={(open) => !open && setSelectedLevel(null)}>
+          <DialogContent className="max-w-md" data-testid="level-benefits-dialog">
+            <DialogHeader>
+              <div
+                className="h-20 -mx-6 -mt-6 mb-4 flex items-center px-6 rounded-t-lg"
+                style={{
+                  background: selectedLevel?.color_bg,
+                  borderBottom: `2px solid ${selectedLevel?.color_border}`,
+                }}
+              >
+                <DialogTitle style={{ color: selectedLevel?.color_text }} className="text-xl">
+                  {selectedLevel?.nombre}
+                </DialogTitle>
+              </div>
+            </DialogHeader>
+            {selectedLevel?.beneficios ? (
+              <div
+                className="rich-text-content prose prose-sm max-w-none [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-2 [&_h1]:text-lg [&_h1]:font-bold [&_h2]:text-base [&_h2]:font-semibold [&_h3]:text-sm [&_h3]:font-semibold [&_strong]:text-foreground [&_a]:text-blue-600 [&_a]:underline"
+                dangerouslySetInnerHTML={{ __html: selectedLevel.beneficios.replace(/&nbsp;/g, ' ') }}
+                data-testid="level-benefits-content"
+              />
+            ) : (
+              <p className="text-sm text-muted-foreground text-center py-4">
+                Los beneficios de este nivel aún no han sido configurados.
+              </p>
+            )}
+          </DialogContent>
+        </Dialog>
       </main>
     </div>
   );
