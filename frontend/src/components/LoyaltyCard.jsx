@@ -97,29 +97,19 @@ export default function LoyaltyCard({ user, levelInfo, cardDescription, cycleInf
               transform: "rotateY(180deg)",
             }}
           >
-            <div className="relative h-full p-6 flex flex-col justify-between" style={{ color: customStyle.text }}>
-              {/* QR Code */}
-              <div className="flex justify-center items-center flex-1">
-                <div className="bg-white p-4 rounded-xl shadow-inner">
-                  <QRCodeSVG 
-                    value={user?.user_id || "guest"} 
-                    size={128}
-                    level="M"
-                  />
-                  <p className="text-xs text-center mt-2 text-gray-500 font-garet">{user?.numero_socio || "PIL-XXXXXX"}</p>
-                </div>
+            <div className="relative h-full p-5 flex flex-col justify-center items-center" style={{ color: customStyle.text }}>
+              {/* QR Code - centered */}
+              <div className="bg-white p-3 rounded-xl shadow-inner">
+                <QRCodeSVG 
+                  value={user?.user_id || "guest"} 
+                  size={110}
+                  level="M"
+                />
+                <p className="text-xs text-center mt-1.5 text-gray-500 font-garet">{user?.numero_socio || "PIL-XXXXXX"}</p>
               </div>
-
-              {/* Description and info */}
-              <div className="space-y-3">
-                <p className="text-sm text-center opacity-80">
-                  {levelInfo?.descripcion_tarjeta || cardDescription || "Tu tarjeta de fidelización. Acumula visitas y sube de nivel."}
-                </p>
-                <div className="flex justify-between items-center text-xs opacity-70 font-garet">
-                  <span>Miembro desde {memberSince}</span>
-                  <span>Nivel {customStyle.name}</span>
-                </div>
-              </div>
+              <p className="text-xs text-center mt-3 opacity-60 font-garet">
+                Miembro desde {memberSince} · {customStyle.name}
+              </p>
             </div>
           </div>
         </motion.div>
