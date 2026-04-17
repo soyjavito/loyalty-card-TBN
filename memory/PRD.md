@@ -1,69 +1,104 @@
-# The Balance Nation - PRD (Product Requirements Document)
+# PRD - The Balance Nation - Sistema de Fidelización
 
-## Problema Original
-App de fidelización para estudio de pilates/fitness con dos módulos: Tarjeta de Fidelización y Badges de Logros.
+## Descripción General
+Aplicación de fidelización para estudio de pilates y fitness con tarjetas de niveles, badges gamificados, y herramientas administrativas.
 
-## Usuarios
-- **Superadmin:** Gestión total del sistema (niveles, badges, config, staff, analytics)
-- **Staff:** Check-ins, validación de badges, gestión de alumnos
-- **Alumno:** Ve su tarjeta, progreso, badges, descarga wallet
+## Stack Tecnológico
+- **Frontend:** React, Tailwind CSS, Shadcn UI
+- **Backend:** FastAPI, Python
+- **Base de datos:** MongoDB
+- **Integraciones:** Brevo (emails), Google Wallet API, react-quill-new (editor de texto enriquecido)
 
-## Arquitectura
-- **Frontend:** React + Tailwind CSS + Shadcn UI + Recharts
-- **Backend:** FastAPI (monolito server.py ~3300 líneas) + JWT
-- **DB:** MongoDB (motor async)
-- **3rd Party:** Brevo (email), Google Wallet API, @zxing/browser (QR), APScheduler
+## Módulos Principales
+
+### 1. Tarjeta de Fidelización
+- Niveles configurables (TBN Club, Platinum, Black)
+- Check-ins via QR o manual
+- Auto-degradación por inactividad
+- Integración Google Wallet
+
+### 2. Badges de Logros
+- Tipos: checkins, racha, individual, progresivo, acumulativo
+- Cascada de dificultad (1-4)
+- Compartición de progreso por familia
+- Límite diario por categoría (timezone Mexico_City)
+
+### 3. Portal de Administración
+- Dashboard analytics
+- Gestión de usuarios, niveles, badges
+- Validación de badges
+- Configuración general
+
+### 4. Portal del Alumno
+- Dashboard con tarjeta, progreso, visitas recientes
+- Mis Logros (badges con progreso)
+- Mis Visitas (historial completo)
+- Mi Membresía (nivel actual, beneficios, progreso)
+- Términos y Condiciones
 
 ## Funcionalidades Implementadas
 
-### Core
-- Autenticación JWT con roles superadmin/staff/alumno
-- Dashboard admin con stats + Dashboard alumno con tarjeta de fidelización
-- Sistema de niveles configurables con ciclos de evaluación individuales
-- Check-ins manuales y por QR con restricción 1/día
-- Confirmación de check-in en tiempo real (polling + overlay con sonido)
+### Completado
+- [x] Autenticación JWT + Google OAuth
+- [x] Roles: superadmin, staff, alumno
+- [x] CRUD completo de niveles con colores personalizables
+- [x] CRUD de badges con categorías, familias, dificultad
+- [x] Check-in vía QR y manual
+- [x] Sistema de degradación por inactividad
+- [x] Notificaciones en-app
+- [x] Correos automatizados (Brevo)
+- [x] Google Wallet pass
+- [x] Dashboard analytics para superadmin
+- [x] PWA (Progressive Web App)
+- [x] Badge validation con restricciones diarias (timezone Mexico_City)
+- [x] Cascada de auto-otorgamiento de badges menores
+- [x] Progreso compartido por familia
+- [x] Rediseño UI: Login, Dashboard alumno, Badges, popup de detalle
+- [x] Vista "Mis Visitas" con historial agrupado por mes
+- [x] Vista "Mi Membresía" con nivel actual, beneficios, progreso al siguiente nivel
+- [x] Vista "Términos y Condiciones" con contenido configurable
+- [x] Editor de texto enriquecido (react-quill-new) para Beneficios y Términos
+- [x] Campos configurables desde Admin: beneficios por nivel, términos generales
 
-### Badges (REESTRUCTURADO - Dic 2025)
-- Campos: nombre, descripción, condición, categoría, familia, dificultad (1-4), requisito_tipo, icono
-- Tipos de requisito: checkins (auto), racha (auto/consecutivo), individual (manual directo), progresivo (manual +1), acumulativo (manual +N)
-- Endpoint unificado POST /api/badges/validate para tipos manuales
-- Restricción: máx. 1 validación por categoría por día por alumno
-- CRUD de Categorías y Familias
-- Vista alumno agrupada por Dificultad (default) o Categoría
-- AdminBadgeValidation: solo muestra badges manuales
+### Pendiente / Backlog
+- [ ] **P1:** Infraestructura Multi-Tenant (separar inquilinos para vender a otros estudios)
+- [ ] **P1:** Sistema de Referidos (invitar amigos, rastrear conversión, badges automáticos)
+- [ ] **P2:** Refactoring backend (server.py 3500+ líneas → routers/models/services)
 
-### Integraciones
-- Brevo: emails de bienvenida, subida/bajada de nivel, bienvenida staff, resumen semanal lunes 9am
-- Google Wallet: generación y actualización de pass digital
-- PWA: manifest.json + service worker
+## Arquitectura de Archivos
+```
+/app/
+├── backend/
+│   ├── server.py              # API monolítica FastAPI
+│   ├── google_wallet_key.json
+│   └── requirements.txt
+├── frontend/
+│   ├── src/
+│   │   ├── components/        # Navbar, LoyaltyCard, BadgeCard, etc.
+│   │   ├── pages/
+│   │   │   ├── Dashboard.jsx
+│   │   │   ├── MisVisitas.jsx
+│   │   │   ├── MiMembresia.jsx    # NUEVO
+│   │   │   ├── Terminos.jsx       # NUEVO
+│   │   │   ├── BadgesPage.jsx
+│   │   │   ├── LoginPage.jsx
+│   │   │   ├── ProfilePage.jsx
+│   │   │   └── admin/
+│   │   │       ├── AdminConfig.jsx  # Editor Quill para Términos
+│   │   │       ├── AdminLevels.jsx  # Editor Quill para Beneficios
+│   │   │       └── ...
+│   │   └── App.js
+│   └── package.json
+└── memory/
+    └── PRD.md
+```
 
-### Admin
-- Staff CRUD con permisos granulares
-- Analytics con Recharts
-- Recalculación de niveles retroactiva
-- Gestión de sucursales
-
-## Credenciales de Prueba
+## Credenciales de prueba
 - Superadmin: admin@pilates.studio / admin123
 - Alumno: testalumno@test.com / test123
 
-## Schema BD Principal
-- `users`: user_id, email, role, nivel_actual, total_checkins, checkins_periodo, periodo_inicio
-- `badges`: badge_id, nombre, descripcion, condicion, categoria_id, familia_id, dificultad, requisito_tipo, requisito_valor, icono, activo
-- `badge_categories`: category_id, nombre
-- `badge_families`: family_id, nombre
-- `badge_progress`: progress_id, user_id, badge_id, current_progress
-- `badge_validations`: validation_id, user_id, badge_id, categoria_id, validated_at, validated_by
-- `user_badges`: user_badge_id, user_id, badge_id, earned_at, validated_by
-- `checkins`: checkin_id, user_id, created_at, method, validated_by
-- `levels`: level_id, nombre, orden, min_checkins, color_bg, color_text, color_border
-
-## Backlog Priorizado
-
-### P1
-- Infraestructura Multi-Tenant (vender a otros estudios)
-- Sistema de Referidos (invitar amigos, recompensas)
-
-### P2
-- Refactoring backend: dividir server.py en routers/models/services
-- Dashboard analytics avanzado con más métricas
+## Notas Técnicas
+- Zona horaria para validaciones diarias: America/Mexico_City
+- ObjectId de MongoDB debe excluirse o serializarse en responses
+- Editor de texto enriquecido: react-quill-new v3.8.3 con tema "snow"
+- Contenido rico almacenado como HTML string en MongoDB
