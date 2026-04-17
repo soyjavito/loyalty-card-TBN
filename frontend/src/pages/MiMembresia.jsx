@@ -5,7 +5,7 @@ import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Skeleton } from "../components/ui/skeleton";
 import { Progress } from "../components/ui/progress";
-import { ArrowLeft, Crown, TrendingUp, CalendarDays, Shield } from "lucide-react";
+import { ArrowLeft, Crown, TrendingUp, Shield } from "lucide-react";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -134,26 +134,9 @@ export default function MiMembresia() {
 
               {/* Retention info */}
               {config && (
-                <div className="flex items-start gap-3 p-3 border rounded-lg">
-                  <CalendarDays className="w-5 h-5 text-muted-foreground mt-0.5 shrink-0" />
-                  <div>
-                    <p className="text-sm font-medium">Período de evaluación</p>
-                    <p className="text-xs text-muted-foreground">
-                      {user?.cycle_info?.periodo_inicio
-                        ? new Date(user.cycle_info.periodo_inicio).toLocaleDateString("es-MX", { day: "numeric", month: "short" })
-                        : user?.periodo_inicio
-                        ? new Date(user.periodo_inicio).toLocaleDateString("es-MX", { day: "numeric", month: "short" })
-                        : "--"} - {user?.cycle_info?.periodo_inicio && config?.retention_period_days
-                        ? new Date(new Date(user.cycle_info.periodo_inicio).getTime() + config.retention_period_days * 86400000).toLocaleDateString("es-MX", { day: "numeric", month: "short" })
-                        : user?.periodo_inicio && config?.retention_period_days
-                        ? new Date(new Date(user.periodo_inicio).getTime() + config.retention_period_days * 86400000).toLocaleDateString("es-MX", { day: "numeric", month: "short" })
-                        : "--"}
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Necesitas {currentLevel.checkins_requeridos || 4} visitas en este período para mantener tu nivel {currentLevel.nombre}.
-                    </p>
-                  </div>
-                </div>
+                <p className="text-xs text-muted-foreground text-center">
+                  Necesitas {currentLevel.checkins_requeridos || 4} visitas en este período para mantener tu nivel {currentLevel.nombre}.
+                </p>
               )}
             </CardContent>
           </Card>
@@ -165,7 +148,11 @@ export default function MiMembresia() {
             <CardContent className="p-5">
               <div className="flex items-center gap-2 mb-4">
                 <TrendingUp className="w-5 h-5" />
-                <h3 className="font-semibold">Progreso al siguiente nivel</h3>
+                <h3 className="font-semibold">
+                  {nextLevel.min_checkins - checkinsPeriodo > 0
+                    ? `${nextLevel.min_checkins - checkinsPeriodo} visitas más para ser ${nextLevel.nombre}`
+                    : `¡Ya alcanzaste los requisitos para ${nextLevel.nombre}!`}
+                </h3>
               </div>
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
@@ -183,11 +170,21 @@ export default function MiMembresia() {
                   />
                 </div>
               </div>
-              <Progress value={getProgressToNextLevel()} className="h-3 mb-2" />
-              <p className="text-xs text-muted-foreground text-center">
-                {nextLevel.min_checkins - checkinsPeriodo > 0
-                  ? `Te faltan ${nextLevel.min_checkins - checkinsPeriodo} visitas para alcanzar ${nextLevel.nombre}`
-                  : `Has alcanzado los requisitos para ${nextLevel.nombre}`}
+              <Progress value={getProgressToNextLevel()} className="h-3 mb-1.5" />
+              <div className="flex justify-between text-xs text-muted-foreground">
+                <span>{checkinsPeriodo} visitas</span>
+                <span>{nextLevel.min_checkins} visitas</span>
+              </div>
+              <p className="text-xs text-muted-foreground text-center mt-3">
+                Período: {user?.cycle_info?.periodo_inicio
+                  ? new Date(user.cycle_info.periodo_inicio).toLocaleDateString("es-MX", { day: "numeric", month: "short" })
+                  : user?.periodo_inicio
+                  ? new Date(user.periodo_inicio).toLocaleDateString("es-MX", { day: "numeric", month: "short" })
+                  : "--"} - {user?.cycle_info?.periodo_inicio && config?.retention_period_days
+                  ? new Date(new Date(user.cycle_info.periodo_inicio).getTime() + config.retention_period_days * 86400000).toLocaleDateString("es-MX", { day: "numeric", month: "short" })
+                  : user?.periodo_inicio && config?.retention_period_days
+                  ? new Date(new Date(user.periodo_inicio).getTime() + config.retention_period_days * 86400000).toLocaleDateString("es-MX", { day: "numeric", month: "short" })
+                  : "--"}
               </p>
             </CardContent>
           </Card>
