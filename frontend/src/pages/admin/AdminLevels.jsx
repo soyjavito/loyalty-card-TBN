@@ -14,6 +14,8 @@ import {
 } from "../../components/ui/dialog";
 import { toast } from "sonner";
 import { Plus, Edit, Trash2, Layers } from "lucide-react";
+import ReactQuill from "react-quill-new";
+import "react-quill-new/dist/quill.snow.css";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -32,6 +34,7 @@ export default function AdminLevels() {
     orden: 1,
     checkins_requeridos: 4,
     descripcion_tarjeta: "",
+    beneficios: "",
   });
 
   useEffect(() => {
@@ -69,6 +72,7 @@ export default function AdminLevels() {
       orden: levels.length + 1,
       checkins_requeridos: 4,
       descripcion_tarjeta: "",
+      beneficios: "",
     });
     setShowDialog(true);
   };
@@ -92,6 +96,7 @@ export default function AdminLevels() {
       orden: level.orden,
       checkins_requeridos: level.checkins_requeridos || 4,
       descripcion_tarjeta: level.descripcion_tarjeta || "",
+      beneficios: level.beneficios || "",
     });
     setShowDialog(true);
   };
@@ -113,6 +118,7 @@ export default function AdminLevels() {
       orden: formData.orden,
       checkins_requeridos: formData.checkins_requeridos,
       descripcion_tarjeta: formData.descripcion_tarjeta,
+      beneficios: formData.beneficios,
     };
 
     try {
@@ -378,12 +384,33 @@ export default function AdminLevels() {
                     </p>
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-sm">Descripción de la tarjeta</Label>
+                    <Label className="text-sm">Descripcion de la tarjeta</Label>
                     <Textarea
                       value={formData.descripcion_tarjeta}
                       onChange={(e) => setFormData({ ...formData, descripcion_tarjeta: e.target.value })}
-                      placeholder="Descripción que aparece en la parte trasera de la tarjeta..."
+                      placeholder="Descripcion que aparece en la parte trasera de la tarjeta..."
                       rows={2}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm">Beneficios del nivel</Label>
+                    <p className="text-xs text-muted-foreground mb-1">
+                      Visible para alumnos en la seccion "Mi Membresia"
+                    </p>
+                    <ReactQuill
+                      theme="snow"
+                      value={formData.beneficios}
+                      onChange={(val) => setFormData({ ...formData, beneficios: val })}
+                      placeholder="Describe los beneficios de este nivel..."
+                      modules={{
+                        toolbar: [
+                          [{ header: [1, 2, 3, false] }],
+                          ["bold", "italic", "underline"],
+                          [{ list: "ordered" }, { list: "bullet" }],
+                          ["link"],
+                          ["clean"],
+                        ],
+                      }}
                     />
                   </div>
                 </div>

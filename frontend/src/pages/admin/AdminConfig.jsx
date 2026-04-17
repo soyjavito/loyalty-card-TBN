@@ -6,7 +6,9 @@ import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
 import { toast } from "sonner";
-import { Save, Settings, Layers, Award, Clock, Users, Shield } from "lucide-react";
+import { Save, Settings, Layers, Award, Clock, Users, Shield, FileText } from "lucide-react";
+import ReactQuill from "react-quill-new";
+import "react-quill-new/dist/quill.snow.css";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -17,6 +19,7 @@ export default function AdminConfig() {
   const [isSaving, setIsSaving] = useState(false);
   const [formData, setFormData] = useState({
     retention_period_days: 30,
+    terminos_condiciones: "",
   });
 
   useEffect(() => {
@@ -35,6 +38,7 @@ export default function AdminConfig() {
         setConfig(data);
         setFormData({
           retention_period_days: data.retention_period_days || 30,
+          terminos_condiciones: data.terminos_condiciones || "",
         });
       }
     } catch (error) {
@@ -186,13 +190,14 @@ export default function AdminConfig() {
 
             {/* Info about level-specific settings */}
             <div className="p-4 border border-dashed rounded-lg">
-              <h4 className="font-medium mb-2">Configuración por Nivel</h4>
+              <h4 className="font-medium mb-2">Configuracion por Nivel</h4>
               <p className="text-sm text-muted-foreground mb-3">
                 Las siguientes opciones se configuran individualmente para cada nivel de tarjeta:
               </p>
               <ul className="text-sm text-muted-foreground space-y-1 ml-4 list-disc">
                 <li><strong>Check-ins requeridos:</strong> Cantidad de visitas para mantener el nivel</li>
-                <li><strong>Descripción de tarjeta:</strong> Texto en la parte trasera de la tarjeta</li>
+                <li><strong>Descripcion de tarjeta:</strong> Texto en la parte trasera de la tarjeta</li>
+                <li><strong>Beneficios:</strong> Beneficios visibles para alumnos en "Mi Membresia"</li>
                 <li><strong>Colores:</strong> Fondo, texto y borde de la tarjeta</li>
               </ul>
               <Button 
@@ -202,8 +207,35 @@ export default function AdminConfig() {
                 onClick={() => navigate("/admin/niveles")}
               >
                 <Layers className="w-4 h-4 mr-2" />
-                Ir a Configuración de Niveles
+                Ir a Configuracion de Niveles
               </Button>
+            </div>
+
+            {/* Terms and conditions */}
+            <div className="p-4 bg-muted rounded-lg space-y-4">
+              <div className="flex items-center gap-2 mb-2">
+                <FileText className="w-4 h-4" />
+                <h3 className="font-semibold">Terminos y Condiciones</h3>
+              </div>
+              <p className="text-sm text-muted-foreground mb-4">
+                Contenido visible para los alumnos en la seccion "Terminos y Condiciones". Puedes usar formato enriquecido.
+              </p>
+              <ReactQuill
+                theme="snow"
+                value={formData.terminos_condiciones}
+                onChange={(val) => setFormData({ ...formData, terminos_condiciones: val })}
+                placeholder="Escribe los terminos y condiciones del programa de fidelizacion..."
+                modules={{
+                  toolbar: [
+                    [{ header: [1, 2, 3, false] }],
+                    ["bold", "italic", "underline"],
+                    [{ list: "ordered" }, { list: "bullet" }],
+                    ["link"],
+                    ["clean"],
+                  ],
+                }}
+                data-testid="config-terminos-editor"
+              />
             </div>
 
             <div className="flex justify-end">

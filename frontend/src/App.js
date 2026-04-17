@@ -9,6 +9,8 @@ import Dashboard from "./pages/Dashboard";
 import ProfilePage from "./pages/ProfilePage";
 import BadgesPage from "./pages/BadgesPage";
 import MisVisitas from "./pages/MisVisitas";
+import MiMembresia from "./pages/MiMembresia";
+import Terminos from "./pages/Terminos";
 import AdminUsers from "./pages/admin/AdminUsers";
 import AdminCheckins from "./pages/admin/AdminCheckins";
 import AdminLevels from "./pages/admin/AdminLevels";
@@ -191,6 +193,22 @@ function AppRouter() {
         element={
           <ProtectedRoute>
             <MisVisitas />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/mi-membresia"
+        element={
+          <ProtectedRoute>
+            <MiMembresia />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/terminos"
+        element={
+          <ProtectedRoute>
+            <Terminos />
           </ProtectedRoute>
         }
       />

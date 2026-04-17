@@ -28,7 +28,9 @@ import {
   QrCode,
   Menu,
   BarChart3,
-  CalendarDays
+  CalendarDays,
+  Crown,
+  FileText
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -244,6 +246,32 @@ export default function Navbar() {
                 >
                   <CalendarDays className="w-4 h-4 mr-2" />
                   Mis Visitas
+                </Button>
+              </Link>
+            )}
+            {!isAdmin && (
+              <Link to="/mi-membresia">
+                <Button
+                  variant={location.pathname === "/mi-membresia" ? "secondary" : "ghost"}
+                  size="sm"
+                  className="rounded-full"
+                  data-testid="nav-mi-membresia"
+                >
+                  <Crown className="w-4 h-4 mr-2" />
+                  Mi Membresia
+                </Button>
+              </Link>
+            )}
+            {!isAdmin && (
+              <Link to="/terminos">
+                <Button
+                  variant={location.pathname === "/terminos" ? "secondary" : "ghost"}
+                  size="sm"
+                  className="rounded-full"
+                  data-testid="nav-terminos"
+                >
+                  <FileText className="w-4 h-4 mr-2" />
+                  Terminos
                 </Button>
               </Link>
             )}

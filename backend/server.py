@@ -551,6 +551,7 @@ class LevelCreate(BaseModel):
     orden: int
     checkins_requeridos: int = 4
     descripcion_tarjeta: str = ""
+    beneficios: str = ""
 
 class LevelResponse(BaseModel):
     level_id: str
@@ -562,6 +563,7 @@ class LevelResponse(BaseModel):
     orden: int
     checkins_requeridos: Optional[int] = 4
     descripcion_tarjeta: Optional[str] = ""
+    beneficios: Optional[str] = ""
 
 class BadgeCreate(BaseModel):
     nombre: str
@@ -628,12 +630,14 @@ class ConfigUpdate(BaseModel):
     retention_period_days: Optional[int] = None
     checkins_required_retention: Optional[int] = None
     card_description: Optional[str] = None
+    terminos_condiciones: Optional[str] = None
 
 class ConfigResponse(BaseModel):
     config_id: str
     retention_period_days: int
     checkins_required_retention: int
     card_description: str
+    terminos_condiciones: str = ""
 
 class NotificationResponse(BaseModel):
     notification_id: str
@@ -2472,7 +2476,8 @@ async def get_config():
             "config_id": f"cfg_{uuid.uuid4().hex[:12]}",
             "retention_period_days": 30,
             "checkins_required_retention": 4,
-            "card_description": "Tu tarjeta de fidelización del estudio. Acumula visitas y sube de nivel."
+            "card_description": "Tu tarjeta de fidelización del estudio. Acumula visitas y sube de nivel.",
+            "terminos_condiciones": ""
         }
         await db.app_config.insert_one(config)
     return config
@@ -2489,7 +2494,8 @@ async def update_config(updates: ConfigUpdate, request: Request):
             "config_id": f"cfg_{uuid.uuid4().hex[:12]}",
             "retention_period_days": 30,
             "checkins_required_retention": 4,
-            "card_description": "Tu tarjeta de fidelización del estudio."
+            "card_description": "Tu tarjeta de fidelización del estudio.",
+            "terminos_condiciones": ""
         }
         config.update(update_dict)
         await db.app_config.insert_one(config)
