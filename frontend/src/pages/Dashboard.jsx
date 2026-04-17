@@ -568,7 +568,7 @@ const AlumnoDashboard = ({ user, levels, badges, userBadges, checkins, config })
                                   color: { "1": "#166534", "2": "#854d0e", "3": "#9a3412", "4": "#991b1b" }[String(badge.dificultad)] || "#166534",
                                 }}
                               >
-                                {{ "1": "Facil", "2": "Medio", "3": "Dificil", "4": "Elite" }[String(badge.dificultad)] || "Facil"}
+                                {{ "1": "Facil", "2": "Medio", "3": "Dificil", "4": "Extremo" }[String(badge.dificultad)] || "Facil"}
                               </span>
                             </div>
                           </td>

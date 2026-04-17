@@ -18,7 +18,7 @@ const DIFICULTAD_INFO = {
     iconBg: "#eab308", iconBgMuted: "#fef9c3", cardBg: "#fefce8", cardBorder: "#fde68a", earnedCardBg: "#fef08a", textColor: "#854d0e", mutedText: "#ca8a04" },
   "3": { label: "Dificil", color: "bg-orange-100 text-orange-800 border-orange-200", accent: "bg-orange-400", textClass: "text-orange-800",
     iconBg: "#f97316", iconBgMuted: "#ffedd5", cardBg: "#fff7ed", cardBorder: "#fed7aa", earnedCardBg: "#fed7aa", textColor: "#9a3412", mutedText: "#ea820a" },
-  "4": { label: "Elite", color: "bg-red-100 text-red-800 border-red-200", accent: "bg-red-500", textClass: "text-red-800",
+  "4": { label: "Extremo", color: "bg-red-100 text-red-800 border-red-200", accent: "bg-red-500", textClass: "text-red-800",
     iconBg: "#ef4444", iconBgMuted: "#fee2e2", cardBg: "#fef2f2", cardBorder: "#fecaca", earnedCardBg: "#fecaca", textColor: "#991b1b", mutedText: "#dc5656" },
 };
 
