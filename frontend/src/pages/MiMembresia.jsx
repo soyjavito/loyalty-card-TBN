@@ -242,7 +242,7 @@ export default function MiMembresia() {
               </div>
               <div
                 className="rich-text-content prose prose-sm max-w-none text-muted-foreground [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-2 [&_h1]:text-lg [&_h1]:font-bold [&_h2]:text-base [&_h2]:font-semibold [&_h3]:text-sm [&_h3]:font-semibold [&_strong]:text-foreground [&_a]:text-blue-600 [&_a]:underline"
-                dangerouslySetInnerHTML={{ __html: currentLevel.beneficios }}
+                dangerouslySetInnerHTML={{ __html: currentLevel.beneficios.replace(/&nbsp;/g, ' ') }}
                 data-testid="beneficios-content"
               />
             </CardContent>

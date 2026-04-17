@@ -59,7 +59,7 @@ export default function Terminos() {
             {config?.terminos_condiciones ? (
               <div
                 className="rich-text-content prose prose-sm max-w-none [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-3 [&_h1]:text-xl [&_h1]:font-bold [&_h1]:mb-3 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:mb-2 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:mb-2 [&_strong]:text-foreground [&_a]:text-blue-600 [&_a]:underline [&_li]:mb-1"
-                dangerouslySetInnerHTML={{ __html: config.terminos_condiciones }}
+                dangerouslySetInnerHTML={{ __html: config.terminos_condiciones.replace(/&nbsp;/g, ' ') }}
                 data-testid="terminos-content"
               />
             ) : (
