@@ -2081,7 +2081,7 @@ async def download_badge_template(request: Request):
     ws = wb.active
     ws.title = "Retos"
 
-    headers = ["nombre", "descripcion", "condicion", "dificultad", "tipo_requisito", "valor_requisito", "categoria", "familia", "orden_familia", "imagen", "activo"]
+    headers = ["nombre", "descripcion", "condicion", "dificultad", "tipo_requisito", "valor_requisito", "categoria", "familia", "imagen", "activo"]
     header_descriptions = [
         "Nombre del reto (obligatorio)",
         "Descripción del reto (obligatorio)",
@@ -2091,7 +2091,6 @@ async def download_badge_template(request: Request):
         "Valor numérico (ej: 10)",
         "Nombre de la categoría (opcional)",
         "Nombre de la familia (opcional)",
-        "Orden dentro de la familia (número)",
         "Nombre del archivo PNG (ej: reto1.png)",
         "SI o NO"
     ]
@@ -2103,7 +2102,7 @@ async def download_badge_template(request: Request):
         ws.cell(row=2, column=col).font = openpyxl.styles.Font(italic=True, color="888888")
 
     # Example row
-    example = ["Primer Paso", "Completa tu primer check-in", "", "Fácil", "checkins", 1, "Asistencia", "", 0, "primer_paso.png", "SI"]
+    example = ["Primer Paso", "Completa tu primer check-in", "", "Fácil", "checkins", 1, "Asistencia", "", "primer_paso.png", "SI"]
     for col, val in enumerate(example, 1):
         ws.cell(row=3, column=col, value=val)
 
@@ -2173,8 +2172,8 @@ async def bulk_upload_badges(request: Request, file: UploadFile = File(...), ima
     rows = []
     errors = []
     for row_idx, row in enumerate(ws.iter_rows(min_row=3, values_only=False), start=3):
-        vals = [cell.value for cell in row[:11]]
-        nombre, descripcion, condicion, dificultad, tipo_req, valor_req, categoria, familia, orden_fam, imagen, activo = (list(vals) + [None]*11)[:11]
+        vals = [cell.value for cell in row[:10]]
+        nombre, descripcion, condicion, dificultad, tipo_req, valor_req, categoria, familia, imagen, activo = (list(vals) + [None]*10)[:10]
 
         # Skip empty rows
         if not nombre and not descripcion:
@@ -2238,14 +2237,6 @@ async def bulk_upload_badges(request: Request, file: UploadFile = File(...), ima
             else:
                 row_errors.append(f"familia '{familia}' no existe. Créala primero.")
 
-        # Validate orden_familia
-        orden = 0
-        if orden_fam is not None:
-            try:
-                orden = int(orden_fam)
-            except (ValueError, TypeError):
-                row_errors.append(f"orden_familia '{orden_fam}' debe ser un número")
-
         # Validate imagen
         img_filename = None
         if imagen and str(imagen).strip():
@@ -2285,7 +2276,6 @@ async def bulk_upload_badges(request: Request, file: UploadFile = File(...), ima
             "requisito_valor": req_valor,
             "categoria_id": cat_id,
             "familia_id": fam_id,
-            "orden_familia": orden,
             "imagen": img_filename,
             "activo": is_activo,
             "errors": row_errors,
@@ -2302,7 +2292,7 @@ async def bulk_upload_badges(request: Request, file: UploadFile = File(...), ima
         err_ws = err_wb.active
         err_ws.title = "Retos"
         # Copy headers + add error column
-        original_headers = ["nombre", "descripcion", "condicion", "dificultad", "tipo_requisito", "valor_requisito", "categoria", "familia", "orden_familia", "imagen", "activo", "ERRORES"]
+        original_headers = ["nombre", "descripcion", "condicion", "dificultad", "tipo_requisito", "valor_requisito", "categoria", "familia", "imagen", "activo", "ERRORES"]
         for col, h in enumerate(original_headers, 1):
             cell = err_ws.cell(row=1, column=col, value=h)
             cell.font = openpyxl.styles.Font(bold=True)
@@ -2319,11 +2309,10 @@ async def bulk_upload_badges(request: Request, file: UploadFile = File(...), ima
             err_ws.cell(row=i, column=6, value=r["requisito_valor"])
             err_ws.cell(row=i, column=7, value=r.get("categoria_id", ""))
             err_ws.cell(row=i, column=8, value=r.get("familia_id", ""))
-            err_ws.cell(row=i, column=9, value=r["orden_familia"])
-            err_ws.cell(row=i, column=10, value=r["imagen"] or "")
-            err_ws.cell(row=i, column=11, value="SI" if r["activo"] else "NO")
+            err_ws.cell(row=i, column=9, value=r["imagen"] or "")
+            err_ws.cell(row=i, column=10, value="SI" if r["activo"] else "NO")
             if r["errors"]:
-                cell = err_ws.cell(row=i, column=12, value=" | ".join(r["errors"]))
+                cell = err_ws.cell(row=i, column=11, value=" | ".join(r["errors"]))
                 cell.font = openpyxl.styles.Font(color="FF0000")
 
         buf = BytesIO()
@@ -2362,7 +2351,7 @@ async def bulk_upload_badges(request: Request, file: UploadFile = File(...), ima
             "requisito_tipo": r["requisito_tipo"],
             "requisito_valor": r["requisito_valor"],
             "dificultad": r["dificultad"],
-            "orden_familia": r["orden_familia"],
+            "orden_familia": 0,
             "activo": r["activo"],
             "created_at": datetime.now(timezone.utc).isoformat()
         }
