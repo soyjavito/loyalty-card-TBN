@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Navbar from "../../components/Navbar";
 import { Card, CardContent } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
@@ -21,7 +21,7 @@ import {
   SelectValue,
 } from "../../components/ui/select";
 import { toast } from "sonner";
-import { Plus, Edit, Trash2, Award, Settings2, X } from "lucide-react";
+import { Plus, Edit, Trash2, Award, Settings2, X, Upload, Download, FileSpreadsheet, Image, Info } from "lucide-react";
 import * as Icons from "lucide-react";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -67,6 +67,12 @@ export default function AdminBadges() {
   };
   const [formData, setFormData] = useState(defaultForm);
   const [customIconUrl, setCustomIconUrl] = useState("");
+  const [showBulkDialog, setShowBulkDialog] = useState(false);
+  const [bulkUploading, setBulkUploading] = useState(false);
+  const [imageUploading, setImageUploading] = useState(false);
+  const excelRef = useRef(null);
+  const zipRef = useRef(null);
+  const imageRef = useRef(null);
 
   useEffect(() => { fetchAll(); }, []);
 
@@ -202,6 +208,98 @@ export default function AdminBadges() {
     } catch {}
   };
 
+  // --- Bulk Upload ---
+  const handleDownloadTemplate = async () => {
+    try {
+      const res = await fetch(`${API}/badges/template`, {
+        credentials: "include", headers: authHeaders(),
+      });
+      if (res.ok) {
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "plantilla_retos.xlsx";
+        a.click();
+        URL.revokeObjectURL(url);
+        toast.success("Plantilla descargada");
+      }
+    } catch { toast.error("Error al descargar plantilla"); }
+  };
+
+  const handleBulkUpload = async () => {
+    const excelFile = excelRef.current?.files?.[0];
+    if (!excelFile) { toast.error("Selecciona un archivo Excel"); return; }
+
+    setBulkUploading(true);
+    const fd = new FormData();
+    fd.append("file", excelFile);
+    const zipFile = zipRef.current?.files?.[0];
+    if (zipFile) fd.append("images", zipFile);
+
+    try {
+      const res = await fetch(`${API}/badges/bulk-upload`, {
+        method: "POST",
+        credentials: "include",
+        headers: authHeaders(),
+        body: fd,
+      });
+
+      const hasErrors = res.headers.get("X-Has-Errors") === "true";
+      if (hasErrors) {
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "errores_retos.xlsx";
+        a.click();
+        URL.revokeObjectURL(url);
+        toast.error("Se encontraron errores. Revisa el archivo descargado.");
+      } else if (res.ok) {
+        const data = await res.json();
+        toast.success(data.message || "Retos creados");
+        setShowBulkDialog(false);
+        if (excelRef.current) excelRef.current.value = "";
+        if (zipRef.current) zipRef.current.value = "";
+        fetchAll();
+      } else {
+        const err = await res.json().catch(() => ({}));
+        toast.error(err.detail || "Error en la carga");
+      }
+    } catch { toast.error("Error de conexión"); }
+    finally { setBulkUploading(false); }
+  };
+
+  // --- Individual Image Upload ---
+  const handleImageUpload = async (badgeId) => {
+    const file = imageRef.current?.files?.[0];
+    if (!file) return;
+
+    setImageUploading(true);
+    const fd = new FormData();
+    fd.append("file", file);
+
+    try {
+      const res = await fetch(`${API}/badges/${badgeId}/image`, {
+        method: "POST",
+        credentials: "include",
+        headers: authHeaders(),
+        body: fd,
+      });
+      if (res.ok) {
+        const data = await res.json();
+        toast.success("Imagen subida");
+        setFormData({ ...formData, icono_tipo: "custom" });
+        setCustomIconUrl(data.icon_url);
+        fetchAll();
+      } else {
+        const err = await res.json().catch(() => ({}));
+        toast.error(err.detail || "Error al subir imagen");
+      }
+    } catch { toast.error("Error de conexión"); }
+    finally { setImageUploading(false); }
+  };
+
   const showNumericField = !["individual", "progresivo"].includes(formData.requisito_tipo);
 
   return (
@@ -214,10 +312,14 @@ export default function AdminBadges() {
             <h1 className="text-3xl font-bold">Gestión de Badges</h1>
             <p className="text-muted-foreground">Configura los logros y retos</p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" className="rounded-full" onClick={() => setShowBulkDialog(true)} data-testid="bulk-upload-btn">
+              <Upload className="w-4 h-4 mr-2" />
+              Carga Masiva
+            </Button>
             <Button variant="outline" className="rounded-full" onClick={() => setShowCatFamDialog(true)} data-testid="manage-catfam-btn">
               <Settings2 className="w-4 h-4 mr-2" />
-              Categorias / Familias
+              Categorías / Familias
             </Button>
             <Button className="rounded-full" onClick={handleOpenCreate} data-testid="create-badge-btn">
               <Plus className="w-4 h-4 mr-2" />
@@ -334,18 +436,18 @@ export default function AdminBadges() {
 
               {/* Icon type */}
               <div className="space-y-2">
-                <Label>Tipo de Icono</Label>
+                <Label>Tipo de Ícono</Label>
                 <Select value={formData.icono_tipo} onValueChange={(v) => setFormData({ ...formData, icono_tipo: v })}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="lucide">Iconos predefinidos</SelectItem>
-                    <SelectItem value="custom">Icono personalizado (URL)</SelectItem>
+                    <SelectItem value="lucide">Íconos predefinidos</SelectItem>
+                    <SelectItem value="custom">Imagen personalizada</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               {formData.icono_tipo === "lucide" ? (
                 <div className="space-y-2">
-                  <Label>Icono</Label>
+                  <Label>Ícono</Label>
                   <div className="grid grid-cols-6 gap-2">
                     {AVAILABLE_ICONS.map((iconName) => {
                       const IC = Icons[iconName];
@@ -358,13 +460,42 @@ export default function AdminBadges() {
                   </div>
                 </div>
               ) : (
-                <div className="space-y-2">
-                  <Label>URL del Icono</Label>
-                  <Input value={customIconUrl} onChange={(e) => setCustomIconUrl(e.target.value)} placeholder="https://ejemplo.com/icono.png" data-testid="badge-custom-icon-url" />
-                  {customIconUrl && (
-                    <div className="flex items-center gap-4 p-3 bg-muted rounded-lg">
-                      <img src={customIconUrl} alt="Preview" className="w-12 h-12 object-contain" onError={(e) => e.target.style.display = 'none'} />
-                      <span className="text-sm text-muted-foreground">Vista previa</span>
+                <div className="space-y-3">
+                  <div className="p-3 bg-blue-50 rounded-lg flex items-start gap-2">
+                    <Info className="w-4 h-4 text-blue-600 mt-0.5 shrink-0" />
+                    <p className="text-xs text-blue-700">
+                      Formato: PNG | Máx: 500KB | Máx: 512x512px
+                    </p>
+                  </div>
+                  {editingBadge ? (
+                    <div className="space-y-2">
+                      <Label>Subir imagen PNG</Label>
+                      <div className="flex gap-2">
+                        <Input ref={imageRef} type="file" accept=".png" className="flex-1" data-testid="badge-image-upload" />
+                        <Button size="sm" onClick={() => handleImageUpload(editingBadge.badge_id)} disabled={imageUploading}>
+                          {imageUploading ? "Subiendo..." : "Subir"}
+                        </Button>
+                      </div>
+                      {(customIconUrl || (editingBadge.icono_tipo === "custom" && editingBadge.icono)) && (
+                        <div className="flex items-center gap-4 p-3 bg-muted rounded-lg">
+                          <img src={customIconUrl || editingBadge.icono} alt="Preview" className="w-12 h-12 object-contain" onError={(e) => e.target.style.display = 'none'} />
+                          <span className="text-sm text-muted-foreground">Imagen actual</span>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      <Label>URL del Ícono (o sube imagen después de crear)</Label>
+                      <Input value={customIconUrl} onChange={(e) => setCustomIconUrl(e.target.value)} placeholder="https://ejemplo.com/icono.png" data-testid="badge-custom-icon-url" />
+                      <p className="text-xs text-muted-foreground">
+                        Puedes subir la imagen PNG después de crear el badge editándolo.
+                      </p>
+                      {customIconUrl && (
+                        <div className="flex items-center gap-4 p-3 bg-muted rounded-lg">
+                          <img src={customIconUrl} alt="Preview" className="w-12 h-12 object-contain" onError={(e) => e.target.style.display = 'none'} />
+                          <span className="text-sm text-muted-foreground">Vista previa</span>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -461,6 +592,73 @@ export default function AdminBadges() {
             </div>
             <DialogFooter>
               <Button onClick={() => setShowCatFamDialog(false)}>Cerrar</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Bulk Upload Dialog */}
+        <Dialog open={showBulkDialog} onOpenChange={setShowBulkDialog}>
+          <DialogContent className="max-w-lg" data-testid="bulk-upload-dialog">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <FileSpreadsheet className="w-5 h-5" />
+                Carga Masiva de Retos
+              </DialogTitle>
+            </DialogHeader>
+            <div className="space-y-5">
+              {/* Instructions */}
+              <div className="p-4 bg-muted rounded-lg space-y-2">
+                <h4 className="font-medium text-sm flex items-center gap-2">
+                  <Info className="w-4 h-4" />
+                  Instrucciones
+                </h4>
+                <ol className="text-xs text-muted-foreground space-y-1 list-decimal ml-4">
+                  <li>Descarga la plantilla oficial y llena los datos.</li>
+                  <li>Si incluyes imágenes, prepara un ZIP con archivos PNG.</li>
+                  <li>El nombre en la columna "imagen" debe coincidir con el archivo del ZIP.</li>
+                  <li>Si hay errores, se descargará un reporte automáticamente.</li>
+                </ol>
+                <div className="flex items-start gap-2 mt-2 p-2 bg-blue-50 rounded">
+                  <Image className="w-4 h-4 text-blue-600 mt-0.5 shrink-0" />
+                  <p className="text-xs text-blue-700">
+                    <strong>Imágenes:</strong> PNG, máximo 500KB, máximo 512x512px
+                  </p>
+                </div>
+              </div>
+
+              {/* Download template */}
+              <Button variant="outline" className="w-full" onClick={handleDownloadTemplate} data-testid="download-template-btn">
+                <Download className="w-4 h-4 mr-2" />
+                Descargar Plantilla Excel
+              </Button>
+
+              {/* Excel file */}
+              <div className="space-y-2">
+                <Label className="flex items-center gap-2">
+                  <FileSpreadsheet className="w-4 h-4" />
+                  Archivo Excel (.xlsx) *
+                </Label>
+                <Input ref={excelRef} type="file" accept=".xlsx,.xls" data-testid="bulk-excel-input" />
+              </div>
+
+              {/* ZIP file */}
+              <div className="space-y-2">
+                <Label className="flex items-center gap-2">
+                  <Image className="w-4 h-4" />
+                  Imágenes ZIP (opcional)
+                </Label>
+                <Input ref={zipRef} type="file" accept=".zip" data-testid="bulk-zip-input" />
+                <p className="text-xs text-muted-foreground">
+                  Archivo ZIP con las imágenes PNG referenciadas en el Excel.
+                </p>
+              </div>
+            </div>
+            <DialogFooter className="gap-2">
+              <Button variant="outline" onClick={() => setShowBulkDialog(false)}>Cancelar</Button>
+              <Button onClick={handleBulkUpload} disabled={bulkUploading} data-testid="bulk-submit-btn">
+                {bulkUploading ? "Procesando..." : "Cargar Retos"}
+                <Upload className="w-4 h-4 ml-2" />
+              </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
