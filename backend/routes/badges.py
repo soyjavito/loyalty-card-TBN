@@ -9,7 +9,7 @@ import os
 from database import db
 from models import BadgeCreate, BadgeResponse
 from services.auth_service import get_current_user, require_admin, require_superadmin
-from helpers import check_and_award_badges, record_badge_validation
+from helpers import check_and_award_badges, record_badge_validation, calculate_user_streak, check_category_daily_limit
 
 badges_router = APIRouter(prefix="/badges", tags=["badges"])
 

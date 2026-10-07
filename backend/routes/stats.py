@@ -1,8 +1,12 @@
 from fastapi import APIRouter, HTTPException, Request
 from datetime import datetime, timezone, timedelta
+import logging
 
 from database import db
-from services.auth_service import require_admin
+from services.auth_service import require_admin, require_superadmin
+from services.email_service import send_brevo_email, build_welcome_email, _extract_solid_color
+
+logger = logging.getLogger(__name__)
 
 stats_router = APIRouter(prefix="/stats", tags=["stats"])
 
@@ -195,7 +199,7 @@ async def get_analytics(request: Request):
         try:
             dt = datetime.fromisoformat(c["created_at"].replace('Z', '+00:00'))
             checkins_by_weekday[dt.weekday()] += 1
-        except:
+        except Exception:
             pass
     weekday_data = [{"day": dias_names[i], "count": checkins_by_weekday[i]} for i in range(7)]
     
@@ -255,7 +259,7 @@ async def recalculate_all_user_levels(request: Request):
                 periodo_inicio = datetime.fromisoformat(periodo_inicio_str.replace('Z', '+00:00'))
                 if periodo_inicio.tzinfo is None:
                     periodo_inicio = periodo_inicio.replace(tzinfo=timezone.utc)
-            except:
+            except Exception:
                 periodo_inicio = datetime.now(timezone.utc)
         else:
             created_at_str = alumno.get("created_at", datetime.now(timezone.utc).isoformat())
@@ -263,7 +267,7 @@ async def recalculate_all_user_levels(request: Request):
                 periodo_inicio = datetime.fromisoformat(created_at_str.replace('Z', '+00:00'))
                 if periodo_inicio.tzinfo is None:
                     periodo_inicio = periodo_inicio.replace(tzinfo=timezone.utc)
-            except:
+            except Exception:
                 periodo_inicio = datetime.now(timezone.utc)
         
         days_in_cycle = (now - periodo_inicio).days
@@ -322,6 +326,8 @@ async def recalculate_all_user_levels(request: Request):
 async def trigger_weekly_summary(request: Request):
     """Manually trigger the weekly summary email (admin only)."""
     await require_superadmin(request)
+    # Import at runtime to avoid circular imports
+    from server import send_weekly_summary
     await send_weekly_summary()
     return {"message": "Resumen semanal enviado"}
 

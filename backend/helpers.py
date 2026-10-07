@@ -57,7 +57,7 @@ async def check_user_cycle_and_level(user: dict) -> dict:
             periodo_inicio = datetime.fromisoformat(periodo_inicio_str.replace('Z', '+00:00'))
             if periodo_inicio.tzinfo is None:
                 periodo_inicio = periodo_inicio.replace(tzinfo=timezone.utc)
-        except:
+        except Exception:
             periodo_inicio = datetime.now(timezone.utc)
     else:
         # Use created_at as initial periodo_inicio
@@ -66,7 +66,7 @@ async def check_user_cycle_and_level(user: dict) -> dict:
             periodo_inicio = datetime.fromisoformat(created_at_str.replace('Z', '+00:00'))
             if periodo_inicio.tzinfo is None:
                 periodo_inicio = periodo_inicio.replace(tzinfo=timezone.utc)
-        except:
+        except Exception:
             periodo_inicio = datetime.now(timezone.utc)
     
     now = datetime.now(timezone.utc)

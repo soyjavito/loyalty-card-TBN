@@ -1,5 +1,6 @@
 from fastapi import APIRouter, HTTPException, Request, Response
 import uuid
+import logging
 from datetime import datetime, timezone, timedelta
 
 from database import db
@@ -10,6 +11,8 @@ from services.auth_service import (
 )
 from services.email_service import send_brevo_email, build_welcome_email, _extract_solid_color
 from helpers import check_user_cycle_and_level
+
+logger = logging.getLogger(__name__)
 
 auth_router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -233,7 +236,7 @@ async def get_me(request: Request):
                 periodo_inicio = datetime.fromisoformat(periodo_inicio_str.replace('Z', '+00:00'))
                 if periodo_inicio.tzinfo is None:
                     periodo_inicio = periodo_inicio.replace(tzinfo=timezone.utc)
-            except:
+            except Exception:
                 periodo_inicio = datetime.now(timezone.utc)
         else:
             periodo_inicio = datetime.now(timezone.utc)

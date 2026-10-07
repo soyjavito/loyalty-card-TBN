@@ -158,20 +158,9 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white flex">
-      {/* Left side - Branding */}
-      <div className="hidden lg:flex lg:w-1/2 bg-black text-white flex-col justify-center items-center p-12">
-        <h1 className="text-5xl font-bold leading-tight mb-6 text-center">
-          Tu camino hacia<br />el bienestar
-        </h1>
-        <p className="text-lg text-gray-400 max-w-md text-center">
-          Acumula visitas, sube de nivel y desbloquea logros exclusivos. Tu tarjeta de fidelización digital te acompaña en cada paso.
-        </p>
-      </div>
-
-      {/* Right side - Forms */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-8">
-        <div className="w-full max-w-md">
+    <div className="min-h-screen bg-white flex items-center justify-center">
+      {/* Login/Register Form */}
+      <div className="w-full max-w-md p-8">
           {/* Logo */}
           <div className="flex justify-center mb-8">
             <img src="/tbn_logo_negro.png" alt="The Balance Nation" className="h-20 object-contain" />
@@ -411,7 +400,6 @@ export default function LoginPage() {
             </TabsContent>
           </Tabs>
         </div>
-      </div>
     </div>
   );
 }

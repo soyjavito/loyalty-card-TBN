@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 
 from database import db
 from models import SucursalCreate, SucursalResponse
-from services.auth_service import require_superadmin
+from services.auth_service import require_superadmin, require_admin, get_current_user
 
 sucursales_router = APIRouter(prefix="/sucursales", tags=["sucursales"])
 

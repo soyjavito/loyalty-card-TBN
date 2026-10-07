@@ -1,5 +1,7 @@
 from fastapi import APIRouter, HTTPException, Request
 import uuid
+import os
+import logging
 from datetime import datetime, timezone
 from typing import List
 
@@ -9,7 +11,13 @@ from services.auth_service import (
     get_current_user, require_admin, require_superadmin,
     hash_password, generate_socio_number
 )
-from services.email_service import send_brevo_email, build_welcome_email, _extract_solid_color
+from services.email_service import (
+    send_brevo_email, build_welcome_email, _extract_solid_color,
+    _email_base_style, _logo_html
+)
+from helpers import get_user_level
+
+logger = logging.getLogger(__name__)
 
 users_router = APIRouter(prefix="/users", tags=["users"])
 

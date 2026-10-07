@@ -1,14 +1,18 @@
 from fastapi import APIRouter, HTTPException, Request
 import uuid
-from datetime import datetime, timezone
+import os
+import logging
+from datetime import datetime, timezone, timedelta
 from typing import Optional
 
 from database import db
 from models import CheckInCreate
 from services.auth_service import get_current_user, require_admin
 from services.email_service import send_brevo_email, build_level_up_email, _extract_solid_color
-from services.wallet_service import create_or_update_wallet_object
-from helpers import check_user_cycle_and_level
+from services.wallet_service import create_or_update_wallet_object, google_wallet_client
+from helpers import check_user_cycle_and_level, check_and_award_badges, process_checkin_level_update
+
+logger = logging.getLogger(__name__)
 
 checkins_router = APIRouter(prefix="/checkins", tags=["checkins"])
 
