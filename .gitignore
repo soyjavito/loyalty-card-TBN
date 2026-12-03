@@ -115,3 +115,8 @@ frontend/node_modules/.cache/default-development/22.pack
 credentials.json
 *.key
 .credentials
+
+# Google Wallet key
+backend/google_wallet_key.json
+*wallet_key*
+*service_account*
